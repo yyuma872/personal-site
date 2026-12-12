@@ -3,32 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B0B0C">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0B0C0A">
+<meta name="color-scheme" content="dark light">
+<script>
+/* Тема до первой отрисовки (без вспышки): режим из localStorage['theme-mode'] (system | dark | light),
+   «Система» берётся из prefers-color-scheme, неизвестная система даёт тёмную. DESIGN.md › Тема. */
+(function () {
+  var d = document.documentElement, m = 'system';
+  try { m = localStorage.getItem('theme-mode') || 'system'; } catch (e) { /* хранилище недоступно */ }
+  if (m !== 'dark' && m !== 'light') m = 'system';
+  var light = m === 'light' || (m === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  d.setAttribute('data-theme-mode', m);
+  d.setAttribute('data-theme', light ? 'light' : 'dark');
+  var tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', light ? '#F4F1E8' : '#0B0C0A');
+})();
+</script>
 <title>Макет 01 · Главная</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
 <meta name="description" content="Макет главной: разработчик сайтов, Telegram-ботов и Mini Apps из Казахстана.">
-<!-- Макет 01: главная. Собран из _template.html, токены: design/DESIGN.md. Компоненты MenuCapsule, LangSwitch, OrderButton отсюда копирует задача 3. -->
+<!-- Макет 01: главная. Собран из _template.html, токены и тема: design/DESIGN.md. Общие компоненты (тема, MenuCapsule, LangSwitch, ThemeSwitch, OrderButton) синхронны с шаблоном. «Ртуть» (createDrop, Drop) копировать отсюда. -->
 <style>
 /* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
+/* Тёмная тема «Асфальт и кислота» — основная. Светлая включается через html[data-theme="light"] (DESIGN.md › Тема). */
 html:root {
-  --bg: #0B0B0C;
-  --bg-raised: #131315;
-  --surface: #1B1B1E;
-  --surface-hi: #252529;
-  --line: rgba(244, 241, 234, 0.10);
-  --line-strong: rgba(244, 241, 234, 0.18);
-  --ink: #F4F1EA;
-  --ink-2: #A8A49B;
-  --ink-3: #6E6B65;
-  --accent: #FF5A1F;
-  --accent-ink: #0B0B0C;
-  --accent-soft: rgba(255, 90, 31, 0.14);
+  --bg: #0B0C0A;
+  --bg-raised: #121410;
+  --surface: #1A1C17;
+  --surface-hi: #24271F;
+  --line: rgba(240, 242, 234, 0.10);
+  --line-strong: rgba(240, 242, 234, 0.18);
+  --fill: rgba(240, 242, 234, 0.06);
+  --ink: #F0F2EA;
+  --ink-2: #A2A698;
+  --ink-3: #6B6E64;
+  --accent: #C8FF2E;
+  --accent-hover: #D6FF5E;
+  --accent-ink: #0B0C0A;
+  --accent-edge: transparent;
+  --accent-text: #C8FF2E;
+  --accent-soft: rgba(200, 255, 46, 0.12);
+  --glow: rgba(200, 255, 46, 0.16);
+  --lime-hi: #E4FF8A;
+  --lime-deep: #6C8F05;
+  --shade: rgba(0, 0, 0, 0.5);
+  --tint-1: #10130C;
+  --tint-2: #141A08;
   --danger: #FF453A;
-  --skel: #18181B;
-  --skel-hi: #232327;
+  --skel: #171915;
+  --skel-hi: #21241D;
 
   --font-display: "Unbounded", "Onest", system-ui, sans-serif;
   --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -53,15 +78,46 @@ html:root {
   --shadow-1: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.35);
   --shadow-2: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 64px rgba(0,0,0,.55);
   --shadow-glass: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 48px rgba(0,0,0,.5);
-  --glass-bg: rgba(28, 28, 31, 0.55);
+  --glass-bg: rgba(26, 28, 23, 0.55);
   --glass-blur: blur(24px) saturate(1.6);
-  --glass-bg-strong: rgba(16, 16, 18, 0.86);
+  --glass-bg-strong: rgba(15, 16, 13, 0.86);
   --glass-blur-strong: blur(40px) saturate(1.4);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
+}
+/* Светлая тема: тёплая бумага, лайм только заливкой под тёмным текстом, для текста и обводок затемнённый лайм. */
+html:root[data-theme="light"] {
+  --bg: #F4F1E8;
+  --bg-raised: #ECE9DE;
+  --surface: #E3DFD2;
+  --surface-hi: #D9D4C5;
+  --line: rgba(21, 23, 15, 0.12);
+  --line-strong: rgba(21, 23, 15, 0.22);
+  --fill: rgba(21, 23, 15, 0.06);
+  --ink: #15170F;
+  --ink-2: #555A4B;
+  --ink-3: #86897B;
+  --accent: #C8FF2E;
+  --accent-hover: #BDF51A;
+  --accent-ink: #15170F;
+  --accent-edge: rgba(72, 100, 0, 0.28);
+  --accent-text: #486400;
+  --accent-soft: rgba(72, 100, 0, 0.10);
+  --glow: rgba(160, 214, 0, 0.26);
+  --shade: rgba(21, 23, 15, 0.16);
+  --tint-1: #EEECE2;
+  --tint-2: #E8E7D9;
+  --danger: #C4141F;
+  --skel: #E6E2D7;
+  --skel-hi: #F0EDE5;
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 24px rgba(21,23,15,.08);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.7), 0 24px 64px rgba(21,23,15,.14);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(21,23,15,.04), 0 16px 48px rgba(21,23,15,.14);
+  --glass-bg: rgba(250, 248, 242, 0.62);
+  --glass-bg-strong: rgba(246, 244, 237, 0.9);
 }
 
 /* ===== BASE ===== */
@@ -82,13 +138,13 @@ h3, .h3 { font-size: var(--fs-h3); font-weight: 500; line-height: 1.2; letter-sp
 .lead { font-size: var(--fs-lead); line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
 .small { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
 .label { font-size: var(--fs-label); font-weight: 600; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.hl { font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: 0; color: var(--accent); line-height: .8; }
+.hl { font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: 0; color: var(--accent-text); line-height: .8; }
 p { max-width: 64ch; text-wrap: pretty; }
 a { color: inherit; }
 img, svg { display: block; max-width: 100%; }
 .wrap { width: var(--wrap); margin-inline: auto; }
 ::selection { background: var(--accent); color: var(--accent-ink); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ===== BUTTONS ===== */
@@ -101,12 +157,12 @@ img, svg { display: block; max-width: 100%; }
 }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
-.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-edge); }
 .btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
 .btn-sm { min-height: 44px; padding: 0 var(--s-4); font-size: .9375rem; }
 .link { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); padding-bottom: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover:not(:disabled) { background: #FF6D38; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
   .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--ink-3); }
   .link:hover { background-size: 100% 1px; }
 }
@@ -150,7 +206,7 @@ img, svg { display: block; max-width: 100%; }
 .burger { display: grid; gap: 5px; width: 18px; }
 .burger i { display: block; height: 1.5px; border-radius: 2px; background: currentColor; }
 .burger i:last-child { width: 11px; margin-left: auto; }
-@media (hover: hover) and (pointer: fine) { .menu-btn:hover { background: rgba(255,255,255,.06); } }
+@media (hover: hover) and (pointer: fine) { .menu-btn:hover { background: var(--fill); } }
 .sheet {
   position: absolute; inset: 12px; display: flex; flex-direction: column; pointer-events: auto;
   padding: clamp(20px, 4vw, 48px); overflow: auto; overscroll-behavior: contain;
@@ -164,18 +220,22 @@ img, svg { display: block; max-width: 100%; }
   display: flex; align-items: baseline; gap: clamp(12px, 2vw, 28px); text-decoration: none; color: var(--ink);
   font: 600 var(--fs-h1)/1 var(--font-display); letter-spacing: -0.03em;
 }
-.sheet-nav a .n { font: 600 var(--fs-label)/1 var(--font-text); letter-spacing: .12em; color: var(--ink-3); transform: translateY(-1.2em); }
-.sheet-nav a[aria-current="page"] .n { color: var(--accent); }
-.sheet-nav a .t { background: linear-gradient(var(--accent), var(--accent)) 0 92% / 0% 3px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
+.sheet-nav a .n { font: 600 var(--fs-label)/1 var(--font-text); letter-spacing: .12em; color: var(--ink-2); transform: translateY(-1.2em); }
+.sheet-nav a[aria-current="page"] .n { color: var(--accent-text); }
+.sheet-nav a .t { background: linear-gradient(var(--accent-text), var(--accent-text)) 0 92% / 0% 3px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .sheet-nav a:hover .t { background-size: 100% 3px; } }
 .sheet-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
-.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: rgba(255,255,255,.06); }
+.sheet-prefs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--fill); }
 .seg button {
-  min-width: 52px; min-height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 52px; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
   font: 600 .875rem/1 var(--font-text); letter-spacing: .06em; cursor: pointer;
   transition: background-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out);
 }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg-theme button { letter-spacing: .01em; }
+@media (hover: hover) and (pointer: fine) { .seg button[aria-pressed="false"]:hover { color: var(--ink); } }
 .icon-btn {
   display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-pill); cursor: pointer;
   border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
@@ -188,12 +248,15 @@ img, svg { display: block; max-width: 100%; }
   .capsule .grow { flex: 1; }
   .sheet { inset: 8px; }
   .sheet-bottom .btn { width: 100%; }
+  .sheet-prefs { width: 100%; }
+  .seg-theme { flex: 1 1 100%; }
+  .seg-theme button { flex: 1; min-width: 0; padding: 0 8px; }
 }
 
 /* ===== FATAL (видимая ошибка вместо белого экрана) ===== */
 #fatal {
   position: fixed; inset: auto 16px 16px 16px; z-index: 100; padding: 16px 20px; border-radius: var(--r-s);
-  background: #2A0E0B; border: 1px solid var(--danger); color: var(--ink); font: 500 15px/1.45 var(--font-text);
+  background: #2A0E0B; border: 1px solid #FF453A; color: #F4F1EA; font: 500 15px/1.45 var(--font-text);
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 #fatal[hidden] { display: none; }
@@ -203,6 +266,8 @@ img, svg { display: block; max-width: 100%; }
   .bone { animation: pulse 1.2s ease-in-out infinite; background-image: none; }
   .btn:active, .menu-btn:active, .icon-btn:active { transform: none; }
 }
+/* Смена темы: перекрёстное затухание (только прозрачность, допустимо и под reduced motion) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--d-fade); animation-timing-function: var(--ease-out); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass { background: var(--bg-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
@@ -211,34 +276,39 @@ img, svg { display: block; max-width: 100%; }
 body { padding-bottom: env(safe-area-inset-bottom); }
 .skip { position: fixed; left: 16px; top: 16px; z-index: 60; transform: translateY(-160%); }
 .skip:focus-visible { transform: none; }
+.skip:not(:focus-visible) { box-shadow: none; }
 
-/* Сцена: фиксированный слой за контентом. Объект hero и тонировки фона живут здесь. */
+/* Сцена: фиксированный слой за контентом. «Ртуть» и тонировки фона живут здесь. */
 .scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: clip; }
 .tint { position: absolute; inset: 0; opacity: 0; }
-.tint-about { background: #16100C; }
-.tint-cta { background: #1D0B05; }
-.scene-orb {
-  --orb: min(520px, 36vw);
-  --orb-top: calc(50svh - var(--orb) / 2);
-  --ox: calc(min(660px, 50vw - var(--gutter)) - var(--orb) / 2);
-  --cy: calc(50svh - var(--orb) / 2 - var(--orb-top));
-  position: absolute; left: 50%; top: var(--orb-top); width: var(--orb); margin-left: calc(var(--orb) / -2);
+.tint-about { background: var(--tint-1); }
+.tint-cta { background: var(--tint-2); }
+.scene-drop {
+  --drop: min(520px, 36vw);
+  --drop-top: calc(50svh - var(--drop) / 2);
+  --ox: calc(min(660px, 50vw - var(--gutter)) - var(--drop) / 2);
+  --cy: calc(50svh - var(--drop) / 2 - var(--drop-top));
+  position: absolute; left: 50%; top: var(--drop-top); width: var(--drop); margin-left: calc(var(--drop) / -2);
   /* --k: 0 в hero, 1 когда «Обо мне» дошла до верха. Переменная ставится на этот же элемент. */
   transform: translate3d(calc((1 - var(--k, 0)) * var(--ox)), calc(var(--k, 0) * var(--cy)), 0) scale(calc(1 + var(--k, 0) * 1.25));
   will-change: transform, opacity;
 }
 
-/* Объект: раскалённый шар (тот же, что в стайл-тайле) */
-.orb-wrap { position: relative; aspect-ratio: 1; width: 100%; }
-.orb-wrap::before { content: ""; position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 90, 31, .32), rgba(255, 90, 31, .08) 55%, transparent); }
-.orb {
-  position: absolute; inset: 8%; border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #FFE6D6 0%, #FFB089 5%, #FF7A3D 17%, #FF5A1F 30%, #C93A0C 50%, #5C1404 74%, #160502 100%);
-  box-shadow: inset -36px -48px 90px rgba(0, 0, 0, .62), inset 14px 12px 40px rgba(255, 214, 190, .22), 0 40px 120px rgba(255, 90, 31, .22);
+/* Объект: «Ртуть», хромовая капля (three.js). Canvas рисуется с запасом разрешения под рост в 2.25 раза. */
+.drop { position: relative; aspect-ratio: 1; width: 100%; }
+.drop::before { content: ""; position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent 72%); }
+.drop canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Нет WebGL: статичная капля из градиентов, без ошибки */
+.drop-fallback {
+  position: absolute; inset: 14%; border-radius: 47% 53% 50% 50% / 55% 46% 54% 45%; opacity: 0;
+  background:
+    radial-gradient(42% 26% at 36% 22%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(60% 34% at 64% 90%, color-mix(in srgb, var(--accent) 80%, transparent), transparent 72%),
+    radial-gradient(30% 60% at 88% 50%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%),
+    radial-gradient(circle at 40% 34%, #F2F4EE 0%, #A9AEA4 24%, #444940 50%, #10120E 74%, #2C3128 100%);
+  box-shadow: inset -24px -36px 60px rgba(0, 0, 0, .45), inset 10px 12px 28px rgba(255, 255, 255, .22), 0 40px 80px var(--shade);
 }
-.orb-ring { position: absolute; inset: 36% -4%; border-radius: 50%; border: 1px solid rgba(244, 241, 234, .22); }
-.orb-ring::after { content: ""; position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); top: 18%; right: 6%; box-shadow: 0 0 16px rgba(244, 241, 234, .6); }
-.orb-floor { position: absolute; left: 22%; right: 22%; bottom: -2%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .8), transparent); filter: blur(6px); }
+.drop[data-gl="off"] .drop-fallback { opacity: 1; }
 
 main, .site-footer { position: relative; z-index: 1; }
 .grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); }
@@ -256,7 +326,7 @@ main, .site-footer { position: relative; z-index: 1; }
 /* Обо мне */
 .about { padding-block: var(--s-10) 10svh; }
 .about-head { grid-column: 1 / span 5; align-self: start; position: sticky; top: 140px; display: grid; gap: var(--s-5); }
-.about-head .label { color: var(--accent); }
+.about-head .label { color: var(--accent-text); }
 .phrases { grid-column: 7 / -1; display: grid; gap: clamp(48px, 9svh, 96px); padding-top: 12svh; }
 .phrase { display: grid; grid-template-columns: 3.5ch minmax(0, 1fr); gap: var(--s-4); max-width: none; }
 .phrase .n { font: 600 var(--fs-label)/2.6 var(--font-text); letter-spacing: .12em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -266,7 +336,7 @@ main, .site-footer { position: relative; z-index: 1; }
 .pf { position: relative; }
 .pf-pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: var(--s-7); padding-block: 112px var(--s-7); overflow: clip; }
 .pf-head { align-items: end; }
-.pf-head .label { grid-column: 1 / -1; color: var(--accent); }
+.pf-head .label { grid-column: 1 / -1; color: var(--accent-text); }
 .pf-head h2 { grid-column: 1 / span 7; }
 .pf-side { grid-column: 9 / -1; display: grid; gap: var(--s-4); justify-items: start; }
 .pf-side p { color: var(--ink-2); font-size: var(--fs-small); }
@@ -274,27 +344,33 @@ main, .site-footer { position: relative; z-index: 1; }
 .pf-track { display: flex; align-items: flex-end; gap: var(--s-5); width: max-content; padding-inline: max(var(--gutter), (100vw - 1320px) / 2); will-change: transform; }
 .card { --w: 500px; position: relative; width: var(--w); display: grid; gap: var(--s-4); text-decoration: none; color: var(--ink); border-radius: var(--r-m); transition: transform var(--d-hover) var(--ease-out); }
 .card:nth-child(even) { --w: 400px; }
-.card-cover { position: relative; height: min(40svh, 360px); border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); background: radial-gradient(120% 90% at 80% 10%, rgba(255, 90, 31, .30), transparent 60%), var(--bg-raised); }
-.card:nth-child(even) .card-cover { height: min(46svh, 420px); background: radial-gradient(110% 80% at 20% 90%, rgba(255, 90, 31, .26), transparent 60%), var(--bg-raised); }
+.card-cover { position: relative; height: min(40svh, 360px); border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); background: radial-gradient(120% 90% at 80% 10%, var(--glow), transparent 60%), var(--bg-raised); }
+.card:nth-child(even) .card-cover { height: min(46svh, 420px); background: radial-gradient(110% 80% at 20% 90%, var(--glow), transparent 60%), var(--bg-raised); }
 .card-obj { position: absolute; inset: 0; transition: transform 300ms var(--ease-out); }
-.card-cover .num { position: absolute; right: 6%; bottom: 2%; font: 700 clamp(3rem, 6vw, 5.5rem)/1 var(--font-display); color: rgba(244, 241, 234, .07); letter-spacing: -.04em; }
+.card-cover .num { position: absolute; right: 6%; bottom: 2%; font: 700 clamp(3rem, 6vw, 5.5rem)/1 var(--font-display); color: color-mix(in srgb, var(--ink) 7%, transparent); letter-spacing: -.04em; }
 .card-body { display: grid; gap: var(--s-2); padding-right: var(--s-5); }
 .card-body .small { max-width: 40ch; }
-.card-body .stack-tags { font-size: var(--fs-small); color: var(--ink-3); }
+.card-body .stack-tags { font-size: var(--fs-small); color: var(--ink-2); }
 .card-more { width: 260px; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: var(--s-3); text-decoration: none; color: var(--ink); border: 1px solid var(--line-strong); font: 600 var(--fs-h3)/1.1 var(--font-display); letter-spacing: -.01em; align-self: center; transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out); }
 .card-more .arrow { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 .card-more:active { transform: scale(0.97); }
 
-/* Объекты на обложках */
-.o-orb { position: absolute; width: 46%; aspect-ratio: 1; left: 27%; top: 50%; translate: 0 -50%; }
-.o-bubble { position: absolute; height: 17%; border-radius: 999px; box-shadow: inset 0 2px 0 rgba(255, 230, 214, .35), inset 0 -10px 18px rgba(0, 0, 0, .35), 0 20px 40px rgba(0, 0, 0, .5); }
-.o-bubble.b1 { left: 12%; width: 54%; top: 22%; background: linear-gradient(160deg, #2E2E33, #1B1B1E); }
-.o-bubble.b2 { right: 12%; width: 46%; top: 43%; background: linear-gradient(160deg, #FF8A55, #FF5A1F 40%, #A72E08); }
-.o-bubble.b3 { left: 12%; width: 36%; top: 64%; background: linear-gradient(160deg, #2E2E33, #1B1B1E); }
-.o-phone { position: absolute; left: 50%; top: 50%; height: 76%; aspect-ratio: 9 / 18; translate: -50% -50%; rotate: -10deg; border-radius: 26px; padding: 6%; background: linear-gradient(150deg, #3A3A40, #121214); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 40px 70px rgba(0, 0, 0, .6); }
-.o-phone i { display: block; height: 100%; border-radius: 18px; background: radial-gradient(90% 60% at 50% 0%, #FF8A55, #FF5A1F 45%, #5C1404); box-shadow: inset 0 -30px 40px rgba(0, 0, 0, .3); }
+/* Объекты на обложках: лайм заливкой, нейтральные части из поверхностей темы */
+.o-lime { background: linear-gradient(160deg, var(--lime-hi), var(--accent) 38%, var(--lime-deep) 92%); box-shadow: inset 0 2px 0 rgba(255, 255, 240, .45), inset 0 -16px 28px rgba(0, 0, 0, .22), 0 24px 48px var(--shade); }
+.o-win { position: absolute; left: 16%; right: 16%; top: 20%; bottom: 20%; border-radius: 16px; display: grid; grid-template-rows: auto 1fr; gap: 8%; padding: 4%; background: linear-gradient(160deg, var(--surface-hi), var(--surface)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 24px 48px var(--shade); rotate: -6deg; }
+.o-win .bar { display: flex; gap: 6px; }
+.o-win .bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.o-win .body { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6%; }
+.o-win .body i { border-radius: 10px; }
+.o-win .body i:last-child { background: var(--fill); border: 1px solid var(--line); }
+.o-bubble { position: absolute; height: 17%; border-radius: 999px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .14), inset 0 -10px 18px rgba(0, 0, 0, .18), 0 20px 40px var(--shade); }
+.o-bubble.b1 { left: 12%; width: 54%; top: 22%; background: linear-gradient(160deg, var(--surface-hi), var(--surface)); }
+.o-bubble.b2 { right: 12%; width: 46%; top: 43%; }
+.o-bubble.b3 { left: 12%; width: 36%; top: 64%; background: linear-gradient(160deg, var(--surface-hi), var(--surface)); }
+.o-phone { position: absolute; left: 50%; top: 50%; height: 76%; aspect-ratio: 9 / 18; translate: -50% -50%; rotate: -10deg; border-radius: 26px; padding: 6%; background: linear-gradient(150deg, #3A3D36, #10120E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 40px 70px var(--shade); }
+.o-phone i { display: block; height: 100%; border-radius: 18px; background: radial-gradient(90% 60% at 50% 0%, var(--lime-hi), var(--accent) 45%, var(--lime-deep)); box-shadow: inset 0 -30px 40px rgba(0, 0, 0, .25); }
 .o-bars { position: absolute; left: 14%; right: 14%; bottom: 20%; top: 22%; display: flex; align-items: flex-end; gap: 7%; }
-.o-bars i { flex: 1; border-radius: 12px; background: linear-gradient(160deg, #FF8A55, #FF5A1F 35%, #8E2406 85%); box-shadow: inset 0 2px 0 rgba(255, 230, 214, .45), inset 0 -18px 30px rgba(0, 0, 0, .35), 0 24px 48px rgba(0, 0, 0, .5); }
+.o-bars i { flex: 1; border-radius: 12px; }
 .o-bars i:nth-child(1) { height: 42%; opacity: .55; }
 .o-bars i:nth-child(2) { height: 68%; opacity: .8; }
 .o-bars i:nth-child(3) { height: 100%; }
@@ -302,10 +378,9 @@ main, .site-footer { position: relative; z-index: 1; }
 /* CTA */
 .cta { position: relative; min-height: calc(100svh - 124px); overflow: clip; display: grid; align-content: start; padding-block: max(140px, 18svh) var(--s-9); }
 .cta-text { position: relative; z-index: 1; display: grid; gap: var(--s-6); justify-items: start; }
-.cta-text .label { color: var(--accent); }
+.cta-text .label { color: var(--accent-text); }
 .cta-text h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; max-width: 14ch; }
-.cta-sun { position: absolute; z-index: 0; left: 50%; top: 64%; width: min(1240px, 150vw); margin-left: calc(min(1240px, 150vw) / -2); pointer-events: none; }
-.cta-sun .orb-ring, .cta-sun .orb-floor { display: none; }
+.cta-drop { position: absolute; z-index: 0; left: 50%; top: 64%; width: min(1240px, 150vw); margin-left: calc(min(1240px, 150vw) / -2); pointer-events: none; }
 
 /* Футер */
 .site-footer { background: var(--bg); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-small); }
@@ -328,7 +403,7 @@ main, .site-footer { position: relative; z-index: 1; }
   .hero-text { grid-column: 1 / span 8; }
 }
 @media (max-width: 820px) {
-  .scene-orb { --orb: min(64vw, 340px); --orb-top: 28px; }
+  .scene-drop { --drop: min(64vw, 340px); --drop-top: 28px; }
   .hero { min-height: auto; align-items: start; padding-block: 28px var(--s-9); }
   .hero-text { grid-column: 1 / -1; }
   .hero-spacer { display: block; grid-column: 1 / -1; height: calc(min(64vw, 340px) * .82); }
@@ -354,7 +429,7 @@ main, .site-footer { position: relative; z-index: 1; }
   .hero-actions .btn, .cta-text .btn { width: 100%; }
   .cta-text { justify-items: stretch; }
   .cta { padding-top: 16svh; }
-  .cta-sun { top: 66%; }
+  .cta-drop { top: 66%; }
   .site-footer .wrap { flex-direction: column; align-items: flex-start; }
 }
 
@@ -366,8 +441,10 @@ main, .site-footer { position: relative; z-index: 1; }
   .card, .card-obj { transition: none; }
   .card:hover, .card:hover .card-obj { transform: none; }
 }
-/* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои */
-html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; color-scheme: dark; }
+/* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои через токены текущей темы. Не удалять. */
+html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; }
+html:root { color-scheme: dark; }
+html:root[data-theme="light"] { color-scheme: light; }
 #root { min-height: 100dvh; background-color: var(--bg); color: var(--ink); }
 </style>
 
@@ -406,7 +483,8 @@ html:root, html:root > body { background-color: var(--bg) !important; color: var
     "react": "https://cdn.jsdelivr.net/npm/react@19.3.1/+esm",
     "react-dom/client": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client/+esm",
     "motion/react": "https://cdn.jsdelivr.net/npm/motion@14.14.0/react/+esm",
-    "htm": "https://cdn.jsdelivr.net/npm/htm@3.1.1/+esm"
+    "htm": "https://cdn.jsdelivr.net/npm/htm@3.1.1/+esm",
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
   }
 }
 </script>
@@ -443,6 +521,7 @@ const copy = {
   ru: {
     menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', order: 'Заказать',
     orderTg: 'Заказать в Telegram', lang: 'Язык', privacy: 'Политика конфиденциальности',
+    theme: 'Тема', themeSystem: 'Система', themeDark: 'Тёмная', themeLight: 'Светлая',
     orderText: 'Здравствуйте! Хочу обсудить проект.\nЧто нужно: ',
     title: 'Сайты, Telegram-боты и Mini Apps · разработчик из Казахстана',
     skip: 'Перейти к содержанию',
@@ -479,6 +558,7 @@ const copy = {
   en: {
     menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', order: 'Order',
     orderTg: 'Order via Telegram', lang: 'Language', privacy: 'Privacy policy',
+    theme: 'Theme', themeSystem: 'System', themeDark: 'Dark', themeLight: 'Light',
     orderText: 'Hi! I would like to discuss a project.\nWhat I need: ',
     title: 'Websites, Telegram bots and Mini Apps · developer from Kazakhstan',
     skip: 'Skip to content',
@@ -513,10 +593,7 @@ const copy = {
     footer: '© 2026 · Developer from Kazakhstan',
   },
 };
-const LANGS = Object.keys(copy);
 const orderHref = (lang) => `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(copy[lang].orderText)}`;
-const PORTFOLIO_URL = '02-portfolio.html';
-const PRIVACY_URL = '05-privacy.html';
 
 // Заголовок с одним выделенным словом: [до, слово, после].
 const Hl = ([a, b, c]) => html`${a} <em className="hl">${b}</em>${c ? ' ' + c : ''}`;
@@ -549,7 +626,48 @@ function Reveal({ children, className = '', ...rest }) {
     transition=${{ duration: 0.3, ease: EASE_OUT }} ...${rest}>${children}<//>`;
 }
 
-/* ===== Общие компоненты (их копирует задача 3) ===== */
+/* ===== Тема (DESIGN.md › Тема) ===== */
+// Режим system | dark | light хранится в localStorage['theme-mode'], тема ставится на <html data-theme>.
+// Первую тему ставит inline-скрипт в <head>; здесь только смена и слежение за системой.
+const THEME_MODES = ['system', 'dark', 'light'];
+const THEME_BG = { dark: '#0B0C0A', light: '#F4F1E8' };
+const lightQuery = () => window.matchMedia?.('(prefers-color-scheme: light)');
+const resolveTheme = (mode) => (mode === 'system' ? (lightQuery()?.matches ? 'light' : 'dark') : mode);
+
+function applyTheme(theme, mode) {
+  const d = document.documentElement;
+  const set = () => {
+    d.dataset.theme = theme;
+    d.dataset.themeMode = mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme]);
+  };
+  // Смена темы: перекрёстное затухание 300 мс через View Transitions (только прозрачность), без него мгновенно.
+  if (d.dataset.theme !== theme && document.startViewTransition && !document.hidden) document.startViewTransition(set);
+  else set();
+}
+
+function useTheme() {
+  const d = document.documentElement;
+  const [mode, setModeState] = useState(() => (THEME_MODES.includes(d.dataset.themeMode) ? d.dataset.themeMode : 'system'));
+  const [theme, setTheme] = useState(() => (d.dataset.theme === 'light' ? 'light' : 'dark'));
+  useEffect(() => {
+    const sync = () => { const t = resolveTheme(mode); applyTheme(t, mode); setTheme(t); };
+    sync();
+    if (mode !== 'system') return;
+    const q = lightQuery();
+    q?.addEventListener('change', sync);
+    return () => q?.removeEventListener('change', sync);
+  }, [mode]);
+  const setMode = (m) => {
+    try { localStorage.setItem('theme-mode', m); } catch { /* хранилище недоступно: выбор живёт до перезагрузки */ }
+    setModeState(m);
+  };
+  return { mode, setMode, theme };
+}
+
+/* ===== Общие компоненты: OrderButton, LangSwitch, ThemeSwitch, MenuCapsule ===== */
+const PORTFOLIO_URL = '02-portfolio.html';
+const PRIVACY_URL = '05-privacy.html';
 
 // Кнопка заказа: ссылка в Telegram с готовым текстом на текущем языке.
 function OrderButton({ lang, label, small = false, className = '' }) {
@@ -561,12 +679,30 @@ function OrderButton({ lang, label, small = false, className = '' }) {
 function LangSwitch({ lang, setLang }) {
   return html`
     <div className="seg" role="group" aria-label=${copy[lang].lang} data-lang-switch="">
-      ${LANGS.map((l) => html`<button key=${l} type="button" lang=${l} aria-pressed=${lang === l} onClick=${() => setLang(l)}>${l.toUpperCase()}</button>`)}
+      ${Object.keys(copy).map((l) => html`<button key=${l} type="button" lang=${l} aria-pressed=${lang === l} onClick=${() => setLang(l)}>${l.toUpperCase()}</button>`)}
+    </div>`;
+}
+
+// Переключатель темы на три положения. Только в раскрытом меню, рядом с RU / EN.
+const THEME_ICONS = {
+  system: html`<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>`,
+  dark: html`<path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>`,
+  light: html`<circle cx="8" cy="8" r="2.9" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>`,
+};
+function ThemeSwitch({ lang, mode, setMode }) {
+  const t = copy[lang];
+  const label = { system: t.themeSystem, dark: t.themeDark, light: t.themeLight };
+  return html`
+    <div className="seg seg-theme" role="group" aria-label=${t.theme} data-theme-switch="">
+      ${THEME_MODES.map((m) => html`
+        <button key=${m} type="button" data-theme-mode=${m} aria-pressed=${mode === m} onClick=${() => setMode(m)}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${THEME_ICONS[m]}</svg>${label[m]}
+        </button>`)}
     </div>`;
 }
 
 // Капсула меню: морфится в стеклянный слой на весь экран. Пока меню открыто, на body стоит data-menu-open.
-function MenuCapsule({ lang, setLang, current = 'home' }) {
+function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
   const t = copy[lang];
   const [open, setOpen] = useState(false);
   const btnRef = useRef(null);
@@ -635,7 +771,10 @@ function MenuCapsule({ lang, setLang, current = 'home' }) {
                 <//>`)}
             </nav>
             <${motion.div} className="sheet-bottom" ...${item(3)}>
-              <${LangSwitch} lang=${lang} setLang=${setLang} />
+              <div className="sheet-prefs">
+                <${LangSwitch} lang=${lang} setLang=${setLang} />
+                <${ThemeSwitch} lang=${lang} mode=${theme.mode} setMode=${theme.setMode} />
+              </div>
               <${OrderButton} lang=${lang} label=${t.orderTg} />
             <//>
           <//>`}
@@ -645,12 +784,217 @@ function MenuCapsule({ lang, setLang, current = 'home' }) {
 
 /* ===== PAGE: главная ===== */
 
-function Orb({ ringRotate }) {
-  return html`<div className="orb-wrap" aria-hidden="true">
-    <div className="orb"></div>
-    <${motion.div} className="orb-ring" style=${{ rotate: ringRotate ?? -16 }} />
-    <div className="orb-floor"></div>
-  </div>`;
+/* ===== «Ртуть»: хромовая капля на three.js (выбор владельца в 03-options) ===== */
+// Одна функция на каплю: свой WebGL-контекст, на странице их два (сцена и блок заказа).
+// Пауза вне экрана, на скрытой вкладке и когда капля прозрачна. Под reduced motion кадр рисуется только при изменениях.
+// Окружение (студия, которую отражает хром) зависит от темы: в тёмной белые и лаймовые полосы в темноте,
+// в светлой светлая комната с тёмными полосами, иначе хром сливается с бумажным фоном.
+const threeReady = import('three').catch(() => null);
+const LIME = '#C8FF2E';
+
+async function createDrop(host, { reduce, theme, maxScale = 1 }) {
+  const THREE = await threeReady;
+  if (!THREE) throw new Error('three.js не загрузился');
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  host.appendChild(canvas);
+  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+  camera.position.set(0, 0, 6.4);
+  const pivot = new THREE.Group();
+  scene.add(pivot);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  let envRT = null;
+
+  function buildEnv(th) {
+    const s = new THREE.Scene();
+    const box = new THREE.BoxGeometry();
+    const mats = [];
+    const light = th === 'light';
+    const room = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: light ? 0x8c8a82 : 0x0c0d0b, side: THREE.BackSide }));
+    room.scale.setScalar(24);
+    s.add(room);
+    const panel = (color, k, pos, scale) => {
+      const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
+      mats.push(m);
+      const mesh = new THREE.Mesh(box, m);
+      mesh.position.set(...pos);
+      mesh.scale.set(...scale);
+      mesh.lookAt(0, 0, 0);
+      s.add(mesh);
+    };
+    const white = '#ffffff', ink = '#0B0C0A';
+    panel(white, light ? 3 : 6, [0, 9, 1], [9, 9, 0.1]);
+    panel(white, light ? 2.4 : 4, [-8, 1.5, 3], [1.4, 11, 0.1]);
+    if (light) {
+      // Тёмные полосы: хрому на светлом фоне нужен контраст, иначе он «пропадает».
+      panel(ink, 1, [-5, 0, -8], [2.2, 11, 0.1]);
+      panel(ink, 1, [2, -1, 9], [7, 1.8, 0.1]);
+      panel(ink, 1, [6, 3, 6], [1.6, 8, 0.1]);
+      panel(ink, 1, [0, -7, 2], [12, 0.1, 12]);
+    } else {
+      panel(white, 2.2, [-5, 0, -8], [1, 11, 0.1]);
+      panel(white, 1.4, [2, 1, 9], [6, 1.4, 0.1]);
+      panel(white, 0.9, [6, 3, 6], [1, 8, 0.1]);
+    }
+    panel(LIME, light ? 2.2 : 5, [8, -0.5, -1], [2.6, 12, 0.1]);
+    panel(LIME, light ? 1.6 : 3, [0, -6, -5], [14, 2.5, 0.1]);
+    panel(LIME, light ? 1.2 : 2, [-3, -3, 8], [7, 1, 0.1]);
+    const rt = pmrem.fromScene(s, 0.035);
+    box.dispose();
+    room.material.dispose();
+    mats.forEach((m) => m.dispose());
+    envRT?.dispose();
+    envRT = rt;
+    scene.environment = rt.texture;
+  }
+
+  // Капля из сферы: вершины смещаются в шейдере, нормали считаются там же.
+  const geo = new THREE.IcosahedronGeometry(1, small ? 28 : 44);
+  const mat = new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: 0.07, envMapIntensity: 1.25, clearcoat: 0.6, clearcoatRoughness: 0.08 });
+  const u = { uTime: { value: 0 }, uAmp: { value: 0.16 } };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTime; uniform float uAmp;
+        float bump(vec3 p) {
+          float t = uTime;
+          return uAmp * (sin(p.x * 2.1 + t * 0.9) * sin(p.y * 2.4 + t * 0.7) * sin(p.z * 1.9 + t * 0.8)
+            + 0.45 * sin(p.x * 3.7 - t * 1.1 + p.y * 2.9) * sin(p.z * 3.3 + t * 0.6)
+            + 0.18 * sin(p.y * 6.1 + t * 1.3) * sin(p.x * 5.3 - t));
+        }
+        vec3 blob(vec3 p) { vec3 n = normalize(p); return n * (1.0 + bump(n)); }`)
+      .replace('#include <beginnormal_vertex>', `
+        vec3 nrm0 = normalize(position);
+        vec3 tng = normalize(cross(nrm0, abs(nrm0.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+        vec3 btg = cross(nrm0, tng);
+        vec3 dP = blob(position);
+        vec3 objectNormal = normalize(cross(blob(position + tng * 0.01) - dP, blob(position + btg * 0.01) - dP));`)
+      .replace('#include <begin_vertex>', 'vec3 transformed = dP;');
+  };
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.scale.setScalar(1.12);
+  pivot.add(mesh);
+
+  function setTheme(th) {
+    buildEnv(th);
+    mat.color.copy(new THREE.Color(1, 1, 1).lerp(new THREE.Color(LIME), th === 'light' ? 0.06 : 0.22));
+    renderer.toneMappingExposure = th === 'light' ? 1.0 : 1.05;
+    renderOnce();
+  }
+
+  // Курсор (только мышь): лёгкий наклон. progress 0…1: капля волнуется сильнее и поворачивается, пока растёт в фон.
+  const pointer = { x: 0, y: 0 }, tilt = { x: 0, y: 0 };
+  let progress = 0, active = true, visible = true, scale = 1, raf = 0;
+  const onMove = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+  };
+  if (!reduce) window.addEventListener('pointermove', onMove, { passive: true });
+
+  const clock = new THREE.Clock();
+  function draw() {
+    const t = reduce ? 1.2 : clock.getElapsedTime();
+    const s = reduce ? 0 : progress;
+    if (!reduce) {
+      tilt.x += (pointer.y * 0.22 - tilt.x) * 0.06;
+      tilt.y += (pointer.x * 0.32 - tilt.y) * 0.06;
+    }
+    pivot.rotation.set(tilt.x + s * 0.5, tilt.y + s * 0.8, 0);
+    u.uTime.value = t * 0.9;
+    u.uAmp.value = 0.15 + s * 0.12;
+    mesh.rotation.y = t * 0.22;
+    mesh.rotation.z = t * 0.05;
+    renderer.render(scene, camera);
+    host.dataset.gl = 'ok';
+  }
+  function loop() { raf = requestAnimationFrame(loop); draw(); }
+  const running = () => !reduce && active && visible && !document.hidden;
+  function start() { if (running() && !raf) { clock.start(); loop(); } }
+  function stop() { cancelAnimationFrame(raf); raf = 0; }
+  function renderOnce() { if (!raf) draw(); }
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); });
+  io.observe(host);
+  const onVis = () => (document.hidden ? stop() : start());
+  document.addEventListener('visibilitychange', onVis);
+
+  // Разрешение: capped devicePixelRatio, умноженный на текущий масштаб CSS (капля растёт до 2.25 раза),
+  // со ступенями, чтобы не пересоздавать буфер на каждом кадре скролла. Сторона буфера не больше 1600 px.
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let lastPR = 0;
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    const step = scale > 1.6 ? maxScale : scale > 1.15 ? Math.min(maxScale, 1.6) : 1;
+    const pr = Math.min(dpr * step, 1600 / Math.max(w, h));
+    if (Math.abs(pr - lastPR) > 0.01 || canvas.width !== Math.round(w * pr)) {
+      lastPR = pr;
+      renderer.setPixelRatio(pr);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderOnce();
+    }
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+  setTheme(theme);
+  resize();
+  start();
+
+  return {
+    setTheme,
+    setProgress(v) { progress = v; },
+    setScale(v) { scale = v; resize(); },
+    setActive(v) { if (v === active) return; active = v; v ? start() : stop(); },
+    dispose() {
+      stop(); io.disconnect(); ro.disconnect();
+      window.removeEventListener('pointermove', onMove);
+      document.removeEventListener('visibilitychange', onVis);
+      geo.dispose(); mat.dispose(); envRT?.dispose(); pmrem.dispose(); renderer.dispose(); canvas.remove();
+    },
+  };
+}
+
+// Капля в DOM. progress, scale, opacity — MotionValue (необязательные). data-gl: ok или off (статичный градиент).
+function Drop({ theme, progress, scale, opacity, maxScale = 1, className = '' }) {
+  const ref = useRef(null);
+  const api = useRef(null);
+  const reduce = useReducedMotion();
+  const themeNow = useRef(theme);
+  themeNow.current = theme;
+
+  useEffect(() => {
+    const host = ref.current;
+    let alive = true;
+    const offs = [];
+    createDrop(host, { reduce: !!reduce, theme: themeNow.current, maxScale })
+      .then((d) => {
+        if (!alive) { d.dispose(); return; }
+        api.current = d;
+        if (progress) { d.setProgress(progress.get()); offs.push(progress.on('change', (v) => d.setProgress(v))); }
+        if (scale) { d.setScale(scale.get()); offs.push(scale.on('change', (v) => d.setScale(v))); }
+        if (opacity) { d.setActive(opacity.get() > 0.01); offs.push(opacity.on('change', (v) => d.setActive(v > 0.01))); }
+      })
+      .catch((e) => {
+        // Нет WebGL или three.js: статичная капля из градиентов, страница работает дальше.
+        console.warn('3D недоступен, показана статичная капля:', e.message);
+        host.dataset.gl = 'off';
+      });
+    return () => { alive = false; offs.forEach((f) => f()); api.current?.dispose(); api.current = null; };
+  }, [reduce]);
+
+  useEffect(() => { api.current?.setTheme(theme); }, [theme]);
+
+  return html`<div className=${'drop ' + className} ref=${ref} data-drop="" aria-hidden="true"><div className="drop-fallback"></div></div>`;
 }
 
 // Заголовок секции перетекает: масштаб 0.94 → 1 и прозрачность 0.25 → 1, пока секция входит в экран.
@@ -664,22 +1008,23 @@ function FlowHead({ as = 'h2', className = '', children }) {
   return html`<${Tag} ref=${ref} className=${'flow-head ' + className} style=${reduce ? { opacity } : { opacity, scale }}>${children}<//>`;
 }
 
-// Фиксированная сцена: шар из hero уходит в центр, растёт и становится фоном «Обо мне»; фон теплеет и остывает.
-function Scene({ aboutIn, pfIn, ctaIn }) {
+// Фиксированная сцена: капля из hero уходит в центр, растёт и становится фоном «Обо мне», у работ уходит; фон теплеет и остывает.
+// Хореография та же, что была у сферы (владелец просил сохранить её, особенно на телефоне).
+function Scene({ aboutIn, pfIn, ctaIn, theme }) {
   const reduce = useReducedMotion();
   const k = useTransform(aboutIn, [0, 1], [0, 1]);
-  const orbOpacity = useTransform([aboutIn, pfIn], ([a, p]) => Math.max(0.28, 1 - 1.2 * a) * (1 - p));
-  const ring = useTransform(aboutIn, [0, 1], [-16, 28]);
+  const scale = useTransform(k, (v) => (reduce ? 1 : 1 + v * 1.25));
+  const dropOpacity = useTransform([aboutIn, pfIn], ([a, p]) => Math.max(0.28, 1 - 1.2 * a) * (1 - p));
   const tintAbout = useTransform([aboutIn, pfIn], ([a, p]) => a * (1 - p));
   const tintCta = useTransform(ctaIn, [0.2, 1], [0, 1]);
   return html`
     <div className="scene" aria-hidden="true">
       <${motion.div} className="tint tint-about" style=${{ opacity: tintAbout }} />
       <${motion.div} className="tint tint-cta" style=${{ opacity: tintCta }} />
-      <${motion.div} className="scene-orb" style=${reduce ? { opacity: orbOpacity } : { '--k': k, opacity: orbOpacity }}>
+      <${motion.div} className="scene-drop" style=${reduce ? { opacity: dropOpacity } : { '--k': k, opacity: dropOpacity }}>
         <${motion.div} initial=${{ opacity: 0, scale: 0.96 }} animate=${{ opacity: 1, scale: 1 }}
           transition=${{ duration: 0.6, ease: EASE_OUT, delay: 0.08 }}>
-          <${Orb} ringRotate=${reduce ? undefined : ring} />
+          <${Drop} theme=${theme} progress=${k} scale=${scale} opacity=${dropOpacity} maxScale=${2.25} />
         <//>
       <//>
     </div>`;
@@ -732,10 +1077,10 @@ function About({ t, sectionRef }) {
 }
 
 function CardObject({ id }) {
-  if (id === 'web') return html`<div className="o-orb"><${Orb} /></div>`;
-  if (id === 'bot') return html`<i className="o-bubble b1"></i><i className="o-bubble b2"></i><i className="o-bubble b3"></i>`;
+  if (id === 'web') return html`<div className="o-win"><span className="bar"><i></i><i></i><i></i></span><span className="body"><i className="o-lime"></i><i></i></span></div>`;
+  if (id === 'bot') return html`<i className="o-bubble b1"></i><i className="o-bubble b2 o-lime"></i><i className="o-bubble b3"></i>`;
   if (id === 'app') return html`<div className="o-phone"><i></i></div>`;
-  return html`<div className="o-bars"><i></i><i></i><i></i></div>`;
+  return html`<div className="o-bars"><i className="o-lime"></i><i className="o-lime"></i><i className="o-lime"></i></div>`;
 }
 
 // Тизер портфолио: секция закрепляется, карточки выезжают по горизонтали, пока страница скроллится.
@@ -811,8 +1156,8 @@ function Portfolio({ t, sectionRef }) {
     </section>`;
 }
 
-// CTA: шар возвращается горизонтом снизу, фон доходит до тёмной окалины.
-function Cta({ t, lang, sectionRef, ctaIn }) {
+// CTA: капля поднимается снизу горизонтом, фон доходит до второго оттенка темы.
+function Cta({ t, lang, sectionRef, ctaIn, theme }) {
   const reduce = useReducedMotion();
   const y = useTransform(ctaIn, [0, 1], ['28%', '0%']);
   const opacity = useTransform(ctaIn, [0.15, 0.9], [0, 1]);
@@ -824,13 +1169,13 @@ function Cta({ t, lang, sectionRef, ctaIn }) {
         <p className="lead">${t.ctaLead}</p>
         <${OrderButton} lang=${lang} label=${t.write} />
       </div>
-      <${motion.div} className="cta-sun" aria-hidden="true" style=${reduce ? { opacity } : { y, opacity }}>
-        <${Orb} />
+      <${motion.div} className="cta-drop" aria-hidden="true" style=${reduce ? { opacity } : { y, opacity }}>
+        <${Drop} theme=${theme} opacity=${opacity} />
       <//>
     </section>`;
 }
 
-function Home({ lang, setLang }) {
+function Home({ lang, setLang, theme }) {
   const t = copy[lang];
   const aboutRef = useRef(null);
   const pfRef = useRef(null);
@@ -849,14 +1194,14 @@ function Home({ lang, setLang }) {
   }, [lang]);
 
   return html`
-    <${Scene} aboutIn=${aboutIn} pfIn=${pfIn} ctaIn=${ctaIn} />
+    <${Scene} aboutIn=${aboutIn} pfIn=${pfIn} ctaIn=${ctaIn} theme=${theme} />
     <${Reveal} key="content">
       <div ref=${contentRef}>
         <main id="main">
           <${Hero} t=${t} lang=${lang} />
           <${About} t=${t} sectionRef=${aboutRef} />
           <${Portfolio} t=${t} sectionRef=${pfRef} />
-          <${Cta} t=${t} lang=${lang} sectionRef=${ctaRef} ctaIn=${ctaIn} />
+          <${Cta} t=${t} lang=${lang} sectionRef=${ctaRef} ctaIn=${ctaIn} theme=${theme} />
         </main>
         <footer className="site-footer">
           <div className="wrap">
@@ -887,18 +1232,19 @@ function PageSkeleton() {
     <//>`;
 }
 
-function Page({ lang, setLang }) {
+function Page({ lang, setLang, theme }) {
   const loading = useFakeLoad(600);
   return html`
     <div className="stack" aria-busy=${loading}>
       <${AnimatePresence} initial=${false}>
-        ${loading ? html`<${PageSkeleton} key="sk" />` : html`<${Home} key="home" lang=${lang} setLang=${setLang} />`}
+        ${loading ? html`<${PageSkeleton} key="sk" />` : html`<${Home} key="home" lang=${lang} setLang=${setLang} theme=${theme} />`}
       <//>
     </div>`;
 }
 
 function App() {
   const [lang, setLang] = useState('ru');
+  const theme = useTheme();
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = copy[lang].title;
@@ -906,8 +1252,8 @@ function App() {
   return html`
     <${MotionConfig} reducedMotion="user">
       <a className="btn btn-secondary btn-sm glass skip" href="#main">${copy[lang].skip}</a>
-      <${MenuCapsule} lang=${lang} setLang=${setLang} />
-      <${Page} lang=${lang} setLang=${setLang} />
+      <${MenuCapsule} lang=${lang} setLang=${setLang} theme=${theme} />
+      <${Page} lang=${lang} setLang=${setLang} theme=${theme.theme} />
     <//>`;
 }
 
