@@ -13,7 +13,7 @@
 <!-- Макет 01: главная. Собран из _template.html, токены: design/DESIGN.md. Компоненты MenuCapsule, LangSwitch, OrderButton отсюда копирует задача 3. -->
 <style>
 /* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
-:root {
+html:root {
   --bg: #0B0B0C;
   --bg-raised: #131315;
   --surface: #1B1B1E;
@@ -68,6 +68,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
 body {
+  background: var(--bg); color: var(--ink);
   margin: 0; min-height: 100dvh; overflow-x: clip;
   font: 400 var(--fs-body)/1.55 var(--font-text);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
@@ -365,6 +366,9 @@ main, .site-footer { position: relative; z-index: 1; }
   .card, .card-obj { transition: none; }
   .card:hover, .card:hover .card-obj { transform: none; }
 }
+/* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои */
+html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; color-scheme: dark; }
+#root { min-height: 100dvh; background-color: var(--bg); color: var(--ink); }
 </style>
 
 <script>
