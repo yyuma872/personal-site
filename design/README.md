@@ -7,7 +7,9 @@
 | `DESIGN.md` | Дизайн-система: токены, шрифты, движение, скелетон, капсула меню |
 | `mockups/_template.html` | Шаблон: importmap, токены `:root`, `#fatal`, `Skeleton`, `useFakeLoad`, `MenuCapsule`, `copy = { ru, en }` |
 | `mockups/00-style.html` | Стайл-тайл: палитра, шрифт, кнопки, скелетон, капсула меню, переход, кривые движения |
+| `mockups/03-options.html` | Выбор акцента и 3D-объекта hero (three.js), параметры `?accent=&object=&panel=0` |
 | `check.mjs` | Проверка макетов в Playwright |
+| `options-grid.mjs` | Сетки сравнения акцент × объект для 03-options и замер FPS |
 | `screenshots/` | Скриншоты `имя-1440.png` и `имя-390.png`, `deviceScaleFactor: 2`, на всю высоту страницы |
 
 ## Новый макет
