@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0C">
+<meta name="color-scheme" content="dark">
+<title>Макет: страница</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
+<!--
+  Шаблон макета. Копировать целиком в design/mockups/NN-имя.html и менять только блок PAGE
+  (CSS страницы и компонент Page). Токены и правила: design/DESIGN.md.
+  Ограничения Artifact: скрипты только с cdn.jsdelivr.net через importmap, шрифты только Google Fonts.
+-->
+<style>
+/* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
+:root {
+  --bg: #0B0B0C;
+  --bg-raised: #131315;
+  --surface: #1B1B1E;
+  --surface-hi: #252529;
+  --line: rgba(244, 241, 234, 0.10);
+  --line-strong: rgba(244, 241, 234, 0.18);
+  --ink: #F4F1EA;
+  --ink-2: #A8A49B;
+  --ink-3: #6E6B65;
+  --accent: #FF5A1F;
+  --accent-ink: #0B0B0C;
+  --accent-soft: rgba(255, 90, 31, 0.14);
+  --danger: #FF453A;
+  --skel: #18181B;
+  --skel-hi: #232327;
+
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif;
+
+  --fs-display: clamp(2.75rem, 12vw, 9.5rem);
+  --fs-h1: clamp(2.25rem, 6vw, 6rem);
+  --fs-h2: clamp(1.75rem, 3.8vw, 3.5rem);
+  --fs-h3: clamp(1.25rem, 1.8vw, 1.75rem);
+  --fs-lead: clamp(1.125rem, 1.4vw, 1.375rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-label: 0.75rem;
+
+  --gutter: clamp(20px, 5vw, 64px);
+  --wrap: min(1320px, 100% - 2 * var(--gutter));
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 144px;
+
+  --r-xs: 8px; --r-s: 14px; --r-m: 22px; --r-l: 32px; --r-pill: 999px;
+
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.35);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 64px rgba(0,0,0,.55);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 48px rgba(0,0,0,.5);
+  --glass-bg: rgba(28, 28, 31, 0.55);
+  --glass-blur: blur(24px) saturate(1.6);
+  --glass-bg-strong: rgba(16, 16, 18, 0.86);
+  --glass-blur-strong: blur(40px) saturate(1.4);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
+}
+
+/* ===== BASE ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh; overflow-x: clip;
+  font: 400 var(--fs-body)/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; overflow-wrap: break-word; }
+.display { font-size: var(--fs-display); font-weight: 700; line-height: .95; letter-spacing: -0.04em; }
+h1, .h1 { font-size: var(--fs-h1); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+h2, .h2 { font-size: var(--fs-h2); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+h3, .h3 { font-size: var(--fs-h3); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.lead { font-size: var(--fs-lead); line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
+.small { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+.label { font-size: var(--fs-label); font-weight: 600; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hl { font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: 0; color: var(--accent); line-height: .8; }
+p { max-width: 64ch; text-wrap: pretty; }
+a { color: inherit; }
+img, svg { display: block; max-width: 100%; }
+.wrap { width: var(--wrap); margin-inline: auto; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 52px; padding: 0 var(--s-5); border-radius: var(--r-pill);
+  font: 600 1rem/1 var(--font-text); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-sm { min-height: 44px; padding: 0 var(--s-4); font-size: .9375rem; }
+.link { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); padding-bottom: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) { background: #FF6D38; }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--ink-3); }
+  .link:hover { background-size: 100% 1px; }
+}
+
+/* ===== SKELETON (DESIGN.md › Скелетон) ===== */
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0; }
+[data-skeleton] { pointer-events: none; }
+.bone {
+  display: block; border-radius: var(--r-xs); background-color: var(--skel);
+  background-image: linear-gradient(90deg, transparent 0, var(--skel-hi) 50%, transparent 100%);
+  background-size: 200% 100%; background-repeat: no-repeat;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
+/* ===== MENU CAPSULE (DESIGN.md › Капсула меню) ===== */
+.glass {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass); border: 1px solid var(--line);
+}
+.menu-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.capsule {
+  position: absolute; top: 20px; left: 0; right: 0; margin-inline: auto; width: max-content;
+  display: flex; align-items: center; gap: var(--s-2); height: 56px; padding: 6px 6px 6px 8px;
+  pointer-events: auto;
+}
+.mark {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill);
+  font: 700 .8125rem/1 var(--font-display); letter-spacing: -.02em; color: var(--ink); text-decoration: none;
+  background: var(--surface);
+}
+.menu-btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 var(--s-4) 0 var(--s-3);
+  border-radius: var(--r-pill); border: 0; background: transparent; color: var(--ink);
+  font: 600 .9375rem/1 var(--font-text); cursor: pointer;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.menu-btn:active { transform: scale(0.97); }
+.burger { display: grid; gap: 5px; width: 18px; }
+.burger i { display: block; height: 1.5px; border-radius: 2px; background: currentColor; }
+.burger i:last-child { width: 11px; margin-left: auto; }
+@media (hover: hover) and (pointer: fine) { .menu-btn:hover { background: rgba(255,255,255,.06); } }
+.sheet {
+  position: absolute; inset: 12px; display: flex; flex-direction: column; pointer-events: auto;
+  padding: clamp(20px, 4vw, 48px); overflow: auto; overscroll-behavior: contain;
+}
+.sheet.glass {
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
+}
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sheet-nav { margin: auto 0; padding: var(--s-7) 0; display: grid; gap: clamp(8px, 1.5vw, 20px); }
+.sheet-nav a {
+  display: flex; align-items: baseline; gap: clamp(12px, 2vw, 28px); text-decoration: none; color: var(--ink);
+  font: 600 var(--fs-h1)/1 var(--font-display); letter-spacing: -0.03em;
+}
+.sheet-nav a .n { font: 600 var(--fs-label)/1 var(--font-text); letter-spacing: .12em; color: var(--ink-3); transform: translateY(-1.2em); }
+.sheet-nav a[aria-current="page"] .n { color: var(--accent); }
+.sheet-nav a .t { background: linear-gradient(var(--accent), var(--accent)) 0 92% / 0% 3px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .sheet-nav a:hover .t { background-size: 100% 3px; } }
+.sheet-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: rgba(255,255,255,.06); }
+.seg button {
+  min-width: 52px; min-height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
+  font: 600 .875rem/1 var(--font-text); letter-spacing: .06em; cursor: pointer;
+  transition: background-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out);
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.icon-btn {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-pill); cursor: pointer;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.icon-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--surface); } }
+@media (max-width: 640px) {
+  .capsule { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; right: 16px; width: auto; max-width: 420px; }
+  .capsule .grow { flex: 1; }
+  .sheet { inset: 8px; }
+  .sheet-bottom .btn { width: 100%; }
+}
+
+/* ===== FATAL (видимая ошибка вместо белого экрана) ===== */
+#fatal {
+  position: fixed; inset: auto 16px 16px 16px; z-index: 100; padding: 16px 20px; border-radius: var(--r-s);
+  background: #2A0E0B; border: 1px solid var(--danger); color: var(--ink); font: 500 15px/1.45 var(--font-text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#fatal[hidden] { display: none; }
+
+/* ===== ACCESSIBILITY ===== */
+@media (prefers-reduced-motion: reduce) {
+  .bone { animation: pulse 1.2s ease-in-out infinite; background-image: none; }
+  .btn:active, .menu-btn:active, .icon-btn:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--bg-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ===== PAGE: CSS страницы ниже ===== */
+.page-main { padding-block: var(--s-10); }
+</style>
+
+<script>
+/* Любая ошибка загрузки или выполнения показывается в #fatal, белого экрана нет. */
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown) return;
+    var el = document.getElementById('fatal');
+    if (!el) { document.addEventListener('DOMContentLoaded', function () { show(msg); }); return; }
+    shown = true;
+    el.hidden = false;
+    el.textContent = 'Макет не загрузился. ' + msg;
+  }
+  window.__fatal = show;
+  window.onerror = function (message, source, line, col, err) {
+    show((err && err.message) || String(message));
+  };
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') show('Не загрузился скрипт ' + (t.src || '(встроенный модуль)'));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    show((r && r.message) || String(r));
+  });
+  setTimeout(function () {
+    if (!('ready' in document.body.dataset)) show('Страница не ответила за 15 секунд: проверьте доступ к cdn.jsdelivr.net.');
+  }, 15000);
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://cdn.jsdelivr.net/npm/react@19.3.1/+esm",
+    "react-dom/client": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client/+esm",
+    "motion/react": "https://cdn.jsdelivr.net/npm/motion@14.14.0/react/+esm",
+    "htm": "https://cdn.jsdelivr.net/npm/htm@3.1.1/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<div id="fatal" role="alert" hidden></div>
+<div id="root"></div>
+
+<script type="module">
+// Динамический импорт: отказ CDN ловится здесь и выводится в #fatal.
+let React, ReactDOM, M, htm;
+try {
+  const mods = await Promise.all([import('react'), import('react-dom/client'), import('motion/react'), import('htm')]);
+  React = mods[0].default ?? mods[0];
+  ReactDOM = mods[1];
+  M = mods[2];
+  htm = mods[3].default;
+} catch (e) {
+  window.__fatal('CDN недоступен: ' + e.message);
+  throw e;
+}
+const { useState, useEffect, useRef, useCallback } = React;
+const { motion, AnimatePresence, MotionConfig, LayoutGroup, useReducedMotion } = M;
+const html = htm.bind(React.createElement);
+
+/* ===== Движение (DESIGN.md › Движение) ===== */
+const EASE_OUT = [0.23, 1, 0.32, 1];
+const EASE_DRAWER = [0.32, 0.72, 0, 1];
+const SPRING = { type: 'spring', duration: 0.5, bounce: 0.15 };
+
+/* ===== Тексты: copy[lang]; kk добавляется ключом ===== */
+const TG_USERNAME = 'USERNAME'; // заглушка до ответа владельца
+const copy = {
+  ru: {
+    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', order: 'Заказать',
+    orderTg: 'Заказать в Telegram', lang: 'Язык', privacy: 'Политика конфиденциальности',
+    orderText: 'Здравствуйте! Хочу обсудить проект.\nЧто нужно: ',
+  },
+  en: {
+    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', order: 'Order',
+    orderTg: 'Order via Telegram', lang: 'Language', privacy: 'Privacy policy',
+    orderText: 'Hi! I would like to discuss a project.\nWhat I need: ',
+  },
+};
+const orderHref = (lang) => `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(copy[lang].orderText)}`;
+
+/* ===== Скелетон ===== */
+// Показывает загрузку ms миллисекунд, потом ставит body[data-ready].
+function useFakeLoad(ms = 600, key = 0) {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    const t = setTimeout(() => setLoading(false), ms);
+    return () => clearTimeout(t);
+  }, [ms, key]);
+  useEffect(() => {
+    if (!loading) document.body.dataset.ready = '';
+  }, [loading]);
+  return loading;
+}
+
+// Контейнер скелетона: повторяет геометрию контента, скрыт от скринридеров.
+function Skeleton({ children, className = '', ...rest }) {
+  return html`<${motion.div} data-skeleton="" aria-hidden="true" className=${className}
+    initial=${{ opacity: 1 }} exit=${{ opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }} ...${rest}>${children}<//>`;
+}
+// Одна «кость»: w, h, r в CSS-единицах.
+Skeleton.Bone = function Bone({ w = '100%', h = 16, r, style }) {
+  return html`<span className="bone" style=${{ width: w, height: h, borderRadius: r, ...style }}></span>`;
+};
+
+// Появление контента после скелетона: 300ms, y 8 → 0 (под reduced motion только прозрачность).
+function Reveal({ children, className = '', ...rest }) {
+  return html`<${motion.div} className=${className}
+    initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }}
+    transition=${{ duration: 0.3, ease: EASE_OUT }} ...${rest}>${children}<//>`;
+}
+
+/* ===== Капсула меню ===== */
+function MenuCapsule({ lang, setLang, current = 'home' }) {
+  const t = copy[lang];
+  const [open, setOpen] = useState(false);
+  const btnRef = useRef(null);
+  const sheetRef = useRef(null);
+  const wasOpen = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      if (wasOpen.current) btnRef.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    const sheet = sheetRef.current;
+    sheet?.querySelector('a, button')?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
+      if (e.key !== 'Tab' || !sheet) return;
+      const items = [...sheet.querySelectorAll('a[href], button:not([disabled])')];
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
+  }, [open]);
+
+  const links = [['home', '#'], ['portfolio', '#portfolio']];
+  const item = (i) => ({
+    initial: { opacity: 0, y: 16 },
+    animate: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE_DRAWER, delay: 0.12 + i * 0.04 } },
+    exit: { opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } },
+  });
+
+  return html`
+    <${motion.div} className="menu-layer" layoutRoot>
+      <${AnimatePresence} initial=${false}>
+        ${!open && html`
+          <${motion.nav} key="capsule" layoutId="menu-shell" className="capsule glass" aria-label=${t.menu}
+            style=${{ borderRadius: 28 }} transition=${SPRING}>
+            <a className="mark" href="#" aria-label=${t.home}>ИФ</a>
+            <a className="btn btn-primary btn-sm grow" href=${orderHref(lang)} target="_blank" rel="noopener">${t.order}</a>
+            <button ref=${btnRef} className="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"
+              onClick=${() => setOpen(true)}>
+              <span className="burger" aria-hidden="true"><i></i><i></i></span>${t.menu}
+            </button>
+          <//>`}
+        ${open && html`
+          <${motion.div} key="sheet" layoutId="menu-shell" id="site-menu" className="sheet glass" role="dialog"
+            aria-modal="true" aria-label=${t.menu} ref=${sheetRef} style=${{ borderRadius: 28 }} transition=${SPRING}>
+            <${motion.div} className="sheet-top" ...${item(0)}>
+              <a className="mark" href="#" aria-label=${t.home}>ИФ</a>
+              <button className="icon-btn" type="button" aria-label=${t.close} aria-expanded="true" aria-controls="site-menu"
+                onClick=${() => setOpen(false)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              </button>
+            <//>
+            <nav className="sheet-nav" aria-label=${t.menu}>
+              ${links.map(([id, href], i) => html`
+                <${motion.a} key=${id} href=${href} aria-current=${current === id ? 'page' : undefined}
+                  onClick=${() => setOpen(false)} ...${item(i + 1)}>
+                  <span className="n">0${i + 1}</span><span className="t">${t[id]}</span>
+                <//>`)}
+            </nav>
+            <${motion.div} className="sheet-bottom" ...${item(3)}>
+              <div className="seg" role="group" aria-label=${t.lang}>
+                ${['ru', 'en'].map((l) => html`<button key=${l} type="button" aria-pressed=${lang === l} onClick=${() => setLang(l)}>${l.toUpperCase()}</button>`)}
+              </div>
+              <a className="btn btn-primary" href=${orderHref(lang)} target="_blank" rel="noopener">${t.orderTg}</a>
+            <//>
+          <//>`}
+      <//>
+    <//>`;
+}
+
+/* ===== PAGE: компонент страницы ===== */
+function Page({ lang }) {
+  const loading = useFakeLoad(600);
+  return html`
+    <main className="page-main wrap" aria-busy=${loading}>
+      <div className="stack">
+        <${AnimatePresence} initial=${false}>
+          ${loading
+            ? html`<${Skeleton} key="sk"><${Skeleton.Bone} w="70%" h=${96} r=${16} /><//>`
+            : html`<${Reveal} key="content"><h1 className="display">Заголовок с <em className="hl">одним</em> словом</h1><//>`}
+        <//>
+      </div>
+    </main>`;
+}
+
+function App() {
+  const [lang, setLang] = useState('ru');
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  return html`
+    <${MotionConfig} reducedMotion="user">
+      <${MenuCapsule} lang=${lang} setLang=${setLang} />
+      <${Page} lang=${lang} />
+    <//>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>
