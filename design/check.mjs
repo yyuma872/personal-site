@@ -12,6 +12,70 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REQUIRED = {
   '00-style': ['[data-skeleton-demo]', '[data-menu-capsule]', '[data-palette]'],
+  '01-home': [
+    '[data-menu-capsule]',
+    '[data-section=hero]',
+    '[data-section=about]',
+    '[data-section=portfolio-teaser] a[href*="02-portfolio"]',
+    'a[data-order][href^="https://t.me/"][href*="?text=%D0"]',
+    'footer a[href*="05-privacy"]',
+    '[data-lang-switch]',
+  ],
+};
+
+// Дополнительные проверки страницы. Запускаются после скриншота, только в обычном режиме.
+// Каждая возвращает список провалов.
+const EXTRA = {
+  '01-home': [
+    // Текст заказа: кириллица и перенос строки кодируются и раскодируются без потерь.
+    async (page) => {
+      const fails = [];
+      const hrefs = await page.locator('a[data-order]').evaluateAll((as) => as.map((a) => a.href));
+      if (!hrefs.length) return ['нет ни одной a[data-order]'];
+      for (const href of hrefs) {
+        const text = new URL(href).searchParams.get('text') || '';
+        if (!/^Здравствуйте/.test(text) || !text.includes('\n')) fails.push(`текст заказа раскодирован неверно: ${JSON.stringify(text)} (${href})`);
+      }
+      return fails;
+    },
+    // Клавиатура (только 1440): Enter по кнопке капсулы даёт [data-menu-open], Escape снимает и возвращает фокус.
+    async (page, vp) => {
+      if (vp.name !== '1440') return [];
+      const fails = [];
+      const btn = page.locator('[data-menu-capsule] button[aria-controls]');
+      if ((await btn.count()) !== 1) return ['в капсуле нет кнопки меню с aria-controls'];
+      await btn.focus();
+      await page.keyboard.press('Enter');
+      try { await page.waitForSelector('[data-menu-open]', { state: 'attached', timeout: 2000 }); }
+      catch { fails.push('Enter по кнопке капсулы не дал [data-menu-open]'); return fails; }
+      const inside = await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'));
+      if (!inside) fails.push('после открытия фокус не внутри меню');
+      await page.keyboard.press('Escape');
+      try { await page.waitForSelector('[data-menu-open]', { state: 'detached', timeout: 2000 }); }
+      catch { fails.push('Escape не снял [data-menu-open]'); return fails; }
+      await page.waitForTimeout(700); // морфинг обратно в капсулу
+      const back = await page.evaluate(() => document.activeElement?.matches('[data-menu-capsule] button[aria-controls]') ?? false);
+      if (!back) fails.push('после Escape фокус не вернулся на кнопку меню');
+      return fails;
+    },
+    // Язык: переключатель меняет тексты и ссылку заказа без перезагрузки.
+    async (page) => {
+      const fails = [];
+      const before = await page.locator('h1').innerText();
+      await page.evaluate(() => { window.__noReload = true; });
+      await page.locator('[data-lang-switch] button', { hasText: 'EN' }).first().click();
+      await page.waitForTimeout(400);
+      const after = await page.locator('h1').innerText();
+      const lang = await page.evaluate(() => document.documentElement.lang);
+      const kept = await page.evaluate(() => window.__noReload === true);
+      const href = await page.locator('a[data-order]').first().getAttribute('href');
+      if (after === before) fails.push('после EN заголовок h1 не изменился');
+      if (lang !== 'en') fails.push(`после EN html[lang] = ${lang}`);
+      if (!kept) fails.push('переключение языка перезагрузило страницу');
+      if (!href?.includes('?text=Hi')) fails.push(`после EN ссылка заказа не на английском: ${href}`);
+      return fails;
+    },
+  ],
 };
 
 const VIEWPORTS = [
@@ -90,6 +154,10 @@ async function runOnce(browser, name, vp, reduced) {
   if (!reduced) {
     mkdirSync(shotDir, { recursive: true });
     await page.screenshot({ path: join(shotDir, `${name}-${vp.name}.png`), fullPage: true });
+    for (const check of EXTRA[name] || []) {
+      try { fails.push(...(await check(page, vp))); }
+      catch (e) { fails.push(`доп. проверка упала: ${e.message}`); }
+    }
   }
 
   fails.push(...errors);

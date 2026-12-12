@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0C">
+<meta name="color-scheme" content="dark">
+<title>Макет 01 · Главная</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
+<meta name="description" content="Макет главной: разработчик сайтов, Telegram-ботов и Mini Apps из Казахстана.">
+<!-- Макет 01: главная. Собран из _template.html, токены: design/DESIGN.md. Компоненты MenuCapsule, LangSwitch, OrderButton отсюда копирует задача 3. -->
+<style>
+/* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
+:root {
+  --bg: #0B0B0C;
+  --bg-raised: #131315;
+  --surface: #1B1B1E;
+  --surface-hi: #252529;
+  --line: rgba(244, 241, 234, 0.10);
+  --line-strong: rgba(244, 241, 234, 0.18);
+  --ink: #F4F1EA;
+  --ink-2: #A8A49B;
+  --ink-3: #6E6B65;
+  --accent: #FF5A1F;
+  --accent-ink: #0B0B0C;
+  --accent-soft: rgba(255, 90, 31, 0.14);
+  --danger: #FF453A;
+  --skel: #18181B;
+  --skel-hi: #232327;
+
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif;
+
+  --fs-display: clamp(2.75rem, 12vw, 9.5rem);
+  --fs-h1: clamp(2.25rem, 6vw, 6rem);
+  --fs-h2: clamp(1.75rem, 3.8vw, 3.5rem);
+  --fs-h3: clamp(1.25rem, 1.8vw, 1.75rem);
+  --fs-lead: clamp(1.125rem, 1.4vw, 1.375rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-label: 0.75rem;
+
+  --gutter: clamp(20px, 5vw, 64px);
+  --wrap: min(1320px, 100% - 2 * var(--gutter));
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 144px;
+
+  --r-xs: 8px; --r-s: 14px; --r-m: 22px; --r-l: 32px; --r-pill: 999px;
+
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.35);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 64px rgba(0,0,0,.55);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 48px rgba(0,0,0,.5);
+  --glass-bg: rgba(28, 28, 31, 0.55);
+  --glass-blur: blur(24px) saturate(1.6);
+  --glass-bg-strong: rgba(16, 16, 18, 0.86);
+  --glass-blur-strong: blur(40px) saturate(1.4);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
+}
+
+/* ===== BASE ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh; overflow-x: clip;
+  font: 400 var(--fs-body)/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; overflow-wrap: break-word; }
+.display { font-size: var(--fs-display); font-weight: 700; line-height: .95; letter-spacing: -0.04em; }
+h1, .h1 { font-size: var(--fs-h1); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+h2, .h2 { font-size: var(--fs-h2); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+h3, .h3 { font-size: var(--fs-h3); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.lead { font-size: var(--fs-lead); line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
+.small { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+.label { font-size: var(--fs-label); font-weight: 600; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hl { font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: 0; color: var(--accent); line-height: .8; }
+p { max-width: 64ch; text-wrap: pretty; }
+a { color: inherit; }
+img, svg { display: block; max-width: 100%; }
+.wrap { width: var(--wrap); margin-inline: auto; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 52px; padding: 0 var(--s-5); border-radius: var(--r-pill);
+  font: 600 1rem/1 var(--font-text); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-sm { min-height: 44px; padding: 0 var(--s-4); font-size: .9375rem; }
+.link { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); padding-bottom: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) { background: #FF6D38; }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--ink-3); }
+  .link:hover { background-size: 100% 1px; }
+}
+
+/* ===== SKELETON (DESIGN.md › Скелетон) ===== */
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0; }
+[data-skeleton] { pointer-events: none; }
+.bone {
+  display: block; border-radius: var(--r-xs); background-color: var(--skel);
+  background-image: linear-gradient(90deg, transparent 0, var(--skel-hi) 50%, transparent 100%);
+  background-size: 200% 100%; background-repeat: no-repeat;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
+/* ===== MENU CAPSULE (DESIGN.md › Капсула меню) ===== */
+.glass {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass); border: 1px solid var(--line);
+}
+.menu-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.capsule {
+  position: absolute; top: 20px; left: 0; right: 0; margin-inline: auto; width: max-content;
+  display: flex; align-items: center; gap: var(--s-2); height: 56px; padding: 6px 6px 6px 8px;
+  pointer-events: auto;
+}
+.mark {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill);
+  font: 700 .8125rem/1 var(--font-display); letter-spacing: -.02em; color: var(--ink); text-decoration: none;
+  background: var(--surface);
+}
+.menu-btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 var(--s-4) 0 var(--s-3);
+  border-radius: var(--r-pill); border: 0; background: transparent; color: var(--ink);
+  font: 600 .9375rem/1 var(--font-text); cursor: pointer;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.menu-btn:active { transform: scale(0.97); }
+.burger { display: grid; gap: 5px; width: 18px; }
+.burger i { display: block; height: 1.5px; border-radius: 2px; background: currentColor; }
+.burger i:last-child { width: 11px; margin-left: auto; }
+@media (hover: hover) and (pointer: fine) { .menu-btn:hover { background: rgba(255,255,255,.06); } }
+.sheet {
+  position: absolute; inset: 12px; display: flex; flex-direction: column; pointer-events: auto;
+  padding: clamp(20px, 4vw, 48px); overflow: auto; overscroll-behavior: contain;
+}
+.sheet.glass {
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
+}
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sheet-nav { margin: auto 0; padding: var(--s-7) 0; display: grid; gap: clamp(8px, 1.5vw, 20px); }
+.sheet-nav a {
+  display: flex; align-items: baseline; gap: clamp(12px, 2vw, 28px); text-decoration: none; color: var(--ink);
+  font: 600 var(--fs-h1)/1 var(--font-display); letter-spacing: -0.03em;
+}
+.sheet-nav a .n { font: 600 var(--fs-label)/1 var(--font-text); letter-spacing: .12em; color: var(--ink-3); transform: translateY(-1.2em); }
+.sheet-nav a[aria-current="page"] .n { color: var(--accent); }
+.sheet-nav a .t { background: linear-gradient(var(--accent), var(--accent)) 0 92% / 0% 3px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .sheet-nav a:hover .t { background-size: 100% 3px; } }
+.sheet-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: rgba(255,255,255,.06); }
+.seg button {
+  min-width: 52px; min-height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
+  font: 600 .875rem/1 var(--font-text); letter-spacing: .06em; cursor: pointer;
+  transition: background-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out);
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.icon-btn {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-pill); cursor: pointer;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.icon-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--surface); } }
+@media (max-width: 640px) {
+  .capsule { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; right: 16px; width: auto; max-width: 420px; }
+  .capsule .grow { flex: 1; }
+  .sheet { inset: 8px; }
+  .sheet-bottom .btn { width: 100%; }
+}
+
+/* ===== FATAL (видимая ошибка вместо белого экрана) ===== */
+#fatal {
+  position: fixed; inset: auto 16px 16px 16px; z-index: 100; padding: 16px 20px; border-radius: var(--r-s);
+  background: #2A0E0B; border: 1px solid var(--danger); color: var(--ink); font: 500 15px/1.45 var(--font-text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#fatal[hidden] { display: none; }
+
+/* ===== ACCESSIBILITY ===== */
+@media (prefers-reduced-motion: reduce) {
+  .bone { animation: pulse 1.2s ease-in-out infinite; background-image: none; }
+  .btn:active, .menu-btn:active, .icon-btn:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--bg-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ===== PAGE: CSS страницы ниже ===== */
+body { padding-bottom: env(safe-area-inset-bottom); }
+.skip { position: fixed; left: 16px; top: 16px; z-index: 60; transform: translateY(-160%); }
+.skip:focus-visible { transform: none; }
+
+/* Сцена: фиксированный слой за контентом. Объект hero и тонировки фона живут здесь. */
+.scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: clip; }
+.tint { position: absolute; inset: 0; opacity: 0; }
+.tint-about { background: #16100C; }
+.tint-cta { background: #1D0B05; }
+.scene-orb {
+  --orb: min(520px, 36vw);
+  --orb-top: calc(50svh - var(--orb) / 2);
+  --ox: calc(min(660px, 50vw - var(--gutter)) - var(--orb) / 2);
+  --cy: calc(50svh - var(--orb) / 2 - var(--orb-top));
+  position: absolute; left: 50%; top: var(--orb-top); width: var(--orb); margin-left: calc(var(--orb) / -2);
+  /* --k: 0 в hero, 1 когда «Обо мне» дошла до верха. Переменная ставится на этот же элемент. */
+  transform: translate3d(calc((1 - var(--k, 0)) * var(--ox)), calc(var(--k, 0) * var(--cy)), 0) scale(calc(1 + var(--k, 0) * 1.25));
+  will-change: transform, opacity;
+}
+
+/* Объект: раскалённый шар (тот же, что в стайл-тайле) */
+.orb-wrap { position: relative; aspect-ratio: 1; width: 100%; }
+.orb-wrap::before { content: ""; position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 90, 31, .32), rgba(255, 90, 31, .08) 55%, transparent); }
+.orb {
+  position: absolute; inset: 8%; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #FFE6D6 0%, #FFB089 5%, #FF7A3D 17%, #FF5A1F 30%, #C93A0C 50%, #5C1404 74%, #160502 100%);
+  box-shadow: inset -36px -48px 90px rgba(0, 0, 0, .62), inset 14px 12px 40px rgba(255, 214, 190, .22), 0 40px 120px rgba(255, 90, 31, .22);
+}
+.orb-ring { position: absolute; inset: 36% -4%; border-radius: 50%; border: 1px solid rgba(244, 241, 234, .22); }
+.orb-ring::after { content: ""; position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); top: 18%; right: 6%; box-shadow: 0 0 16px rgba(244, 241, 234, .6); }
+.orb-floor { position: absolute; left: 22%; right: 22%; bottom: -2%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .8), transparent); filter: blur(6px); }
+
+main, .site-footer { position: relative; z-index: 1; }
+.grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); }
+.flow-head { transform-origin: 0 100%; }
+
+/* Hero */
+.hero { position: relative; min-height: 100svh; display: grid; align-items: center; padding-block: 120px var(--s-9); }
+.hero-text { grid-column: 1 / span 7; display: grid; gap: var(--s-6); justify-items: start; }
+.hero-text h1 { margin-left: -0.04em; font-size: clamp(2.75rem, 8vw, 8rem); line-height: .95; letter-spacing: -0.04em; font-weight: 700; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.hero-spacer { display: none; }
+.hero-meta { position: absolute; left: 0; right: 0; bottom: var(--s-6); display: flex; justify-content: space-between; gap: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.hero-meta a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; padding-bottom: 0; background-position: 0 75%; }
+
+/* Обо мне */
+.about { padding-block: var(--s-10) 10svh; }
+.about-head { grid-column: 1 / span 5; align-self: start; position: sticky; top: 140px; display: grid; gap: var(--s-5); }
+.about-head .label { color: var(--accent); }
+.phrases { grid-column: 7 / -1; display: grid; gap: clamp(48px, 9svh, 96px); padding-top: 12svh; }
+.phrase { display: grid; grid-template-columns: 3.5ch minmax(0, 1fr); gap: var(--s-4); max-width: none; }
+.phrase .n { font: 600 var(--fs-label)/2.6 var(--font-text); letter-spacing: .12em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.phrase .t { font: 500 clamp(1.5rem, 2.5vw, 2.375rem)/1.22 var(--font-text); letter-spacing: -0.015em; color: var(--ink); text-wrap: pretty; }
+
+/* Тизер портфолио: горизонтальный выезд */
+.pf { position: relative; }
+.pf-pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: var(--s-7); padding-block: 112px var(--s-7); overflow: clip; }
+.pf-head { align-items: end; }
+.pf-head .label { grid-column: 1 / -1; color: var(--accent); }
+.pf-head h2 { grid-column: 1 / span 7; }
+.pf-side { grid-column: 9 / -1; display: grid; gap: var(--s-4); justify-items: start; }
+.pf-side p { color: var(--ink-2); font-size: var(--fs-small); }
+.pf-rail { overflow: clip; padding-block: 8px; margin-block: -8px; }
+.pf-track { display: flex; align-items: flex-end; gap: var(--s-5); width: max-content; padding-inline: max(var(--gutter), (100vw - 1320px) / 2); will-change: transform; }
+.card { --w: 500px; position: relative; width: var(--w); display: grid; gap: var(--s-4); text-decoration: none; color: var(--ink); border-radius: var(--r-m); transition: transform var(--d-hover) var(--ease-out); }
+.card:nth-child(even) { --w: 400px; }
+.card-cover { position: relative; height: min(40svh, 360px); border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); background: radial-gradient(120% 90% at 80% 10%, rgba(255, 90, 31, .30), transparent 60%), var(--bg-raised); }
+.card:nth-child(even) .card-cover { height: min(46svh, 420px); background: radial-gradient(110% 80% at 20% 90%, rgba(255, 90, 31, .26), transparent 60%), var(--bg-raised); }
+.card-obj { position: absolute; inset: 0; transition: transform 300ms var(--ease-out); }
+.card-cover .num { position: absolute; right: 6%; bottom: 2%; font: 700 clamp(3rem, 6vw, 5.5rem)/1 var(--font-display); color: rgba(244, 241, 234, .07); letter-spacing: -.04em; }
+.card-body { display: grid; gap: var(--s-2); padding-right: var(--s-5); }
+.card-body .small { max-width: 40ch; }
+.card-body .stack-tags { font-size: var(--fs-small); color: var(--ink-3); }
+.card-more { width: 260px; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: var(--s-3); text-decoration: none; color: var(--ink); border: 1px solid var(--line-strong); font: 600 var(--fs-h3)/1.1 var(--font-display); letter-spacing: -.01em; align-self: center; transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out); }
+.card-more .arrow { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+.card-more:active { transform: scale(0.97); }
+
+/* Объекты на обложках */
+.o-orb { position: absolute; width: 46%; aspect-ratio: 1; left: 27%; top: 50%; translate: 0 -50%; }
+.o-bubble { position: absolute; height: 17%; border-radius: 999px; box-shadow: inset 0 2px 0 rgba(255, 230, 214, .35), inset 0 -10px 18px rgba(0, 0, 0, .35), 0 20px 40px rgba(0, 0, 0, .5); }
+.o-bubble.b1 { left: 12%; width: 54%; top: 22%; background: linear-gradient(160deg, #2E2E33, #1B1B1E); }
+.o-bubble.b2 { right: 12%; width: 46%; top: 43%; background: linear-gradient(160deg, #FF8A55, #FF5A1F 40%, #A72E08); }
+.o-bubble.b3 { left: 12%; width: 36%; top: 64%; background: linear-gradient(160deg, #2E2E33, #1B1B1E); }
+.o-phone { position: absolute; left: 50%; top: 50%; height: 76%; aspect-ratio: 9 / 18; translate: -50% -50%; rotate: -10deg; border-radius: 26px; padding: 6%; background: linear-gradient(150deg, #3A3A40, #121214); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 40px 70px rgba(0, 0, 0, .6); }
+.o-phone i { display: block; height: 100%; border-radius: 18px; background: radial-gradient(90% 60% at 50% 0%, #FF8A55, #FF5A1F 45%, #5C1404); box-shadow: inset 0 -30px 40px rgba(0, 0, 0, .3); }
+.o-bars { position: absolute; left: 14%; right: 14%; bottom: 20%; top: 22%; display: flex; align-items: flex-end; gap: 7%; }
+.o-bars i { flex: 1; border-radius: 12px; background: linear-gradient(160deg, #FF8A55, #FF5A1F 35%, #8E2406 85%); box-shadow: inset 0 2px 0 rgba(255, 230, 214, .45), inset 0 -18px 30px rgba(0, 0, 0, .35), 0 24px 48px rgba(0, 0, 0, .5); }
+.o-bars i:nth-child(1) { height: 42%; opacity: .55; }
+.o-bars i:nth-child(2) { height: 68%; opacity: .8; }
+.o-bars i:nth-child(3) { height: 100%; }
+
+/* CTA */
+.cta { position: relative; min-height: calc(100svh - 124px); overflow: clip; display: grid; align-content: start; padding-block: max(140px, 18svh) var(--s-9); }
+.cta-text { position: relative; z-index: 1; display: grid; gap: var(--s-6); justify-items: start; }
+.cta-text .label { color: var(--accent); }
+.cta-text h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; max-width: 14ch; }
+.cta-sun { position: absolute; z-index: 0; left: 50%; top: 64%; width: min(1240px, 150vw); margin-left: calc(min(1240px, 150vw) / -2); pointer-events: none; }
+.cta-sun .orb-ring, .cta-sun .orb-floor { display: none; }
+
+/* Футер */
+.site-footer { background: var(--bg); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-small); }
+.site-footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding-block: var(--s-6) var(--s-7); }
+.site-footer .links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5); }
+.site-footer .link { color: var(--ink-2); display: inline-flex; align-items: center; min-height: 44px; padding-bottom: 0; background-position: 0 75%; }
+
+/* Скелетон страницы: геометрия hero */
+.page-sk { min-height: 100svh; display: grid; align-items: center; padding-block: 120px var(--s-9); }
+.page-sk .col { grid-column: 1 / span 7; display: grid; gap: var(--s-5); justify-items: start; }
+.page-sk .ball { grid-column: 9 / -1; justify-self: end; width: min(440px, 30vw); aspect-ratio: 1; border-radius: 50%; }
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { transform: translateY(-2px); }
+  .card:hover .card-obj { transform: scale(1.03); }
+  .card-more:hover { background: var(--surface); border-color: var(--ink-3); }
+}
+
+@media (max-width: 1200px) {
+  .hero-text { grid-column: 1 / span 8; }
+}
+@media (max-width: 820px) {
+  .scene-orb { --orb: min(64vw, 340px); --orb-top: 28px; }
+  .hero { min-height: auto; align-items: start; padding-block: 28px var(--s-9); }
+  .hero-text { grid-column: 1 / -1; }
+  .hero-spacer { display: block; grid-column: 1 / -1; height: calc(min(64vw, 340px) * .82); }
+  .hero-meta { position: static; grid-column: 1 / -1; margin-top: var(--s-8); flex-direction: column; gap: var(--s-2); }
+  .about { padding-block: var(--s-9) 12svh; }
+  .about-head, .phrases { grid-column: 1 / -1; position: static; }
+  .phrases { padding-top: var(--s-6); }
+  .pf-head h2, .pf-side { grid-column: 1 / -1; }
+  .pf-pin { gap: var(--s-6); padding-block: var(--s-8) 104px; }
+  .card { --w: min(78vw, 420px); }
+  .card:nth-child(even) { --w: min(68vw, 360px); }
+  .card-cover { height: min(28svh, 300px); }
+  .card:nth-child(even) .card-cover { height: min(32svh, 340px); }
+  .card-body .small { display: none; }
+  .card-more { width: 200px; }
+  .page-sk { align-items: start; padding-top: 28px; }
+  .page-sk .ball { grid-column: 1 / -1; grid-row: 1; width: min(64vw, 340px); }
+  .page-sk .col { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .site-footer .wrap { padding-bottom: calc(var(--s-6) + 88px + env(safe-area-inset-bottom)); }
+  .hero-actions { width: 100%; }
+  .hero-actions .btn, .cta-text .btn { width: 100%; }
+  .cta-text { justify-items: stretch; }
+  .cta { padding-top: 16svh; }
+  .cta-sun { top: 66%; }
+  .site-footer .wrap { flex-direction: column; align-items: flex-start; }
+}
+
+/* Reduced motion: без закрепления и выезда, ряд карточек листается сам */
+.is-still .pf-pin { position: static; height: auto; }
+.is-still .pf-rail { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.is-still .card, .is-still .card-more { scroll-snap-align: start; scroll-margin-inline: var(--gutter); }
+@media (prefers-reduced-motion: reduce) {
+  .card, .card-obj { transition: none; }
+  .card:hover, .card:hover .card-obj { transform: none; }
+}
+</style>
+
+<script>
+/* Любая ошибка загрузки или выполнения показывается в #fatal, белого экрана нет. */
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown) return;
+    var el = document.getElementById('fatal');
+    if (!el) { document.addEventListener('DOMContentLoaded', function () { show(msg); }); return; }
+    shown = true;
+    el.hidden = false;
+    el.textContent = 'Макет не загрузился. ' + msg;
+  }
+  window.__fatal = show;
+  window.onerror = function (message, source, line, col, err) {
+    show((err && err.message) || String(message));
+  };
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') show('Не загрузился скрипт ' + (t.src || '(встроенный модуль)'));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    show((r && r.message) || String(r));
+  });
+  setTimeout(function () {
+    if (!('ready' in document.body.dataset)) show('Страница не ответила за 15 секунд: проверьте доступ к cdn.jsdelivr.net.');
+  }, 15000);
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://cdn.jsdelivr.net/npm/react@19.3.1/+esm",
+    "react-dom/client": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client/+esm",
+    "motion/react": "https://cdn.jsdelivr.net/npm/motion@14.14.0/react/+esm",
+    "htm": "https://cdn.jsdelivr.net/npm/htm@3.1.1/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<div id="fatal" role="alert" hidden></div>
+<div id="root"></div>
+
+<script type="module">
+// Динамический импорт: отказ CDN ловится здесь и выводится в #fatal.
+let React, ReactDOM, M, htm;
+try {
+  const mods = await Promise.all([import('react'), import('react-dom/client'), import('motion/react'), import('htm')]);
+  React = mods[0].default ?? mods[0];
+  ReactDOM = mods[1];
+  M = mods[2];
+  htm = mods[3].default;
+} catch (e) {
+  window.__fatal('CDN недоступен: ' + e.message);
+  throw e;
+}
+const { useState, useEffect, useLayoutEffect, useRef } = React;
+const { motion, AnimatePresence, MotionConfig, useReducedMotion, useScroll, useTransform } = M;
+const html = htm.bind(React.createElement);
+
+/* ===== Движение (DESIGN.md › Движение) ===== */
+const EASE_OUT = [0.23, 1, 0.32, 1];
+const EASE_DRAWER = [0.32, 0.72, 0, 1];
+const SPRING = { type: 'spring', duration: 0.5, bounce: 0.15 };
+
+/* ===== Тексты: copy[lang]; kk добавляется ключом (тексты помечать «проверить носителем языка») ===== */
+const TG_USERNAME = 'USERNAME'; // заглушка до ответа владельца
+const copy = {
+  ru: {
+    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', order: 'Заказать',
+    orderTg: 'Заказать в Telegram', lang: 'Язык', privacy: 'Политика конфиденциальности',
+    orderText: 'Здравствуйте! Хочу обсудить проект.\nЧто нужно: ',
+    title: 'Сайты, Telegram-боты и Mini Apps · разработчик из Казахстана',
+    skip: 'Перейти к содержанию',
+    heroLabel: 'Разработчик · Казахстан',
+    h1: ['Сайты и боты', 'вручную', ''],
+    heroLead: 'Я разработчик из Казахстана. Делаю сайты, Telegram-ботов и Mini Apps: от первого экрана до сервера, без конструкторов и шаблонов.',
+    write: 'Написать в Telegram',
+    seeWork: 'Смотреть работы',
+    heroMeta: 'Сайты · Telegram-боты · Mini Apps',
+    heroNext: 'Дальше: обо мне',
+    aboutLabel: '01 — Обо мне',
+    aboutH: ['Один человек на', 'весь', 'проект'],
+    about: [
+      'Я сам говорю с вами, проектирую, пишу код и выкладываю его на сервер.',
+      'Между нами нет менеджеров: сообщение в Telegram приходит прямо ко мне.',
+      'Делаю интерфейсы, которые быстро открываются на телефоне и понятны без инструкции.',
+      'Если задачу можно решить проще, чем вы планировали, я так и скажу.',
+    ],
+    pfLabel: '02 — Работы',
+    pfH: ['Работы из', 'мастерской', ''],
+    pfLead: 'Сайты, боты и Mini Apps. Каждая работа открывается своей страницей: задача, решение, экраны.',
+    allWork: 'Все работы',
+    cards: [
+      { id: 'web', kind: 'Сайт', title: 'Сайты и лендинги', text: 'Быстрые страницы, которые объясняют, что вы продаёте, и ведут к заявке.', tags: 'Next.js · React' },
+      { id: 'bot', kind: 'Telegram-бот', title: 'Боты для заявок', text: 'Принимают заказы, отвечают на частые вопросы и присылают вам уведомления.', tags: 'Bot API · Node.js' },
+      { id: 'app', kind: 'Mini App', title: 'Приложения в Telegram', text: 'Запись, каталог или личный кабинет без установки: открываются прямо в чате.', tags: 'WebApp SDK · React' },
+      { id: 'ops', kind: 'Панель', title: 'Панели и автоматизация', text: 'Админки и связки сервисов, чтобы рутина выполнялась сама.', tags: 'Postgres · API' },
+    ],
+    ctaLabel: '03 — Заказ',
+    ctaH: ['Обсудим ваш', 'проект', ''],
+    ctaLead: 'Кнопка откроет Telegram с готовым сообщением. Останется дописать, что нужно сделать.',
+    footer: '© 2026 · Разработчик из Казахстана',
+  },
+  en: {
+    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', order: 'Order',
+    orderTg: 'Order via Telegram', lang: 'Language', privacy: 'Privacy policy',
+    orderText: 'Hi! I would like to discuss a project.\nWhat I need: ',
+    title: 'Websites, Telegram bots and Mini Apps · developer from Kazakhstan',
+    skip: 'Skip to content',
+    heroLabel: 'Developer · Kazakhstan',
+    h1: ['Websites and bots by', 'hand', ''],
+    heroLead: 'I am a developer from Kazakhstan. I build websites, Telegram bots and Mini Apps, from the first screen to the server, with no site builders or templates.',
+    write: 'Message me on Telegram',
+    seeWork: 'See the work',
+    heroMeta: 'Websites · Telegram bots · Mini Apps',
+    heroNext: 'Next: about me',
+    aboutLabel: '01 — About',
+    aboutH: ['One person for the', 'whole', 'project'],
+    about: [
+      'I talk to you, design, write the code and put it on the server myself.',
+      'There are no managers in between: a message on Telegram comes straight to me.',
+      'I build interfaces that open fast on a phone and need no manual.',
+      'If there is a simpler way to solve it than you planned, I will tell you.',
+    ],
+    pfLabel: '02 — Work',
+    pfH: ['Work from the', 'workshop', ''],
+    pfLead: 'Websites, bots and Mini Apps. Each project opens as its own page: the task, the solution, the screens.',
+    allWork: 'All work',
+    cards: [
+      { id: 'web', kind: 'Website', title: 'Websites and landing pages', text: 'Fast pages that say what you sell and lead to a request.', tags: 'Next.js · React' },
+      { id: 'bot', kind: 'Telegram bot', title: 'Bots for orders', text: 'They take orders, answer common questions and send you notifications.', tags: 'Bot API · Node.js' },
+      { id: 'app', kind: 'Mini App', title: 'Apps inside Telegram', text: 'Booking, a catalogue or an account with nothing to install: they open right in the chat.', tags: 'WebApp SDK · React' },
+      { id: 'ops', kind: 'Dashboard', title: 'Dashboards and automation', text: 'Admin panels and service integrations, so routine work runs itself.', tags: 'Postgres · API' },
+    ],
+    ctaLabel: '03 — Order',
+    ctaH: ['Let’s talk about your', 'project', ''],
+    ctaLead: 'The button opens Telegram with a message ready to send. Just add what you need.',
+    footer: '© 2026 · Developer from Kazakhstan',
+  },
+};
+const LANGS = Object.keys(copy);
+const orderHref = (lang) => `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(copy[lang].orderText)}`;
+const PORTFOLIO_URL = '02-portfolio.html';
+const PRIVACY_URL = '05-privacy.html';
+
+// Заголовок с одним выделенным словом: [до, слово, после].
+const Hl = ([a, b, c]) => html`${a} <em className="hl">${b}</em>${c ? ' ' + c : ''}`;
+
+/* ===== Скелетон ===== */
+function useFakeLoad(ms = 600, key = 0) {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    const t = setTimeout(() => setLoading(false), ms);
+    return () => clearTimeout(t);
+  }, [ms, key]);
+  useEffect(() => {
+    if (!loading) document.body.dataset.ready = '';
+  }, [loading]);
+  return loading;
+}
+
+function Skeleton({ children, className = '', ...rest }) {
+  return html`<${motion.div} data-skeleton="" aria-hidden="true" className=${className}
+    initial=${{ opacity: 1 }} exit=${{ opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }} ...${rest}>${children}<//>`;
+}
+Skeleton.Bone = function Bone({ w = '100%', h = 16, r, style }) {
+  return html`<span className="bone" style=${{ width: w, height: h, borderRadius: r, ...style }}></span>`;
+};
+
+function Reveal({ children, className = '', ...rest }) {
+  return html`<${motion.div} className=${className}
+    initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }}
+    transition=${{ duration: 0.3, ease: EASE_OUT }} ...${rest}>${children}<//>`;
+}
+
+/* ===== Общие компоненты (их копирует задача 3) ===== */
+
+// Кнопка заказа: ссылка в Telegram с готовым текстом на текущем языке.
+function OrderButton({ lang, label, small = false, className = '' }) {
+  return html`<a data-order="" className=${['btn btn-primary', small && 'btn-sm', className].filter(Boolean).join(' ')}
+    href=${orderHref(lang)} target="_blank" rel="noopener">${label ?? copy[lang].order}</a>`;
+}
+
+// Переключатель языка: кнопки по ключам copy, текущий отмечен aria-pressed.
+function LangSwitch({ lang, setLang }) {
+  return html`
+    <div className="seg" role="group" aria-label=${copy[lang].lang} data-lang-switch="">
+      ${LANGS.map((l) => html`<button key=${l} type="button" lang=${l} aria-pressed=${lang === l} onClick=${() => setLang(l)}>${l.toUpperCase()}</button>`)}
+    </div>`;
+}
+
+// Капсула меню: морфится в стеклянный слой на весь экран. Пока меню открыто, на body стоит data-menu-open.
+function MenuCapsule({ lang, setLang, current = 'home' }) {
+  const t = copy[lang];
+  const [open, setOpen] = useState(false);
+  const btnRef = useRef(null);
+  const sheetRef = useRef(null);
+  const wasOpen = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      delete document.body.dataset.menuOpen;
+      if (wasOpen.current) btnRef.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    document.body.dataset.menuOpen = '';
+    const sheet = sheetRef.current;
+    sheet?.querySelector('a, button')?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
+      if (e.key !== 'Tab' || !sheet) return;
+      const items = [...sheet.querySelectorAll('a[href], button:not([disabled])')];
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
+  }, [open]);
+
+  const links = [['home', '#top'], ['portfolio', PORTFOLIO_URL]];
+  const item = (i) => ({
+    initial: { opacity: 0, y: 16 },
+    animate: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE_DRAWER, delay: 0.12 + i * 0.04 } },
+    exit: { opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } },
+  });
+
+  return html`
+    <${motion.div} className="menu-layer" layoutRoot>
+      <${AnimatePresence} initial=${false}>
+        ${!open && html`
+          <${motion.nav} key="capsule" layoutId="menu-shell" className="capsule glass" aria-label=${t.menu}
+            data-menu-capsule="" style=${{ borderRadius: 28 }} transition=${SPRING}>
+            <a className="mark" href="#top" aria-label=${t.home}>ИФ</a>
+            <${OrderButton} lang=${lang} small className="grow" />
+            <button ref=${btnRef} className="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"
+              onClick=${() => setOpen(true)}>
+              <span className="burger" aria-hidden="true"><i></i><i></i></span>${t.menu}
+            </button>
+          <//>`}
+        ${open && html`
+          <${motion.div} key="sheet" layoutId="menu-shell" id="site-menu" className="sheet glass" role="dialog"
+            aria-modal="true" aria-label=${t.menu} ref=${sheetRef} style=${{ borderRadius: 28 }} transition=${SPRING}>
+            <${motion.div} className="sheet-top" ...${item(0)}>
+              <a className="mark" href="#top" aria-label=${t.home} onClick=${() => setOpen(false)}>ИФ</a>
+              <button className="icon-btn" type="button" aria-label=${t.close} aria-expanded="true" aria-controls="site-menu"
+                onClick=${() => setOpen(false)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              </button>
+            <//>
+            <nav className="sheet-nav" aria-label=${t.menu}>
+              ${links.map(([id, href], i) => html`
+                <${motion.a} key=${id} href=${href} aria-current=${current === id ? 'page' : undefined}
+                  onClick=${() => setOpen(false)} ...${item(i + 1)}>
+                  <span className="n">0${i + 1}</span><span className="t">${t[id]}</span>
+                <//>`)}
+            </nav>
+            <${motion.div} className="sheet-bottom" ...${item(3)}>
+              <${LangSwitch} lang=${lang} setLang=${setLang} />
+              <${OrderButton} lang=${lang} label=${t.orderTg} />
+            <//>
+          <//>`}
+      <//>
+    <//>`;
+}
+
+/* ===== PAGE: главная ===== */
+
+function Orb({ ringRotate }) {
+  return html`<div className="orb-wrap" aria-hidden="true">
+    <div className="orb"></div>
+    <${motion.div} className="orb-ring" style=${{ rotate: ringRotate ?? -16 }} />
+    <div className="orb-floor"></div>
+  </div>`;
+}
+
+// Заголовок секции перетекает: масштаб 0.94 → 1 и прозрачность 0.25 → 1, пока секция входит в экран.
+function FlowHead({ as = 'h2', className = '', children }) {
+  const ref = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.55'] });
+  const opacity = useTransform(scrollYProgress, [0, 1], [0.25, 1]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.94, 1]);
+  const Tag = motion[as];
+  return html`<${Tag} ref=${ref} className=${'flow-head ' + className} style=${reduce ? { opacity } : { opacity, scale }}>${children}<//>`;
+}
+
+// Фиксированная сцена: шар из hero уходит в центр, растёт и становится фоном «Обо мне»; фон теплеет и остывает.
+function Scene({ aboutIn, pfIn, ctaIn }) {
+  const reduce = useReducedMotion();
+  const k = useTransform(aboutIn, [0, 1], [0, 1]);
+  const orbOpacity = useTransform([aboutIn, pfIn], ([a, p]) => Math.max(0.28, 1 - 1.2 * a) * (1 - p));
+  const ring = useTransform(aboutIn, [0, 1], [-16, 28]);
+  const tintAbout = useTransform([aboutIn, pfIn], ([a, p]) => a * (1 - p));
+  const tintCta = useTransform(ctaIn, [0.2, 1], [0, 1]);
+  return html`
+    <div className="scene" aria-hidden="true">
+      <${motion.div} className="tint tint-about" style=${{ opacity: tintAbout }} />
+      <${motion.div} className="tint tint-cta" style=${{ opacity: tintCta }} />
+      <${motion.div} className="scene-orb" style=${reduce ? { opacity: orbOpacity } : { '--k': k, opacity: orbOpacity }}>
+        <${motion.div} initial=${{ opacity: 0, scale: 0.96 }} animate=${{ opacity: 1, scale: 1 }}
+          transition=${{ duration: 0.6, ease: EASE_OUT, delay: 0.08 }}>
+          <${Orb} ringRotate=${reduce ? undefined : ring} />
+        <//>
+      <//>
+    </div>`;
+}
+
+function Hero({ t, lang }) {
+  return html`
+    <section className="hero" data-section="hero" id="top">
+      <div className="wrap grid12">
+        <div className="hero-spacer" aria-hidden="true"></div>
+        <div className="hero-text">
+          <p className="label">${t.heroLabel}</p>
+          <h1>${Hl(t.h1)}</h1>
+          <p className="lead">${t.heroLead}</p>
+          <div className="hero-actions">
+            <${OrderButton} lang=${lang} label=${t.write} />
+            <a className="btn btn-secondary" href="#portfolio">${t.seeWork}</a>
+          </div>
+        </div>
+        <div className="hero-meta small wrap">
+          <span>${t.heroMeta}</span>
+          <a className="link" href="#about">${t.heroNext}</a>
+        </div>
+      </div>
+    </section>`;
+}
+
+function Phrase({ progress, i, n, children }) {
+  const opacity = useTransform(progress, [i / n, (i + 0.75) / n], [0.18, 1]);
+  return html`<${motion.p} className="phrase" style=${{ opacity }}>
+    <span className="n" aria-hidden="true">0${i + 1}</span><span className="t">${children}</span>
+  <//>`;
+}
+
+function About({ t, sectionRef }) {
+  const listRef = useRef(null);
+  const { scrollYProgress } = useScroll({ target: listRef, offset: ['start 0.8', 'end 0.6'] });
+  return html`
+    <section className="about" data-section="about" id="about" ref=${sectionRef}>
+      <div className="wrap grid12">
+        <div className="about-head">
+          <p className="label">${t.aboutLabel}</p>
+          <${FlowHead}>${Hl(t.aboutH)}<//>
+        </div>
+        <div className="phrases" ref=${listRef}>
+          ${t.about.map((line, i) => html`<${Phrase} key=${i} progress=${scrollYProgress} i=${i} n=${t.about.length}>${line}<//>`)}
+        </div>
+      </div>
+    </section>`;
+}
+
+function CardObject({ id }) {
+  if (id === 'web') return html`<div className="o-orb"><${Orb} /></div>`;
+  if (id === 'bot') return html`<i className="o-bubble b1"></i><i className="o-bubble b2"></i><i className="o-bubble b3"></i>`;
+  if (id === 'app') return html`<div className="o-phone"><i></i></div>`;
+  return html`<div className="o-bars"><i></i><i></i><i></i></div>`;
+}
+
+// Тизер портфолио: секция закрепляется, карточки выезжают по горизонтали, пока страница скроллится.
+function Portfolio({ t, sectionRef }) {
+  const reduce = useReducedMotion();
+  const railRef = useRef(null);
+  const trackRef = useRef(null);
+  const dist = useRef(0);
+  const [height, setHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const d = Math.max(0, trackRef.current.offsetWidth - railRef.current.clientWidth);
+      dist.current = d;
+      setHeight(d);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(trackRef.current);
+    ro.observe(railRef.current);
+    return () => ro.disconnect();
+  }, []);
+
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] });
+  const x = useTransform(scrollYProgress, (v) => -v * dist.current);
+
+  // Фокус с клавиатуры на карточке за краем: докручиваем страницу так, чтобы карточка выехала.
+  const onFocus = (e) => {
+    if (reduce || !dist.current) return;
+    const card = e.target.closest('a');
+    const edge = parseFloat(getComputedStyle(trackRef.current).paddingLeft) || 0;
+    const p = Math.min(1, Math.max(0, (card.offsetLeft - edge) / dist.current));
+    const top = sectionRef.current.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + p * dist.current, behavior: 'instant' });
+  };
+
+  return html`
+    <section className=${'pf' + (reduce ? ' is-still' : '')} data-section="portfolio-teaser" id="portfolio" ref=${sectionRef}
+      style=${reduce ? undefined : { height: `calc(100svh + ${height}px)` }}>
+      <div className="pf-pin">
+        <div className="wrap grid12 pf-head">
+          <p className="label">${t.pfLabel}</p>
+          <${FlowHead}>${Hl(t.pfH)}<//>
+          <div className="pf-side">
+            <p>${t.pfLead}</p>
+            <a className="link" href=${PORTFOLIO_URL}>${t.allWork} →</a>
+          </div>
+        </div>
+        <div className="pf-rail" ref=${railRef}>
+          <${motion.div} className="pf-track" ref=${trackRef} style=${reduce ? undefined : { x }} onFocus=${onFocus}>
+            ${t.cards.map((c, i) => html`
+              <a key=${c.id} className="card" href=${`${PORTFOLIO_URL}#${c.id}`}>
+                <div className="card-cover" aria-hidden="true">
+                  <div className="card-obj"><${CardObject} id=${c.id} /></div>
+                  <span className="num">0${i + 1}</span>
+                </div>
+                <div className="card-body">
+                  <span className="label">${c.kind}</span>
+                  <span className="h3">${c.title}</span>
+                  <span className="small">${c.text}</span>
+                  <span className="stack-tags">${c.tags}</span>
+                </div>
+              </a>`)}
+            <a className="card-more" href=${PORTFOLIO_URL}>
+              <span>${t.allWork}</span>
+              <span className="arrow" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 9h12M10 4l5 5-5 5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </span>
+            </a>
+          <//>
+        </div>
+      </div>
+    </section>`;
+}
+
+// CTA: шар возвращается горизонтом снизу, фон доходит до тёмной окалины.
+function Cta({ t, lang, sectionRef, ctaIn }) {
+  const reduce = useReducedMotion();
+  const y = useTransform(ctaIn, [0, 1], ['28%', '0%']);
+  const opacity = useTransform(ctaIn, [0.15, 0.9], [0, 1]);
+  return html`
+    <section className="cta" data-section="cta" id="order" ref=${sectionRef}>
+      <div className="wrap cta-text">
+        <p className="label">${t.ctaLabel}</p>
+        <${FlowHead}>${Hl(t.ctaH)}<//>
+        <p className="lead">${t.ctaLead}</p>
+        <${OrderButton} lang=${lang} label=${t.write} />
+      </div>
+      <${motion.div} className="cta-sun" aria-hidden="true" style=${reduce ? { opacity } : { y, opacity }}>
+        <${Orb} />
+      <//>
+    </section>`;
+}
+
+function Home({ lang, setLang }) {
+  const t = copy[lang];
+  const aboutRef = useRef(null);
+  const pfRef = useRef(null);
+  const ctaRef = useRef(null);
+  const contentRef = useRef(null);
+  const enter = ['start end', 'start start'];
+  const { scrollYProgress: aboutIn } = useScroll({ target: aboutRef, offset: enter });
+  const { scrollYProgress: pfIn } = useScroll({ target: pfRef, offset: enter });
+  const { scrollYProgress: ctaIn } = useScroll({ target: ctaRef, offset: enter });
+
+  // Смена языка: тексты меняются на месте, короткое затухание 200 мс (только прозрачность).
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    contentRef.current?.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  }, [lang]);
+
+  return html`
+    <${Scene} aboutIn=${aboutIn} pfIn=${pfIn} ctaIn=${ctaIn} />
+    <${Reveal} key="content">
+      <div ref=${contentRef}>
+        <main id="main">
+          <${Hero} t=${t} lang=${lang} />
+          <${About} t=${t} sectionRef=${aboutRef} />
+          <${Portfolio} t=${t} sectionRef=${pfRef} />
+          <${Cta} t=${t} lang=${lang} sectionRef=${ctaRef} ctaIn=${ctaIn} />
+        </main>
+        <footer className="site-footer">
+          <div className="wrap">
+            <span>${t.footer}</span>
+            <div className="links">
+              <a className="link" href=${PRIVACY_URL}>${t.privacy}</a>
+              <${LangSwitch} lang=${lang} setLang=${setLang} />
+            </div>
+          </div>
+        </footer>
+      </div>
+    <//>`;
+}
+
+function PageSkeleton() {
+  const B = Skeleton.Bone;
+  return html`
+    <${Skeleton} className="wrap grid12 page-sk">
+      <div className="col">
+        <${B} w="34%" h=${12} />
+        <${B} w="88%" h="clamp(2.6rem, 7.6vw, 7.6rem)" r=${16} />
+        <${B} w="62%" h="clamp(2.6rem, 7.6vw, 7.6rem)" r=${16} />
+        <${B} w="72%" h=${22} />
+        <${B} w="56%" h=${22} />
+        <${B} w=${230} h=${52} r=${999} />
+      </div>
+      <span className="bone ball"></span>
+    <//>`;
+}
+
+function Page({ lang, setLang }) {
+  const loading = useFakeLoad(600);
+  return html`
+    <div className="stack" aria-busy=${loading}>
+      <${AnimatePresence} initial=${false}>
+        ${loading ? html`<${PageSkeleton} key="sk" />` : html`<${Home} key="home" lang=${lang} setLang=${setLang} />`}
+      <//>
+    </div>`;
+}
+
+function App() {
+  const [lang, setLang] = useState('ru');
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = copy[lang].title;
+  }, [lang]);
+  return html`
+    <${MotionConfig} reducedMotion="user">
+      <a className="btn btn-secondary btn-sm glass skip" href="#main">${copy[lang].skip}</a>
+      <${MenuCapsule} lang=${lang} setLang=${setLang} />
+      <${Page} lang=${lang} setLang=${setLang} />
+    <//>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>
