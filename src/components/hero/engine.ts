@@ -347,6 +347,7 @@ export async function createParticles(host: HTMLElement, { reduce }: { reduce: b
   request()
 
   // Для e2e и design/checks: состояние, рамка облака, снимок буфера позиций.
+  // Только в сборке с NEXT_PUBLIC_E2E=1 (Playwright ставит её в webServer.env); в продакшене window.__particles нет.
   const api = {
     get count() { return N },
     state: () => ({ alpha, paused, introDone, reduce, scene: state, ...st }),
@@ -360,7 +361,7 @@ export async function createParticles(host: HTMLElement, { reduce }: { reduce: b
     },
   }
   const w = window as unknown as { __particles?: typeof api }
-  w.__particles = api
+  if (process.env.NEXT_PUBLIC_E2E === '1') w.__particles = api
 
   return {
     dispose() {

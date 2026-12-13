@@ -9,7 +9,7 @@ export async function Footer() {
       <div className="wrap">
         <span>{t('footer')}</span>
         <div className="links">
-          <Link className="link" href="/privacy">
+          <Link className="link" href="/privacy" prefetch={false}>
             {t('privacy')}
           </Link>
           <LangSwitch />

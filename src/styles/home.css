@@ -1,7 +1,6 @@
 /* Секции главной после hero. Перенесено из design/mockups/01-home.html без изменений геометрии. */
 .sec { position: relative; z-index: 2; }
 .sec .label { font-family: var(--font-mono); letter-spacing: .04em; text-transform: none; font-size: .875rem; font-weight: 500; color: var(--accent-text); }
-.mono-link { font: 500 .9375rem/1 var(--font-mono); display: inline-flex; align-items: center; min-height: 44px; background-position: 0 75%; padding-bottom: 0; }
 
 /* Обо мне: заголовок и фразы слева на 7 колонок, карточка-терминал справа */
 .about { min-height: 110svh; padding-block: 20svh 10svh; }

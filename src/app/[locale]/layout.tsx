@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Viewport } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
@@ -9,11 +9,18 @@ import { THEME_BG } from '@/components/theme/theme'
 import { MenuCapsule } from '@/components/shell/MenuCapsule'
 import { Footer } from '@/components/shell/Footer'
 import { fontVariables } from '@/styles/fonts'
+import { SITE_URL } from '@/lib/seo'
 import '@/styles/tokens.css'
 import '@/styles/globals.css'
 import '@/styles/shell.css'
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+
+// Абсолютные ссылки для canonical, hreflang и og:image. Страницы задают title, description и alternates сами.
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  twitter: { card: 'summary_large_image' },
+}
 
 // Только известные локали: /de и прочее дают 404 без рендера.
 export const dynamicParams = false

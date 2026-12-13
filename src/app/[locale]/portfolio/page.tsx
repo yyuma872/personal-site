@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/page-metadata'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { OrderButton } from '@/components/shell/OrderButton'
 import { WorksGrid } from '@/components/portfolio/WorksGrid'
@@ -10,10 +11,8 @@ import '@/styles/portfolio.css'
 
 type Props = { params: Promise<{ locale: string }> }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
-  const t = await getTranslations({ locale, namespace: 'portfolio' })
-  return { title: t('title') }
+export function generateMetadata({ params }: Props): Promise<Metadata> {
+  return pageMetadata(params, 'portfolio', '/portfolio')
 }
 
 export default async function PortfolioPage() {
@@ -21,10 +20,7 @@ export default async function PortfolioPage() {
   const common = await getTranslations('common')
   const locale = (await getLocale()) as Locale
   const hl = { hl: (c: ReactNode) => <em className="hl">{c}</em> }
-  // Тип «panel» (кабинет) в публичное портфолио не входит: у него нет подписей в сообщениях.
-  const works: ShownWork[] = getWorks(locale)
-    .filter((w): w is typeof w & { type: ShownWork['type'] } => w.type !== 'panel')
-    .map((w) => ({ id: w.id, type: w.type, cover: w.cover, year: w.year, stack: w.stack, link: w.link, title: w.title[locale], summary: w.summary[locale] }))
+  const works: ShownWork[] = getWorks(locale).map((w) => ({ id: w.id, type: w.type, cover: w.cover, year: w.year, stack: w.stack, link: w.link, title: w.title[locale], summary: w.summary[locale] }))
 
   return (
     <main id="main" className="doc-main wrap" data-page="portfolio">

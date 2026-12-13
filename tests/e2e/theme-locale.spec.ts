@@ -53,9 +53,9 @@ test.describe('тема', () => {
 })
 
 test.describe('локали', () => {
-  test('/de даёт 404', async ({ page }) => {
-    const res = await page.goto('/de')
-    expect(res?.status()).toBe(404)
+  test('/de даёт 404 без редиректа', async ({ request }) => {
+    const res = await request.get('/de', { maxRedirects: 0 })
+    expect(res.status()).toBe(404)
   })
 
   test('/ без языка браузера редиректит на /ru', async ({ request }) => {

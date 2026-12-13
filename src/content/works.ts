@@ -18,7 +18,7 @@ export type Work = {
 
 type Base = [id: string, type: Work['type'], cover: string, stack: string[], ru: [string, string], en: [string, string]]
 
-// Заглушки по направлениям из design/mockups/02-portfolio.html, без выдуманных клиентов.
+// Заглушки по направлениям из design/mockups/02-portfolio.html (плюс веб-панель), без выдуманных клиентов.
 const BASE: Base[] = [
   ['w1', 'web', 'site-0', ['Next.js', 'React', 'CSS'],
     ['Лендинг услуги', 'Одна страница: что продаётся, цена, кнопка заявки. Быстро открывается на телефоне.'],
@@ -47,6 +47,9 @@ const BASE: Base[] = [
   ['w9', 'app', 'app-2', ['React', 'WebApp SDK', 'Postgres'],
     ['Личный кабинет', 'История заказов и статус заявки в приложении внутри Telegram.'],
     ['Client account', 'Order history and request status in an app inside Telegram.']],
+  ['w10', 'panel', 'panel-0', ['Next.js', 'Postgres', 'Bot API'],
+    ['Панель заявок', 'Заявки с сайта и из бота в одном списке: статус, ответ клиенту, выгрузка.'],
+    ['Request dashboard', 'Requests from the site and the bot in one list: status, a reply to the client, export.']],
 ]
 
 export const WORKS: Work[] = BASE.map(([id, type, cover, stack, ru, en]) => ({

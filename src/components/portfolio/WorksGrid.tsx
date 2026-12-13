@@ -1,16 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useTranslations } from 'next-intl'
 import { EASE_OUT } from '@/components/shell/motion'
 import { WorkCover } from './WorkCover'
 import { WorkFilter } from './WorkFilter'
 import { WorkStory } from './WorkStory'
-import { MSG_KEY, idFromHash, typeFromHash, type ShownWork, type TypeFilter } from './types'
+import { MSG_KEY, filtersFor, idFromHash, typeFromHash, type ShownWork, type TypeFilter } from './types'
 
-// Ширина плитки в колонках по номеру в видимом списке: 7+5, 4+4+4, 5+7, 8+4. Одинаковых соседей нет.
-const SPANS = [7, 5, 4, 4, 4, 5, 7, 8, 4]
+// Ширина плитки в колонках по номеру в видимом списке: 7+5, 4+4+4, 5+7, 4+4+4. Соседние ряды разные.
+const SPANS = [7, 5, 4, 4, 4, 5, 7, 4, 4, 4]
 const sizeOf = (n: number) => (n >= 7 ? 'l' : n >= 5 ? 'm' : 's')
 
 function Tile({ work, n, onOpen }: { work: ShownWork; n: number; onOpen: (id: string) => void }) {
@@ -56,6 +56,7 @@ export function WorksGrid({ works }: { works: ShownWork[] }) {
   const last = useRef<string | null>(null)
   const shown = type === 'all' ? works : works.filter((w) => w.type === type)
   const open = works.find((w) => w.id === openId)
+  const filters = useMemo(() => filtersFor(works.map((w) => w.type)), [works])
 
   useEffect(() => {
     const apply = () => {
@@ -90,7 +91,7 @@ export function WorksGrid({ works }: { works: ShownWork[] }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <WorkFilter value={type} count={shown.length} onChange={setType} />
+      <WorkFilter filters={filters} value={type} count={shown.length} onChange={setType} />
       <div className="pf-grid" data-grid="">
         <AnimatePresence mode="popLayout" initial={false}>
           {shown.map((w, n) => (

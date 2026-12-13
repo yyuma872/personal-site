@@ -23,5 +23,7 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
+    // Включает window.__particles для hero.spec.ts. В продакшен-сборке переменной нет.
+    env: { NEXT_PUBLIC_E2E: '1' },
   },
 })

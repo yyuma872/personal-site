@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/page-metadata'
 import { getTranslations } from 'next-intl/server'
 import { PrivacyToc } from '@/components/doc/PrivacyToc'
 import '@/styles/doc.css'
@@ -6,10 +7,8 @@ import '@/styles/privacy.css'
 
 type Props = { params: Promise<{ locale: string }> }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
-  const t = await getTranslations({ locale, namespace: 'privacy' })
-  return { title: t('title') }
+export function generateMetadata({ params }: Props): Promise<Metadata> {
+  return pageMetadata(params, 'privacy', '/privacy')
 }
 
 export default async function PrivacyPage() {

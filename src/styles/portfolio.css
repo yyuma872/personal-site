@@ -70,8 +70,10 @@
   .pf-grid > * { grid-column: 1 / -1 !important; }
   .tile[data-size] .cover { height: 260px; }
   .filter { margin-top: var(--s-7); }
-  .filter .seg { width: 100%; }
-  .filter .seg button { flex: 1 1 auto; min-width: 0; padding: 0 10px; }
+  /* Пять сегментов в одну строку; на самых узких экранах строка прокручивается, а не переносится. */
+  .filter .seg { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .filter .seg::-webkit-scrollbar { display: none; }
+  .filter .seg button { flex: 1 0 auto; min-width: 0; padding: 0 8px; letter-spacing: .02em; }
   .pf-cta { margin-top: var(--s-9); }
   .pf-cta .btn, .story-act .btn { width: 100%; }
 }

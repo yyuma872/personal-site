@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/page-metadata'
 import { getTranslations } from 'next-intl/server'
 import { OrderButton } from '@/components/shell/OrderButton'
 import { RESUME_PDF, STACK } from '@/content/resume'
@@ -8,10 +9,8 @@ import '@/styles/resume.css'
 
 type Props = { params: Promise<{ locale: string }> }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
-  const t = await getTranslations({ locale, namespace: 'resume' })
-  return { title: t('title') }
+export function generateMetadata({ params }: Props): Promise<Metadata> {
+  return pageMetadata(params, 'resume', '/resume')
 }
 
 function Section({ id, label, children }: { id: string; label: string; children: ReactNode }) {

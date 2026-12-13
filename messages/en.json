@@ -96,7 +96,8 @@
     "ctaLabel": "// 04 — order",
     "ctaH": "Let’s talk about your <hl>project</hl>",
     "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
-    "write": "[Message me on Telegram]"
+    "write": "[Message me on Telegram]",
+    "description": "I build websites, Telegram bots and Mini Apps end to end, from the first page to the server. Order with one Telegram message."
   },
   "portfolio": {
     "close": "Close the story",
@@ -112,7 +113,8 @@
     "typeOne": {
       "site": "Website",
       "bot": "Telegram bot",
-      "miniapp": "Mini App"
+      "miniapp": "Mini App",
+      "panel": "Web panel"
     },
     "shown": "Shown: {n}",
     "open": "Open the story",
@@ -136,6 +138,10 @@
       "miniapp": [
         "Let a client book or pick a product without leaving the chat.",
         "The app opens in Telegram, follows the client theme and sends the result with the button at the bottom."
+      ],
+      "panel": [
+        "Bring requests from different places into one window and answer them without spreadsheets or forwarding.",
+        "A private panel with Telegram sign-in: a list of requests, statuses, a reply to the client in the chat and CSV export."
       ]
     },
     "ctaLabel": "// order",
@@ -178,7 +184,9 @@
         "Client account",
         "Order history and request status in an app inside Telegram."
       ]
-    }
+    },
+    "panel": "Panels",
+    "description": "Examples by direction: websites, Telegram bots, Mini Apps and web panels. Type, stack and task for each."
   },
   "privacy": {
     "title": "Privacy policy",
@@ -263,7 +271,8 @@
           "The policy may be updated; the current version is always on this page. Edition date: [to be given]. Main law: Law of Kazakhstan “On Personal Data and Their Protection” of 21.05.2013 No. 94-V [legal will verify references]."
         ]
       ]
-    ]
+    ],
+    "description": "What data the site handles and how: no cookies, the theme is kept in the browser, orders go through Telegram."
   },
   "resume": {
     "title": "Resume · developer of websites, Telegram bots and Mini Apps",
@@ -361,6 +370,15 @@
     "ctaLabel": "// contact",
     "ctaH": "Let’s talk about your <hl>task</hl>",
     "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
-    "write": "[Message me on Telegram]"
+    "write": "[Message me on Telegram]",
+    "description": "Experience, stack and way of working: React, Next.js, Node.js, Postgres, Telegram Bot API and WebApp SDK."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "label": "// error 404",
+    "h1": "There is <hl>no</hl> such page",
+    "lead": "The link is out of date or the address has a typo. Start from the home page or look at the work.",
+    "home": "Go to the home page",
+    "works": "[All work] →"
   }
 }

@@ -72,6 +72,8 @@ for (const locale of ['ru', 'en'] as const) {
     test('фокус заперт в истории', async ({ page }) => {
       await page.goto(`/${locale}/portfolio#w1`)
       await expect(page.locator(DIALOG)).toBeVisible()
+      // История сама ставит фокус на «Закрыть» в эффекте после отрисовки; до этого Tab мог уйти из диалога (редкая гонка).
+      await expect(page.locator(`${DIALOG} button`).first()).toBeFocused()
       for (const key of [...Array(8).fill('Tab'), ...Array(8).fill('Shift+Tab')]) {
         await page.keyboard.press(key)
         expect(await page.evaluate(() => !!document.activeElement?.closest('[data-project-open]'))).toBe(true)
