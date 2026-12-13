@@ -179,6 +179,38 @@ async function resumeLink(page) {
   return href?.includes('06-resume') ? [] : [`в «Обо мне» нет ссылки на резюме (${href})`];
 }
 
+// Капсула на телефоне не перекрывает кнопку заказа в блоке заказа: прокрутка ставит низ CTA в зону капсулы
+// (по 4px шагов от низа экрана до 140px), в каждом положении видимая капсула не пересекает кнопку.
+async function capsuleVsCta(page, ctx) {
+  if (ctx.vp.name !== '390') return [];
+  const fails = [];
+  const cta = page.locator('[data-section=cta] a[data-order]');
+  await cta.scrollIntoViewIfNeeded();
+  for (let off = 0; off <= 140; off += 4) {
+    await page.evaluate((off) => {
+      const r = document.querySelector('[data-section=cta] a[data-order]').getBoundingClientRect();
+      window.scrollBy(0, r.bottom - (window.innerHeight - off));
+    }, off);
+    await page.waitForTimeout(off % 20 === 0 ? 260 : 40);
+    const hit = await page.evaluate(() => {
+      const a = document.querySelector('[data-section=cta] a[data-order]').getBoundingClientRect();
+      const nav = document.querySelector('nav[data-menu-capsule]');
+      const layer = nav.closest('.menu-layer');
+      const cs = getComputedStyle(layer);
+      if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) return null;
+      const c = nav.getBoundingClientRect();
+      const overlap = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top);
+      return overlap > 0 ? { overlap: Math.round(overlap), opacity: cs.opacity } : null;
+    });
+    if (hit) { fails.push(`390: капсула перекрывает кнопку заказа на ${hit.overlap}px (низ CTA в ${off}px от низа экрана, opacity ${hit.opacity})`); break; }
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  const back = await page.evaluate(() => getComputedStyle(document.querySelector('.menu-layer')).visibility);
+  if (back !== 'visible') fails.push('капсула не вернулась после ухода от блока заказа');
+  return fails;
+}
+
 const menu = (page, ctx) => menuLinks(page, ctx, 0);
 
 export async function test(page, ctx) {
@@ -186,7 +218,7 @@ export async function test(page, ctx) {
   const gl = await P(page, () => document.querySelector('[data-scene-particles]')?.dataset.gl);
   if (ctx.reduced) return gl === 'ok' ? [...fails, ...(await reducedParticles(page))] : fails;
   await settle(page);
-  const list = [resumeLink, orderText, keyboard, menu, themeTests, language];
+  const list = [resumeLink, orderText, capsuleVsCta, keyboard, menu, themeTests, language];
   if (gl === 'ok') list.unshift(choreography);
   for (const t of list) {
     try { fails.push(...(await t(page, ctx))); }

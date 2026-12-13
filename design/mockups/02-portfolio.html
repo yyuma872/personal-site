@@ -193,7 +193,10 @@ img, svg { display: block; max-width: 100%; }
   background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-glass); border: 1px solid var(--line);
 }
-.menu-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.menu-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; transition: opacity var(--d-pop) var(--ease-out), translate var(--d-pop) var(--ease-out), visibility 0s linear 0s; }
+/* Капсула уступает место кнопке заказа (useCapsuleTuck), только на телефоне и только при закрытом меню. */
+.menu-layer[data-tucked] { opacity: 0; translate: 0 12px; visibility: hidden; transition: opacity var(--d-pop) var(--ease-out), translate var(--d-pop) var(--ease-out), visibility 0s linear var(--d-pop); }
+@media (prefers-reduced-motion: reduce) { .menu-layer[data-tucked] { translate: none; } }
 .capsule {
   position: absolute; top: 20px; left: 0; right: 0; margin-inline: auto; width: max-content;
   display: flex; align-items: center; gap: var(--s-2); height: 56px; padding: 6px 6px 6px 8px;
@@ -598,9 +601,42 @@ function ThemeSwitch({ lang, mode, setMode }) {
 }
 
 // Капсула меню: морфится в стеклянный слой на весь экран. Пока меню открыто, на body стоит data-menu-open.
+// На телефоне капсула стоит внизу. Когда кнопка заказа в контенте (main [data-order]) заходит в зону капсулы,
+// капсула уходит (прозрачность и сдвиг 12px, 200 мс), чтобы не перекрывать CTA, и возвращается, когда кнопка ушла.
+const CAPSULE_ZONE = 88; // капсула 56px + отступ 16px + запас
+function useCapsuleTuck() {
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)');
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const h = window.innerHeight;
+      const hit = mq.matches && [...document.querySelectorAll('main [data-order]')].some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.bottom > h - CAPSULE_ZONE && r.top < h;
+      });
+      setTucked(hit);
+    };
+    const req = () => { if (!raf) raf = requestAnimationFrame(check); };
+    req();
+    window.addEventListener('scroll', req, { passive: true });
+    window.addEventListener('resize', req);
+    mq.addEventListener('change', req);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', req);
+      window.removeEventListener('resize', req);
+      mq.removeEventListener('change', req);
+    };
+  }, []);
+  return tucked;
+}
+
 function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
   const t = copy[lang];
   const [open, setOpen] = useState(false);
+  const tucked = useCapsuleTuck() && !open;
   const btnRef = useRef(null);
   const sheetRef = useRef(null);
   const wasOpen = useRef(false);
@@ -637,7 +673,7 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
   });
 
   return html`
-    <${motion.div} className="menu-layer" layoutRoot>
+    <${motion.div} className="menu-layer" layoutRoot data-tucked=${tucked ? '' : null} inert=${tucked}>
       <${AnimatePresence} initial=${false}>
         ${!open && html`
           <${motion.nav} key="capsule" layoutId="menu-shell" className="capsule glass" aria-label=${t.menu}
