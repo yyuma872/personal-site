@@ -5,6 +5,8 @@
 // режим в localStorage['theme-mode'], переключатель [data-theme-switch] с кнопками [data-theme-mode]
 // только в раскрытом меню. Основные прогоны check.mjs идут с colorScheme: 'dark'.
 
+// Архивы концепций не меняются (задача 8), у них светлая тема ещё с ярким лаймом: аудит лайма их не трогает.
+const ARCHIVE = ['03-options', '04-hero-concepts', '04b-hero-ref'];
 const MENU_BTN = 'nav[data-menu-capsule] button[aria-controls]';
 
 // Контраст текста к фактическому фону (слои полупрозрачных фонов смешиваются до непрозрачного).
@@ -59,6 +61,48 @@ export function contrastAudit(page, scope = 'body') {
       if (r < need - 0.005) bad.push(`«${t.textContent.trim().slice(0, 32)}» ${r.toFixed(2)}:1 < ${need} (${cs.color} на rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)}), ${size}px)`);
     }
     return { checked, bad };
+  }, scope);
+}
+
+// Светлая тема: яркий лайм #C8FF2E (rgb 200,255,46) не появляется ни в одном видимом элементе (решение владельца
+// 2026-12-13: весь акцент — тёмный лайм). Смотрит color, background-color, border-*-color, outline, fill, stroke,
+// а также градиенты и тени (color-mix даёт color(srgb …)), у элементов и их ::before / ::after.
+// [data-specimen="dark"] — образец тёмной палитры в стайлгайде, пропускается.
+export function brightLimeAudit(page, scope = 'body') {
+  return page.evaluate((scope) => {
+    const near = (r, g, b) => Math.abs(r - 200) <= 3 && Math.abs(g - 255) <= 3 && Math.abs(b - 46) <= 3;
+    const hasLime = (str) => {
+      if (!str || str === 'none') return false;
+      for (const m of str.matchAll(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/g)) if (near(+m[1], +m[2], +m[3])) return true;
+      for (const m of str.matchAll(/color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/g)) if (near(m[1] * 255, m[2] * 255, m[3] * 255)) return true;
+      return false;
+    };
+    const props = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+      'outlineColor', 'fill', 'stroke', 'backgroundImage', 'boxShadow', 'textShadow'];
+    const bad = [];
+    const root = document.querySelector(scope) || document.body;
+    for (const el of [root, ...root.querySelectorAll('*')]) {
+      if (el.closest('[data-specimen="dark"], [hidden], #fatal')) continue;
+      if (!el.getClientRects().length) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      for (const pseudo of [null, '::before', '::after']) {
+        const s = pseudo ? getComputedStyle(el, pseudo) : cs;
+        if (pseudo && (s.content === 'none' || s.content === 'normal')) continue;
+        for (const p of props) {
+          if (p === 'outlineColor' && s.outlineStyle === 'none') continue;
+          if (/^border.*Color$/.test(p) && s[p.replace('Color', 'Width')] === '0px') continue;
+          if (p === 'color' && pseudo === null && !el.textContent.trim() && el.tagName !== 'svg' && !el.closest('svg')) continue;
+          if (hasLime(s[p])) {
+            const id = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '') + (el.classList.length ? `.${[...el.classList].join('.')}` : '');
+            bad.push(`${id}${pseudo || ''} ${p}: ${s[p].slice(0, 80)}`);
+            break;
+          }
+        }
+      }
+      if (bad.length > 12) break;
+    }
+    return bad;
   }, scope);
 }
 
@@ -130,7 +174,10 @@ export async function themeTests(page, ctx) {
   if (!/light/.test(s1.scheme)) fails.push(`светлая тема: color-scheme у html = ${s1.scheme}`);
   const menuLight = await contrastAudit(page, '[role=dialog]');
   for (const b of menuLight.bad) fails.push(`светлая тема, меню, контраст: ${b}`);
+  const lime = !ARCHIVE.includes(ctx.name);
+  if (lime) for (const b of await brightLimeAudit(page)) fails.push(`светлая тема, меню открыто, яркий лайм: ${b}`);
   await closeMenu(page);
+  if (lime) for (const b of await brightLimeAudit(page)) fails.push(`светлая тема, яркий лайм: ${b}`);
   const light = await contrastAudit(page);
   if (light.checked < 5) fails.push(`светлая тема: проверено всего ${light.checked} текстовых элементов`);
   for (const b of light.bad) fails.push(`светлая тема, контраст: ${b}`);

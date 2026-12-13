@@ -119,7 +119,7 @@ html:root {
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
 }
-/* Светлая тема: тёплая бумага, лайм только заливкой под тёмным текстом, для текста и обводок затемнённый лайм. */
+/* Светлая тема: тёплая бумага, весь акцент — тёмный лайм #486400 (заливки со светлым текстом, текст, свечения). Яркий #C8FF2E здесь не используется. */
 html:root[data-theme="light"] {
   --bg: #F4F1E8;
   --bg-raised: #ECE9DE;
@@ -131,13 +131,15 @@ html:root[data-theme="light"] {
   --ink: #15170F;
   --ink-2: #555A4B;
   --ink-3: #86897B;
-  --accent: #C8FF2E;
-  --accent-hover: #BDF51A;
-  --accent-ink: #15170F;
-  --accent-edge: rgba(72, 100, 0, 0.28);
+  --accent: #486400;
+  --accent-hover: #3D5500;
+  --accent-ink: #F4F1E8;
+  --accent-edge: transparent;
   --accent-text: #486400;
   --accent-soft: rgba(72, 100, 0, 0.10);
-  --glow: rgba(160, 214, 0, 0.26);
+  --glow: rgba(72, 100, 0, 0.18);
+  --lime-hi: #6C8F05;
+  --lime-deep: #2C3D00;
   --shade: rgba(21, 23, 15, 0.16);
   --tint-1: #EEECE2;
   --tint-2: #E8E7D9;

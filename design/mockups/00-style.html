@@ -87,7 +87,7 @@ html:root {
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
 }
-/* Светлая тема: тёплая бумага, лайм только заливкой под тёмным текстом, для текста и обводок затемнённый лайм. */
+/* Светлая тема: тёплая бумага, весь акцент — тёмный лайм #486400 (заливки со светлым текстом, текст, свечения). Яркий #C8FF2E здесь не используется. */
 html:root[data-theme="light"] {
   --bg: #F4F1E8;
   --bg-raised: #ECE9DE;
@@ -99,13 +99,15 @@ html:root[data-theme="light"] {
   --ink: #15170F;
   --ink-2: #555A4B;
   --ink-3: #86897B;
-  --accent: #C8FF2E;
-  --accent-hover: #BDF51A;
-  --accent-ink: #15170F;
-  --accent-edge: rgba(72, 100, 0, 0.28);
+  --accent: #486400;
+  --accent-hover: #3D5500;
+  --accent-ink: #F4F1E8;
+  --accent-edge: transparent;
   --accent-text: #486400;
   --accent-soft: rgba(72, 100, 0, 0.10);
-  --glow: rgba(160, 214, 0, 0.26);
+  --glow: rgba(72, 100, 0, 0.18);
+  --lime-hi: #6C8F05;
+  --lime-deep: #2C3D00;
   --shade: rgba(21, 23, 15, 0.16);
   --tint-1: #EEECE2;
   --tint-2: #E8E7D9;
@@ -719,14 +721,13 @@ const PALETTES = [
     { token: '--ink', hex: '#F0F2EA', name: 'Мел', role: 'текст · 17.4:1', g: 16, ink: '#0B0C0A' },
     { token: '--accent', hex: '#C8FF2E', name: 'Кислота', role: 'акцент · 16.6:1', g: 18, ink: '#0B0C0A', accent: true },
   ] },
-  { theme: 'light', title: 'Светлая', rules: ['Лайм — только заливка с тёмным текстом', 'Текст, обводки, фокус — тёмный лайм #486400'], colors: [
+  { theme: 'light', title: 'Светлая', rules: ['Весь акцент — тёмный лайм #486400: заливки, текст, обводки, свечения', 'Яркий лайм #C8FF2E в светлой теме не используется'], colors: [
     { token: '--bg', hex: '#F4F1E8', name: 'Бумага', role: 'фон, 60%', g: 30, ink: '#15170F' },
     { token: '--bg-raised', hex: '#ECE9DE', name: 'Картон', role: 'сцены', g: 12, ink: '#15170F' },
     { token: '--surface', hex: '#E3DFD2', name: 'Известь', role: 'поверхности', g: 12, ink: '#15170F' },
     { token: '--ink-2', hex: '#555A4B', name: 'Олива', role: 'второй текст · 6.3:1', g: 12, ink: '#F4F1E8' },
     { token: '--ink', hex: '#15170F', name: 'Сажа', role: 'текст · 16.0:1', g: 16, ink: '#F4F1E8' },
-    { token: '--accent-text', hex: '#486400', name: 'Тёмный лайм', role: 'текст и обводки · 6.0:1', g: 11, ink: '#F4F1E8' },
-    { token: '--accent', hex: '#C8FF2E', name: 'Кислота', role: 'заливка · текст на ней 15.3:1', g: 11, ink: '#15170F' },
+    { token: '--accent', hex: '#486400', name: 'Тёмный лайм', role: 'заливка и текст · 6.0:1, светлый текст на нём 6.0:1', g: 22, ink: '#F4F1E8', accent: true },
   ] },
 ];
 
@@ -784,9 +785,9 @@ function Hero({ lang }) {
 function Palette() {
   return html`
     <section className="sec wrap" data-palette="">
-      <${SecHead} n="01 — Цвет" title=${html`Цвет <em className="hl">кислоты</em>`}>Асфальт, мел и один кислотный лайм. Тема «как в системе», тёмная и светлая переключаются в меню. В светлой лайм остаётся заливкой, а текст и обводки берут тёмный лайм.<//>
+      <${SecHead} n="01 — Цвет" title=${html`Цвет <em className="hl">кислоты</em>`}>Асфальт, мел и один кислотный лайм. Тема «как в системе», тёмная и светлая переключаются в меню. В светлой весь акцент тёмный лайм: заливки со светлым текстом, выделенное слово, свечения.<//>
       ${PALETTES.map((p) => html`
-        <div key=${p.theme} className="pal-theme" data-palette-theme=${p.theme}>
+        <div key=${p.theme} className="pal-theme" data-palette-theme=${p.theme} data-specimen=${p.theme === 'dark' ? 'dark' : null}>
           <p className="label">${p.title}</p>
           <div className="pal">
             ${p.colors.map((c) => html`

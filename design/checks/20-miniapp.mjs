@@ -2,7 +2,7 @@
 // Макет рассчитан на 390; на 1440 приложение стоит колонкой шириной 390 по центру.
 // Цвета: CSS-переменные --tg-theme-* (их ставит Telegram) с фолбэком на токены тёмной и светлой темы.
 // Эмуляция Telegram: меню «⋯» в шапке, [data-tg-emu] с кнопками [data-tg-emu-mode="off|dark|light"].
-import { contrastAudit, settle } from './_theme.mjs';
+import { brightLimeAudit, contrastAudit, settle } from './_theme.mjs';
 
 export const required = [
   'html[data-theme]',
@@ -17,6 +17,7 @@ export const required = [
 
 const TABS = ['notes', 'upload', 'notifications'];
 const LIME = 'rgb(200, 255, 46)';
+const DARK_LIME = 'rgb(72, 100, 0)'; // светлая тема: весь акцент тёмный лайм
 
 const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() => false);
 const bg = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).backgroundColor);
@@ -96,7 +97,7 @@ async function themeVars(page, ctx) {
   if (emu.theme !== 'light') fails.push(`эмуляция «светлый Telegram»: data-theme = ${emu.theme}`);
   if (!emu.tgBg) fails.push('эмуляция «светлый Telegram» не задала --tg-theme-bg-color');
   const mbL = await bg(page, '[data-main-button]');
-  if (mbL !== LIME) fails.push(`светлый Telegram без button-color: MainButton ${mbL}, нужен лайм`);
+  if (mbL !== DARK_LIME) fails.push(`светлый Telegram без button-color: MainButton ${mbL}, нужен тёмный лайм ${DARK_LIME}`);
   if (await visible(page, '[data-tg-emu]')) fails.push('меню эмуляции не закрылось после выбора');
   return fails;
 }
@@ -109,6 +110,9 @@ async function contrastAll(page, label) {
     const r = await contrastAudit(page, '[data-tg-app]');
     if (r.checked < 6) fails.push(`${label}, ${id}: проверено всего ${r.checked} текстов`);
     for (const b of r.bad) fails.push(`${label}, ${id}, контраст: ${b}`);
+    if (await page.evaluate(() => document.documentElement.dataset.theme === 'light')) {
+      for (const b of await brightLimeAudit(page)) fails.push(`${label}, ${id}, яркий лайм: ${b}`);
+    }
   }
   return fails;
 }

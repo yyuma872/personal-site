@@ -88,7 +88,7 @@ html:root {
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
 }
-/* Светлая тема: тёплая бумага, лайм только заливкой под тёмным текстом, для текста и обводок затемнённый лайм. */
+/* Светлая тема: тёплая бумага, весь акцент — тёмный лайм #486400 (заливки со светлым текстом, текст, свечения). Яркий #C8FF2E здесь не используется. */
 html:root[data-theme="light"] {
   --bg: #F4F1E8;
   --bg-raised: #ECE9DE;
@@ -100,13 +100,15 @@ html:root[data-theme="light"] {
   --ink: #15170F;
   --ink-2: #555A4B;
   --ink-3: #86897B;
-  --accent: #C8FF2E;
-  --accent-hover: #BDF51A;
-  --accent-ink: #15170F;
-  --accent-edge: rgba(72, 100, 0, 0.28);
+  --accent: #486400;
+  --accent-hover: #3D5500;
+  --accent-ink: #F4F1E8;
+  --accent-edge: transparent;
   --accent-text: #486400;
   --accent-soft: rgba(72, 100, 0, 0.10);
-  --glow: rgba(160, 214, 0, 0.26);
+  --glow: rgba(72, 100, 0, 0.18);
+  --lime-hi: #6C8F05;
+  --lime-deep: #2C3D00;
   --shade: rgba(21, 23, 15, 0.16);
   --tint-1: #EEECE2;
   --tint-2: #E8E7D9;
@@ -441,6 +443,10 @@ html:not([data-particles="off"]) .wm-line { color: transparent; }
 .page-sk { min-height: 100svh; display: grid; justify-items: center; align-content: start; gap: var(--s-6); padding-top: 120px; }
 .page-sk .wmb { width: 100%; height: clamp(5rem, 11vw, 10rem); border-radius: 20px; }
 .page-sk .sb { width: 100%; height: 200px; margin-top: 30vh; border-radius: var(--r-m); }
+
+/* Цвета частиц DEPLOY по теме (читает readPalette при смене data-theme) */
+html:root { --particle-near: #E4FF8A; --particle-far: #8DB80F; }
+html:root[data-theme="light"] { --particle-near: #3D5500; --particle-far: #6C8F05; }
 
 /* Светлая тема: дуга мягче, стекло спутников светлее */
 html[data-theme="light"] .horizon {
@@ -879,11 +885,13 @@ const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = (v) => 1 - Math.pow(1 - clamp01(v), 4); // близко к cubic-bezier(0.23, 1, 0.32, 1)
 const LS = -0.035; // letter-spacing wordmark, em
-const PALETTE = {
-  // [ближние (z = 1), дальние (z = -1)], смешивание, базовая прозрачность
-  dark: { near: '#E4FF8A', far: '#8DB80F', additive: true, alpha: 0.95 },
-  light: { near: '#3D5500', far: '#6C8F05', additive: false, alpha: 0.95 },
-};
+// Цвета частиц — токены --particle-near / --particle-far текущей темы (читаются из CSS при каждой смене data-theme).
+// В тёмной теме светлый лайм со сложением, в светлой тёмный лайм с обычным смешиванием.
+function readPalette() {
+  const d = document.documentElement, cs = getComputedStyle(d);
+  const additive = d.dataset.theme !== 'light';
+  return { near: cs.getPropertyValue('--particle-near').trim(), far: cs.getPropertyValue('--particle-far').trim(), additive, alpha: 0.95 };
+}
 
 // Пиксели одной строки текста: координаты закрашенных точек, нормированные к рамке чернил (0…1).
 function sampleLine(text) {
@@ -960,9 +968,11 @@ async function createParticles(host, { reduce, theme, mv }) {
         gl_FragColor = vec4(mix(uFar, uNear, vZ * 0.5 + 0.5), m * vA * uAlpha);
       }`,
   });
-  let pal = PALETTE.dark;
-  function setTheme(th) {
-    pal = PALETTE[th === 'light' ? 'light' : 'dark'];
+  let pal = readPalette();
+  // th не используется: тема берётся из <html data-theme>, которую View Transition ставит асинхронно,
+  // поэтому смену ловит MutationObserver ниже.
+  function setTheme() {
+    pal = readPalette();
     mat.uniforms.uNear.value.set(pal.near);
     mat.uniforms.uFar.value.set(pal.far);
     mat.uniforms.uSoft.value = pal.additive ? 1 : 0;
@@ -1170,7 +1180,9 @@ async function createParticles(host, { reduce, theme, mv }) {
   const offs = ['a', 'p', 'c'].map((k) => mv[k].on('change', request));
   window.addEventListener('resize', resize);
 
-  setTheme(theme);
+  setTheme();
+  const themeObs = new MutationObserver(() => setTheme());
+  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   resize();
   document.documentElement.dataset.particles = 'on';
   start();
@@ -1202,6 +1214,7 @@ async function createParticles(host, { reduce, theme, mv }) {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('scroll', request);
       window.removeEventListener('resize', resize);
+      themeObs.disconnect();
       geo?.dispose(); mat.dispose(); renderer.dispose(); canvas.remove();
       if (window.__particles === api) delete window.__particles;
     },

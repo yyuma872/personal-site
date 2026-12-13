@@ -2,7 +2,7 @@
 // В закрытой части нет капсулы меню: переключатель темы [data-theme-switch] стоит
 // в настройках внизу боковой панели (дашборд) или прямо на странице (вход).
 // Контракт темы тот же, что в DESIGN.md › Тема и checks/_theme.mjs.
-import { contrastAudit, settle } from './_theme.mjs';
+import { brightLimeAudit, contrastAudit, settle } from './_theme.mjs';
 
 export const SETTINGS_BTN = '[data-shell-sidebar] button[data-shell-settings]';
 
@@ -66,7 +66,9 @@ export async function shellThemeTests(page, ctx, ui = shellSettings) {
   if (s1.htmlBg !== s1.bodyBg || s1.rootBg !== s1.bodyBg) fails.push(`светлая тема: фон html/body/#root разный (${s1.htmlBg} / ${s1.bodyBg} / ${s1.rootBg})`);
   if (!/light/.test(s1.scheme)) fails.push(`светлая тема: color-scheme у html = ${s1.scheme}`);
   for (const b of (await contrastAudit(page)).bad) fails.push(`светлая тема, настройки открыты, контраст: ${b}`);
+  for (const b of await brightLimeAudit(page)) fails.push(`светлая тема, настройки открыты, яркий лайм: ${b}`);
   await ui.close(page);
+  for (const b of await brightLimeAudit(page)) fails.push(`светлая тема, яркий лайм: ${b}`);
   const light = await contrastAudit(page);
   if (light.checked < 5) fails.push(`светлая тема: проверено всего ${light.checked} текстовых элементов`);
   for (const b of light.bad) fails.push(`светлая тема, контраст: ${b}`);
