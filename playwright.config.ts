@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const port = 3000
+const port = Number(process.env.PORT ?? 3000)
 const executablePath = process.env.PW_CHROMIUM_PATH
 
 export default defineConfig({

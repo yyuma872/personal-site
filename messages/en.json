@@ -93,23 +93,6 @@
     "worksLabel": "// 03 — work",
     "worksH": "Work from the <hl>workshop</hl>",
     "allWork": "[All work] →",
-    "rows": [
-      [
-        "web",
-        "Websites and landing pages",
-        "next.js · react"
-      ],
-      [
-        "bot",
-        "Bots for orders",
-        "bot api · node"
-      ],
-      [
-        "app",
-        "Apps inside Telegram",
-        "webapp sdk"
-      ]
-    ],
     "ctaLabel": "// 04 — order",
     "ctaH": "Let’s talk about your <hl>project</hl>",
     "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
@@ -215,7 +198,7 @@
         "What data is processed",
         [
           "When you write on Telegram, the owner receives your name, username, Telegram ID and the text of your message.",
-          "The site counts button presses only as a number and a date, with no IP address and no identifiers."
+          "The site counts presses of the “Order” button only as a number and a date, with no IP address and no identifiers."
         ]
       ],
       [
@@ -233,13 +216,14 @@
       [
         "Click counter and analytics",
         [
-          "Only an aggregated number of presses and a date are stored. No IP address, user agent or cookie identifier is recorded. [If this changes, the section will be updated.]"
+          "Only the number of presses and a date are stored. No IP address, user agent or identifier is recorded. [If this changes, the section will be updated.]"
         ]
       ],
       [
-        "Cookies",
+        "Cookies and browser data",
         [
-          "The site sets no tracking cookies. Your chosen language and theme are kept in your browser (localStorage) and are not sent anywhere. [Legal will say whether a banner is needed.]"
+          "The site uses no cookies: not for tracking, not for settings. The language is not stored; it is visible in the page address (/ru or /en).",
+          "Your chosen theme is kept in your browser’s localStorage under the key theme and is not sent anywhere. You can delete it in the browser settings. [Legal will say whether a banner is needed.]"
         ]
       ],
       [
@@ -283,16 +267,12 @@
   },
   "resume": {
     "title": "Resume · developer of websites, Telegram bots and Mini Apps",
-    "run": [
-      "resume",
-      "updated"
-    ],
+    "run": "resume",
     "h1": "A <hl>full-cycle</hl> developer",
     "lead": "Websites, Telegram bots and Mini Apps: from the first talk about the task to the server and support after launch.",
     "stubNote": "Experience and education are placeholders; the owner fills them in before launch.",
-    "noFile": "Files don’t download in the mockup",
     "stub": "placeholder",
-    "fileMeta": "PDF · {pages} pages · {kb} KB · {date}",
+    "fileMeta": "PDF · RU",
     "fileNote": "The PDF is in Russian: it is the version chosen for the site.",
     "pdf": "[Download PDF]",
     "sAbout": "// in short",
@@ -356,40 +336,6 @@
       ]
     ],
     "stackTitle": "stack.txt",
-    "stack": [
-      [
-        "$ frontend",
-        [
-          "react",
-          "typescript",
-          "next.js",
-          "css"
-        ]
-      ],
-      [
-        "$ backend",
-        [
-          "node.js",
-          "postgres",
-          "rest api"
-        ]
-      ],
-      [
-        "$ telegram",
-        [
-          "bot api",
-          "webapp sdk"
-        ]
-      ],
-      [
-        "$ ops",
-        [
-          "linux",
-          "nginx",
-          "git"
-        ]
-      ]
-    ],
     "edu": [
       [
         "[University]",

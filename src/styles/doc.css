@@ -1,0 +1,7 @@
+/* Общее для страниц-документов (резюме, политика): из макетов 05 и 06. */
+.doc-main { padding-block: 120px var(--s-9); display: block; }
+.doc-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); }
+.doc-main .label { font-family: var(--font-mono); font-feature-settings: "calt" 0; font-weight: 500; font-size: .8125rem; letter-spacing: .02em; text-transform: none; }
+@media (max-width: 640px) {
+  .doc-main { padding-top: 48px; padding-bottom: calc(var(--s-8) + 88px + env(safe-area-inset-bottom)); }
+}
