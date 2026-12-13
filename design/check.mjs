@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Проверка макетов: node design/check.mjs [имя]
 // Без аргумента проверяет все design/mockups/[0-9]*.html.
-// Для каждого макета: file://, ожидание body[data-ready], ошибки консоли и pageerror,
+// Для каждого макета: http://127.0.0.1 (свой статический сервер, см. ниже), ожидание body[data-ready], ошибки консоли и pageerror,
 // scrollWidth <= innerWidth, обязательные селекторы, повтор с reducedMotion: 'reduce',
 // скриншоты 1440 и 390 в design/screenshots/. Код выхода 0 только если всё прошло.
 // Селекторы и тесты страницы лежат в design/checks/<имя>.mjs:
@@ -11,8 +11,9 @@
 // Основные прогоны идут с colorScheme: 'dark' (тема «Система» → тёмная); светлую тему проверяет checks/_theme.mjs.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const VIEWPORTS = [
@@ -54,6 +55,25 @@ if (arg) {
   }
 }
 
+// Страницы отдаются по http с 127.0.0.1, а не через file://. Причина (задача 8): на file:// Chromium иногда
+// привязывает перезагруженный документ к пустому localStorage — данные в контексте есть (новая вкладка их видит),
+// а после page.goto на тот же адрес localStorage.length = 0. Так «плавал» тест сохранения темы (около 1 из 15
+// перезагрузок). По http с настоящим origin 0 из 60.
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };
+function serve(dir) {
+  const server = createServer((req, res) => {
+    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
+    if (path === 'favicon.ico') { res.writeHead(204).end(); return; }
+    const file = join(dir, path);
+    if (!file.startsWith(dir) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(readFileSync(file));
+  });
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+const server = await serve(mockDir);
+const base = `http://127.0.0.1:${server.address().port}/`;
+
 async function openPage(browser, vp, reduced, extra = {}) {
   const errors = [];
   const context = await browser.newContext({
@@ -71,7 +91,7 @@ async function openPage(browser, vp, reduced, extra = {}) {
 }
 
 async function runOnce(browser, name, vp, reduced, spec) {
-  const url = pathToFileURL(resolve(mockDir, `${name}.html`)).href;
+  const url = `${base}${name}.html`;
   const { page, errors, close } = await openPage(browser, vp, reduced);
 
   const fails = [];
@@ -150,6 +170,7 @@ try {
   }
 } finally {
   await browser?.close();
+  server.close();
 }
 console.log(ok ? 'RESULT: PASS' : 'RESULT: FAIL');
 process.exit(ok ? 0 : 1);

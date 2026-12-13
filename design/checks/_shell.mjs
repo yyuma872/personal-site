@@ -154,13 +154,17 @@ export async function skeletonMatches(ctx, selector, minBlocks = 4) {
       return { x: r.x, y: r.y + window.scrollY, w: r.width, h: r.height };
     }));
     const sk = await boxes('[data-skeleton] [data-sk-block]');
+    // Скелетон виден около 600 мс; если Google Fonts к этому моменту не пришли, шапка страницы (общая для скелетона
+    // и контента) на запасном шрифте выше, и все блоки съезжают одинаково. Тогда y сравнивается от первого блока.
+    const fontsEarly = await page.evaluate(() => document.fonts.status === 'loaded');
     await page.waitForSelector('body[data-ready]', { state: 'attached', timeout: 20000 });
     await page.waitForTimeout(800);
     const real = await boxes(selector);
     if (sk.length < minBlocks) fails.push(`в скелетоне ${sk.length} блоков, нужно не меньше ${minBlocks}`);
     const n = Math.min(sk.length, real.length);
     for (let i = 0; i < n; i++) {
-      const a = sk[i], b = real[i];
+      const a = { ...sk[i] }, b = { ...real[i] };
+      if (!fontsEarly) { a.y -= sk[0].y; b.y -= real[0].y; }
       const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h));
       if (d > 4) fails.push(`блок скелетона ${i + 1} не повторяет блок ${i + 1}: ${JSON.stringify(a)} против ${JSON.stringify(b)}`);
     }
