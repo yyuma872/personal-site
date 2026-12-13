@@ -75,7 +75,7 @@ test.describe('локали', () => {
     test(`/${locale}: lang и тексты локали`, async ({ page }) => {
       await page.goto(`/${locale}`)
       await expect(page.locator('html')).toHaveAttribute('lang', locale)
-      await expect(page.locator('[data-order]')).toHaveText(locale === 'ru' ? 'Заказать' : 'Order')
+      await expect(page.locator('nav[data-menu-capsule] a[data-order]')).toHaveText(locale === 'ru' ? '[Заказать]' : '[Order]')
     })
   }
 })

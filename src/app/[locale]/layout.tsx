@@ -6,9 +6,12 @@ import { getTranslations } from 'next-intl/server'
 import { routing } from '@/i18n/routing'
 import { ThemeScript } from '@/components/theme/ThemeScript'
 import { THEME_BG } from '@/components/theme/theme'
+import { MenuCapsule } from '@/components/shell/MenuCapsule'
+import { Footer } from '@/components/shell/Footer'
 import { fontVariables } from '@/styles/fonts'
 import '@/styles/tokens.css'
 import '@/styles/globals.css'
+import '@/styles/shell.css'
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
@@ -25,8 +28,6 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params
   if (!hasLocale(routing.locales, locale)) notFound()
   const t = await getTranslations('common')
-  // Временная кнопка заказа: в задаче 3 её заменит OrderButton.
-  const orderHref = `https://t.me/${process.env.NEXT_PUBLIC_TG_USERNAME ?? ''}?text=${encodeURIComponent(t('orderText'))}`
 
   return (
     // data-theme ставит inline-скрипт до гидрации, поэтому расхождение атрибутов <html> ожидаемо.
@@ -38,12 +39,12 @@ export default async function LocaleLayout({ children, params }: Props) {
       </head>
       <body>
         <NextIntlClientProvider>
+          <a className="btn btn-secondary btn-sm glass skip" href="#main">
+            {t('skip')}
+          </a>
+          <MenuCapsule />
           {children}
-          <div className="wrap">
-            <a data-order="" className="btn btn-primary" href={orderHref} target="_blank" rel="noopener">
-              {t('order')}
-            </a>
-          </div>
+          <Footer />
         </NextIntlClientProvider>
       </body>
     </html>
