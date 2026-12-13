@@ -1160,7 +1160,7 @@ function Page({ theme }) {
           ${!sel && html`<div className="pv-empty" data-doc-empty=""><${Ico} n="file" size=${32} /><p><b>Выберите документ</b></p><p className="small">Здесь появится предпросмотр, сведения и действия.</p></div>`}
           ${sel && drawer && html`<${motion.div} className="scrim" onClick=${() => close(true)} initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} transition=${{ duration: 0.2, ease: EASE_OUT }} />`}
           ${sel && html`<${Preview} doc=${sel} drawer=${drawer} onClose=${close} onRename=${rename} onDelete=${remove} onSite=${toggleSite}
-            onDownload=${(d) => setToast(`Расшифровываю и скачиваю: ${d.name}`)} />`}
+            onDownload=${(d) => setToast(`В макете файл не скачивается: ${d.name}`)} />`}
         </aside>
       </div>
       <${AnimatePresence}>

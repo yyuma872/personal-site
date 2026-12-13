@@ -79,6 +79,8 @@ async function preview(page, ctx) {
   if (ctx.shot) await ctx.shot(`${ctx.name}-preview-${ctx.vp.name}`);
   await page.locator(`${PV} [data-doc-download]`).click();
   await page.waitForSelector('[data-toast]', { state: 'visible', timeout: 2000 }).catch(() => fails.push('«Скачать» не показал сообщение'));
+  const msg = await page.locator('[data-toast]').innerText().catch(() => '');
+  if (!msg.includes('В макете файл не скачивается')) fails.push(`«Скачать» в макете: тост «${msg}», ждали «В макете файл не скачивается»`);
   await page.keyboard.press('Escape');
   await page.waitForSelector(PV, { state: 'detached', timeout: 3000 }).catch(() => fails.push('Escape не закрыл предпросмотр'));
   await page.waitForTimeout(150);

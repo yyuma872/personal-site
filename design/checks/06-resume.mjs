@@ -48,6 +48,20 @@ async function documentShape(page, lang) {
   return fails;
 }
 
+// PDF в макете (Artifacts не дают скачивать): ссылка остаётся, клик перехвачен и показывает тост, перехода нет.
+async function pdfToast(page) {
+  const fails = [];
+  const before = page.url();
+  let download = false;
+  page.once('download', () => { download = true; });
+  await page.locator('a[data-pdf]').click();
+  const msg = await page.locator('[data-toast]').innerText({ timeout: 2000 }).catch(() => '');
+  if (!msg.includes('В макете файл не скачивается')) fails.push(`клик по PDF: тост «${msg}», ждали «В макете файл не скачивается»`);
+  await page.waitForTimeout(300);
+  if (page.url() !== before || download) fails.push('клик по PDF ушёл по ссылке или начал скачивание');
+  return fails;
+}
+
 // Telegram: кириллица и перенос строки кодируются без потерь.
 async function orderText(page) {
   const fails = [];
@@ -80,7 +94,7 @@ const menu = (page, ctx) => menuLinks(page, ctx, 2);
 
 export async function test(page, ctx) {
   const fails = [];
-  const list = ctx.reduced ? [shape] : [shape, orderText, menu, themeTests, language];
+  const list = ctx.reduced ? [shape] : [shape, pdfToast, orderText, menu, themeTests, language];
   for (const t of list) {
     try { fails.push(...(await t(page, ctx))); }
     catch (e) { fails.push(`${t.name || 'проверка'} упала: ${e.message.split('\n')[0]}`); }
