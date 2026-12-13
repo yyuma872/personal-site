@@ -661,6 +661,8 @@ try {
 const { useState, useEffect, useRef, useCallback } = React;
 const { motion, AnimatePresence, MotionConfig, LayoutGroup, useReducedMotion } = M;
 const html = htm.bind(React.createElement);
+// Монограмма владельца — заглушка «ИФ». Заменить здесь одной правкой (капсула, меню, боковая панель).
+const MONOGRAM = 'ИФ';
 
 /* ===== Движение (DESIGN.md › Движение) ===== */
 const EASE_OUT = [0.23, 1, 0.32, 1];
@@ -826,7 +828,7 @@ function AppShell({ current, theme, busy = false, children }) {
     <div className="app">
       <aside className="shell-sidebar glass" data-shell-sidebar="" aria-label="Кабинет">
         <a className="shell-brand" href="11-dashboard.html" aria-label="Кабинет, главная">
-          <span className="mark" aria-hidden="true">ИФ</span>
+          <span className="mark" aria-hidden="true">${MONOGRAM}</span>
           <span><b>Кабинет</b><small>Только для владельца</small></span>
         </a>
         <nav className="shell-nav" aria-label="Разделы">

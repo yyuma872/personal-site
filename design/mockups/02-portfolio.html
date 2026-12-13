@@ -468,6 +468,8 @@ try {
 const { useState, useEffect, useRef, useCallback } = React;
 const { motion, AnimatePresence, MotionConfig, LayoutGroup, useReducedMotion } = M;
 const html = htm.bind(React.createElement);
+// Монограмма владельца — заглушка «ИФ». Заменить здесь одной правкой (капсула, меню, боковая панель).
+const MONOGRAM = 'ИФ';
 
 /* ===== Движение (DESIGN.md › Движение) ===== */
 const EASE_OUT = [0.23, 1, 0.32, 1];
@@ -678,7 +680,7 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
         ${!open && html`
           <${motion.nav} key="capsule" layoutId="menu-shell" className="capsule glass" aria-label=${t.menu}
             data-menu-capsule="" style=${{ borderRadius: 28 }} transition=${SPRING}>
-            <a className="mark" href="01-home.html" aria-label=${t.home}>ИФ</a>
+            <a className="mark" href="01-home.html" aria-label=${t.home}>${MONOGRAM}</a>
             <a className="cap-link cap-pf" href=${PORTFOLIO_URL} aria-current=${current === 'portfolio' ? 'page' : undefined}>[${t.portfolio}]</a>
             <${OrderButton} lang=${lang} small className="grow" label=${`[${t.order}]`} />
             <button ref=${btnRef} className="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"
@@ -690,7 +692,7 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
           <${motion.div} key="sheet" layoutId="menu-shell" id="site-menu" className="sheet glass" role="dialog"
             aria-modal="true" aria-label=${t.menu} ref=${sheetRef} style=${{ borderRadius: 28 }} transition=${SPRING}>
             <${motion.div} className="sheet-top" ...${item(0)}>
-              <a className="mark" href="01-home.html" aria-label=${t.home} onClick=${() => setOpen(false)}>ИФ</a>
+              <a className="mark" href="01-home.html" aria-label=${t.home} onClick=${() => setOpen(false)}>${MONOGRAM}</a>
               <button className="icon-btn" type="button" aria-label=${t.close} aria-expanded="true" aria-controls="site-menu"
                 onClick=${() => setOpen(false)}>
                 <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>

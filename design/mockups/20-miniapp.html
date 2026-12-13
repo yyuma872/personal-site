@@ -543,6 +543,8 @@ try {
 const { useState, useEffect, useRef, useCallback } = React;
 const { motion, AnimatePresence, MotionConfig } = M;
 const html = htm.bind(React.createElement);
+// Монограмма владельца — заглушка «ИФ». Заменить здесь одной правкой (капсула, меню, боковая панель).
+const MONOGRAM = 'ИФ';
 
 /* ===== Движение (DESIGN.md › Движение) ===== */
 const EASE_OUT = [0.23, 1, 0.32, 1];
@@ -680,7 +682,7 @@ function TgHeader({ back, onBack, onClose, emu, setEmu }) {
     <header className="tg-head" data-tg-chrome="">
       <button className="tg-head-btn" type="button" data-back-button="" hidden=${!back} onClick=${onBack}>${I.back}<span>Назад</span></button>
       <button className="tg-head-btn" type="button" hidden=${back} onClick=${onClose}>Закрыть</button>
-      <div className="tg-title"><b>ИФ · Панель</b><span>мини-приложение</span></div>
+      <div className="tg-title"><b>${MONOGRAM} · Панель</b><span>мини-приложение</span></div>
       <button ref=${btn} className="tg-more" type="button" data-tg-menu-button="" aria-label="Меню мини-приложения"
         aria-haspopup="menu" aria-expanded=${open} aria-controls="tg-pop" onClick=${() => setOpen((o) => !o)}>${I.more}</button>
       <${AnimatePresence}>
