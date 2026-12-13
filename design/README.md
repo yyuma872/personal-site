@@ -12,6 +12,7 @@
 | `checks/<имя>.mjs` | Обязательные селекторы и тесты одной страницы; `checks/_theme.mjs` — общие тесты темы и контраста |
 | `frames.mjs` | Кадры прокрутки `screenshots/<имя>[-light]-<ширина>-frames.jpg` для тёмной и светлой темы |
 | `options-grid.mjs` | Сетки сравнения акцент × объект для 03-options и замер FPS |
+| `overview.mjs` | Сводные сетки `screenshots/_overview-{dark,light}.jpg`: первый экран 1440 и 390 каждой рабочей страницы (после `check.mjs`) |
 | `screenshots/` | Скриншоты `имя-1440.png` и `имя-390.png`, `deviceScaleFactor: 2`, на всю высоту страницы |
 
 ## Новый макет
@@ -27,10 +28,11 @@
 node design/check.mjs            # все mockups/[0-9]*.html
 node design/check.mjs 00-style   # один макет
 node design/frames.mjs 01-home   # кадры прокрутки, обе темы
+node design/overview.mjs         # сводные сетки обеих тем из скриншотов check.mjs
 ```
 
 Для каждого макета на 1440×900 и 390×844, обычный режим и `reducedMotion: 'reduce'`:
-- открывает `file://`, ждёт `body[data-ready]` (до 20 с);
+- отдаёт макеты своим статическим сервером на `http://127.0.0.1:<порт>` (не `file://`: там Chromium иногда теряет `localStorage` при перезагрузке, тест темы «плавал»), ждёт `body[data-ready]` (до 20 с);
 - ошибки консоли, `pageerror` и упавшие запросы считаются провалом;
 - `#fatal` с текстом считается провалом;
 - `scrollWidth <= innerWidth`;

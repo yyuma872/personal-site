@@ -14,6 +14,9 @@ const MENU_BTN = 'nav[data-menu-capsule] button[aria-controls]';
 export function contrastAudit(page, scope = 'body') {
   return page.evaluate((scope) => {
     const parse = (s) => {
+      // color-mix() вычисляется в color(srgb r g b / a) с долями 0…1.
+      const c = s.match(/^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.e-]+))?\)/);
+      if (c) return { r: c[1] * 255, g: c[2] * 255, b: c[3] * 255, a: c[4] === undefined ? 1 : Number(c[4]) };
       const m = s.match(/rgba?\(([^)]+)\)/);
       if (!m) return null;
       const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);

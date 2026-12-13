@@ -287,6 +287,8 @@ img, svg { display: block; max-width: 100%; }
 .page-main { padding-block: 120px var(--s-9); display: block; }
 .skip { position: fixed; left: 16px; top: 16px; z-index: 60; transform: translateY(-160%); }
 .skip:focus-visible { transform: none; }
+/* Спрятанная ссылка без тени: иначе тень стекла (0 16px 48px) заходит на экран пятном в левом верхнем углу. */
+.skip:not(:focus-visible) { box-shadow: none; }
 .grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); }
 .pv-head { display: grid; gap: var(--s-5); justify-items: start; padding-bottom: var(--s-8); border-bottom: 1px solid var(--line); }
 .pv-head .label { color: var(--accent-text); }

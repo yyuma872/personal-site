@@ -288,6 +288,8 @@ img, svg { display: block; max-width: 100%; }
 .page-main { padding-block: 120px var(--s-9); display: block; }
 .skip { position: fixed; left: 16px; top: 16px; z-index: 60; transform: translateY(-160%); }
 .skip:focus-visible { transform: none; }
+/* Спрятанная ссылка без тени: иначе тень стекла (0 16px 48px) заходит на экран пятном в левом верхнем углу. */
+.skip:not(:focus-visible) { box-shadow: none; }
 .grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); }
 .mono { font-family: var(--font-mono); font-feature-settings: "calt" 0; }
 
@@ -307,7 +309,7 @@ img, svg { display: block; max-width: 100%; }
 @media (hover: hover) and (pointer: fine) { .cv-file .btn:hover svg { transform: translateY(2px); } }
 /* Тост «В макете файл не скачивается»: над капсулой, тёмная плашка на светлом и наоборот. */
 .toast {
-  position: fixed; z-index: 60; left: 50%; bottom: 96px; translate: -50% 0; max-width: calc(100vw - 32px);
+  position: fixed; z-index: 60; left: 50%; bottom: 32px; translate: -50% 0; max-width: calc(100vw - 32px);
   padding: 12px 18px; border-radius: var(--r-pill); background: var(--ink); color: var(--bg);
   font: 500 .875rem/1.3 var(--font-mono); box-shadow: var(--shadow-2); white-space: nowrap;
 }
