@@ -1,0 +1,72 @@
+/* Секции главной после hero. Перенесено из design/mockups/01-home.html без изменений геометрии. */
+.sec { position: relative; z-index: 2; }
+.sec .label { font-family: var(--font-mono); letter-spacing: .04em; text-transform: none; font-size: .875rem; font-weight: 500; color: var(--accent-text); }
+.mono-link { font: 500 .9375rem/1 var(--font-mono); display: inline-flex; align-items: center; min-height: 44px; background-position: 0 75%; padding-bottom: 0; }
+
+/* Обо мне: заголовок и фразы слева на 7 колонок, карточка-терминал справа */
+.about { min-height: 110svh; padding-block: 20svh 10svh; }
+.me { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-7) var(--s-5); align-items: start; }
+.me-head { grid-column: 1 / span 8; display: grid; gap: var(--s-5); }
+.me-head h2 { max-width: 15ch; }
+.phrases { grid-column: 1 / span 7; display: grid; border-top: 1px solid var(--line-strong); }
+.phrase { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: var(--s-4); padding-block: var(--s-5); border-bottom: 1px solid var(--line-strong); max-width: none; }
+.phrase .n { font: 500 .875rem/1.9 var(--font-mono); color: var(--ink-2); }
+.phrase .t { font: 500 clamp(1.125rem, 1.6vw, 1.4375rem)/1.45 var(--font-text); color: var(--ink); text-wrap: pretty; }
+.whoami {
+  grid-column: 9 / -1; grid-row: 2; align-self: end; display: grid; gap: var(--s-4); padding: var(--s-5);
+  border-radius: var(--r-m); border: 1px solid var(--line); background: color-mix(in srgb, var(--bg-raised) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.whoami dl { margin: 0; display: grid; gap: var(--s-4); }
+.whoami dl div { display: grid; gap: 2px; }
+.whoami dt { font: 500 .8125rem/1.4 var(--font-mono); color: var(--accent-text); }
+.whoami dd { margin: 0; font: 500 .9375rem/1.45 var(--font-mono); color: var(--ink); }
+.whoami .mono-link { justify-self: start; }
+
+/* Собираю продукт: команды-строки */
+.build { min-height: 120svh; padding-block: 18svh 14svh; }
+.build .wrap { display: grid; gap: var(--s-7); }
+.build h2 { max-width: 16ch; }
+.cmds { display: grid; gap: 0; max-width: 980px; margin-left: auto; width: 100%; border-top: 1px solid var(--line-strong); }
+.cmd { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: var(--s-5); padding-block: var(--s-5); border-bottom: 1px solid var(--line-strong); max-width: none; }
+.cmd .k { font: 500 1rem/1.5 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
+.cmd .v { font: 500 clamp(1.125rem, 1.7vw, 1.5rem)/1.4 var(--font-text); color: var(--ink); text-wrap: pretty; }
+
+/* Работы: строки с подчёркиванием заголовка при наведении */
+.works { min-height: 110svh; display: grid; align-content: center; padding-block: var(--s-9); }
+.works .wrap { display: grid; gap: var(--s-7); }
+.works-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s-5); }
+.rows { display: grid; border-top: 1px solid var(--line-strong); }
+.row {
+  display: grid; grid-template-columns: 6ch minmax(0, 1fr) auto; align-items: baseline; gap: var(--s-5);
+  padding-block: var(--s-5); border-bottom: 1px solid var(--line-strong); text-decoration: none; color: var(--ink);
+}
+.row .n { font: 500 .875rem/1 var(--font-mono); color: var(--ink-2); }
+.row .t { font: 600 var(--fs-h3)/1.2 var(--font-display); letter-spacing: -.01em; }
+.row .s { font: 500 .875rem/1.3 var(--font-mono); color: var(--ink-2); }
+.row .t span { background: linear-gradient(currentColor, currentColor) 0 100% / 0% 2px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .row:hover .t span { background-size: 100% 2px; } }
+
+/* Заказ: по центру, под кнопкой место для DEPLOY (.cta-wm в hero.css) */
+.cta { min-height: 100svh; padding-block: 18svh var(--s-8); }
+.cta .wrap { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: var(--s-5); }
+.cta h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; max-width: 14ch; }
+.cta .lead { margin-inline: auto; }
+.cta .btn { font-family: var(--font-mono); font-weight: 500; }
+
+@media (max-width: 640px) {
+  .about { min-height: auto; padding-block: 14svh 10svh; }
+  .me { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  .me-head, .phrases, .whoami { grid-column: 1; grid-row: auto; }
+  .phrase { grid-template-columns: 5ch minmax(0, 1fr); gap: var(--s-3); }
+  .build { min-height: 110svh; padding-block: 12svh 10svh; }
+  .cmd { grid-template-columns: 1fr; gap: var(--s-2); }
+  .row { grid-template-columns: 4ch minmax(0, 1fr); }
+  .row .s { grid-column: 2; }
+  .cta .btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phrase { opacity: 1 !important; }
+  .row .t span { transition: none; }
+}

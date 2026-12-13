@@ -30,7 +30,9 @@ test.describe('тема', () => {
   test('выбор сохраняется после перезагрузки', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/ru')
-    await page.getByRole('button', { name: 'Светлая' }).click()
+    // Переключатель темы живёт в раскрытом меню (макет 01-home), на самой главной его нет.
+    await page.locator('nav[data-menu-capsule] button[aria-controls]').click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Светлая' }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light')
 
@@ -38,7 +40,8 @@ test.describe('тема', () => {
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     expect(await firstTheme(page)).toBe('light')
-    await expect(page.getByRole('button', { name: 'Светлая' })).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('nav[data-menu-capsule] button[aria-controls]').click()
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Светлая' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('в светлой теме у кнопки заказа фон #486400', async ({ page }) => {
