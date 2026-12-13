@@ -5,3 +5,4 @@ secrets/
 CLAUDE.local.md
 node_modules/
 graphify-out/
+.playwright-mcp/
