@@ -451,10 +451,15 @@ html:root {
   border: 0; border-radius: var(--r-s); background: var(--app-button); color: var(--app-button-ink);
   box-shadow: inset 0 0 0 1px var(--accent-edge); font: 600 1.0625rem/1 var(--font-text); cursor: pointer;
   font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
-  transition: transform var(--d-press) var(--ease-out), opacity var(--d-hover) var(--ease-out), filter var(--d-hover) var(--ease-out);
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out), filter var(--d-hover) var(--ease-out);
 }
 .tg-main:active:not(:disabled) { transform: scale(0.97); }
-.tg-main:disabled { cursor: default; opacity: .45; }
+/* Неактивная: нейтральная серая подложка и приглушённая, но читаемая подпись в обеих темах Telegram (не полупрозрачный акцент). */
+.tg-main:disabled {
+  cursor: default; box-shadow: none;
+  background: color-mix(in srgb, var(--app-ink) 8%, var(--app-bar-bg));
+  color: color-mix(in srgb, var(--app-ink) 60%, var(--app-bar-bg));
+}
 @media (hover: hover) and (pointer: fine) { .tg-main:hover:not(:disabled) { filter: brightness(1.06); } }
 .toast-zone { position: absolute; left: 16px; right: 16px; bottom: calc(var(--bar-h) + 12px); z-index: 7; display: grid; justify-items: center; pointer-events: none; }
 .toast {

@@ -61,6 +61,7 @@ async function themeVars(page, ctx) {
   if (appBg0 !== tokBg) fails.push(`без --tg-theme-*: фон приложения ${appBg0}, а токен --bg ${tokBg}`);
   await openTab(page, 'notes');
   await page.fill('[data-panel=notes] textarea', 'проверка цвета');
+  await settle(page); // MainButton меняет фон с неактивного на акцент переходом
   const mb0 = await bg(page, '[data-main-button]');
   if (mb0 !== LIME) fails.push(`MainButton без button-color: ${mb0}, нужен лайм ${LIME}`);
 
@@ -135,6 +136,9 @@ async function note(page) {
   const mb = page.locator('[data-main-button]');
   await page.fill('[data-panel=notes] textarea', '');
   if (!(await mb.isDisabled())) fails.push('MainButton активна при пустой заметке');
+  // Неактивная MainButton нейтральная: не полупрозрачный акцент, а серая подложка с читаемой подписью.
+  const off = await mb.evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, op: cs.opacity }; });
+  if (off.bg === LIME || off.bg === DARK_LIME || off.op !== '1') fails.push(`неактивная MainButton не нейтральная: фон ${off.bg}, opacity ${off.op}`);
   const before = await page.locator('[data-panel=notes] [data-note]').count();
   const text = 'Проверка: позвонить в четверг';
   await page.fill('[data-panel=notes] textarea', text);
