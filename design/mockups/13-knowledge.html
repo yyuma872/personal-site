@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0C0A">
+<meta name="color-scheme" content="dark light">
+<script>
+/* Тема до первой отрисовки (без вспышки): режим из localStorage['theme-mode'] (system | dark | light),
+   «Система» берётся из prefers-color-scheme, неизвестная система даёт тёмную. DESIGN.md › Тема. */
+(function () {
+  var d = document.documentElement, m = 'system';
+  try { m = localStorage.getItem('theme-mode') || 'system'; } catch (e) { /* хранилище недоступно */ }
+  if (m !== 'dark' && m !== 'light') m = 'system';
+  var light = m === 'light' || (m === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  d.setAttribute('data-theme-mode', m);
+  d.setAttribute('data-theme', light ? 'light' : 'dark');
+  var tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', light ? '#F4F1E8' : '#0B0C0A');
+})();
+</script>
+<title>Кабинет: база знаний</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
+<!--
+  Шаблон макета. Копировать целиком в design/mockups/NN-имя.html и менять только блок PAGE
+  (CSS страницы и компонент Page). Токены, тема и правила: design/DESIGN.md.
+  Тема: inline-скрипт в <head> ставит html[data-theme] до первой отрисовки, useTheme и ThemeSwitch в меню.
+  Цвет только через токены: лайм --accent — заливка, текст и обводки цвета акцента — --accent-text.
+  Проверки страницы: design/checks/NN-имя.mjs (required, test; тема — themeTests из _theme.mjs).
+  Ограничения Artifact: скрипты только с cdn.jsdelivr.net через importmap, шрифты только Google Fonts.
+-->
+<style>
+/* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
+/* Тёмная тема «Асфальт и кислота» — основная. Светлая включается через html[data-theme="light"] (DESIGN.md › Тема). */
+html:root {
+  --bg: #0B0C0A;
+  --bg-raised: #121410;
+  --surface: #1A1C17;
+  --surface-hi: #24271F;
+  --line: rgba(240, 242, 234, 0.10);
+  --line-strong: rgba(240, 242, 234, 0.18);
+  --fill: rgba(240, 242, 234, 0.06);
+  --ink: #F0F2EA;
+  --ink-2: #A2A698;
+  --ink-3: #6B6E64;
+  --accent: #C8FF2E;
+  --accent-hover: #D6FF5E;
+  --accent-ink: #0B0C0A;
+  --accent-edge: transparent;
+  --accent-text: #C8FF2E;
+  --accent-soft: rgba(200, 255, 46, 0.12);
+  --glow: rgba(200, 255, 46, 0.16);
+  --lime-hi: #E4FF8A;
+  --lime-deep: #6C8F05;
+  --shade: rgba(0, 0, 0, 0.5);
+  --tint-1: #10130C;
+  --tint-2: #141A08;
+  --danger: #FF453A;
+  --skel: #171915;
+  --skel-hi: #21241D;
+
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif;
+
+  --fs-display: clamp(2.75rem, 12vw, 9.5rem);
+  --fs-h1: clamp(2.25rem, 6vw, 6rem);
+  --fs-h2: clamp(1.75rem, 3.8vw, 3.5rem);
+  --fs-h3: clamp(1.25rem, 1.8vw, 1.75rem);
+  --fs-lead: clamp(1.125rem, 1.4vw, 1.375rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-label: 0.75rem;
+
+  --gutter: clamp(20px, 5vw, 64px);
+  --wrap: min(1320px, 100% - 2 * var(--gutter));
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 144px;
+
+  --r-xs: 8px; --r-s: 14px; --r-m: 22px; --r-l: 32px; --r-pill: 999px;
+
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.35);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 64px rgba(0,0,0,.55);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 48px rgba(0,0,0,.5);
+  --glass-bg: rgba(26, 28, 23, 0.55);
+  --glass-blur: blur(24px) saturate(1.6);
+  --glass-bg-strong: rgba(15, 16, 13, 0.86);
+  --glass-blur-strong: blur(40px) saturate(1.4);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
+}
+/* Светлая тема: тёплая бумага, лайм только заливкой под тёмным текстом, для текста и обводок затемнённый лайм. */
+html:root[data-theme="light"] {
+  --bg: #F4F1E8;
+  --bg-raised: #ECE9DE;
+  --surface: #E3DFD2;
+  --surface-hi: #D9D4C5;
+  --line: rgba(21, 23, 15, 0.12);
+  --line-strong: rgba(21, 23, 15, 0.22);
+  --fill: rgba(21, 23, 15, 0.06);
+  --ink: #15170F;
+  --ink-2: #555A4B;
+  --ink-3: #86897B;
+  --accent: #C8FF2E;
+  --accent-hover: #BDF51A;
+  --accent-ink: #15170F;
+  --accent-edge: rgba(72, 100, 0, 0.28);
+  --accent-text: #486400;
+  --accent-soft: rgba(72, 100, 0, 0.10);
+  --glow: rgba(160, 214, 0, 0.26);
+  --shade: rgba(21, 23, 15, 0.16);
+  --tint-1: #EEECE2;
+  --tint-2: #E8E7D9;
+  --danger: #C4141F;
+  --skel: #E6E2D7;
+  --skel-hi: #F0EDE5;
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 24px rgba(21,23,15,.08);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.7), 0 24px 64px rgba(21,23,15,.14);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(21,23,15,.04), 0 16px 48px rgba(21,23,15,.14);
+  --glass-bg: rgba(250, 248, 242, 0.62);
+  --glass-bg-strong: rgba(246, 244, 237, 0.9);
+}
+
+/* ===== BASE ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  margin: 0; min-height: 100dvh; overflow-x: clip;
+  font: 400 var(--fs-body)/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; overflow-wrap: break-word; }
+.display { font-size: var(--fs-display); font-weight: 700; line-height: .95; letter-spacing: -0.04em; }
+h1, .h1 { font-size: var(--fs-h1); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+h2, .h2 { font-size: var(--fs-h2); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+h3, .h3 { font-size: var(--fs-h3); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.lead { font-size: var(--fs-lead); line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
+.small { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+.label { font-size: var(--fs-label); font-weight: 600; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hl { font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: 0; color: var(--accent-text); line-height: .8; }
+p { max-width: 64ch; text-wrap: pretty; }
+a { color: inherit; }
+img, svg { display: block; max-width: 100%; }
+.wrap { width: var(--wrap); margin-inline: auto; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 52px; padding: 0 var(--s-5); border-radius: var(--r-pill);
+  font: 600 1rem/1 var(--font-text); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-sm { min-height: 44px; padding: 0 var(--s-4); font-size: .9375rem; }
+.link { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); padding-bottom: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--ink-3); }
+  .link:hover { background-size: 100% 1px; }
+}
+
+/* ===== SKELETON (DESIGN.md › Скелетон) ===== */
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0; }
+[data-skeleton] { pointer-events: none; }
+.bone {
+  display: block; border-radius: var(--r-xs); background-color: var(--skel);
+  background-image: linear-gradient(90deg, transparent 0, var(--skel-hi) 50%, transparent 100%);
+  background-size: 200% 100%; background-repeat: no-repeat;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
+/* ===== MENU CAPSULE (DESIGN.md › Капсула меню) ===== */
+.glass {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass); border: 1px solid var(--line);
+}
+.menu-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.capsule {
+  position: absolute; top: 20px; left: 0; right: 0; margin-inline: auto; width: max-content;
+  display: flex; align-items: center; gap: var(--s-2); height: 56px; padding: 6px 6px 6px 8px;
+  pointer-events: auto;
+}
+.mark {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill);
+  font: 700 .8125rem/1 var(--font-display); letter-spacing: -.02em; color: var(--ink); text-decoration: none;
+  background: var(--surface);
+}
+.menu-btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 var(--s-4) 0 var(--s-3);
+  border-radius: var(--r-pill); border: 0; background: transparent; color: var(--ink);
+  font: 600 .9375rem/1 var(--font-text); cursor: pointer;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.menu-btn:active { transform: scale(0.97); }
+.burger { display: grid; gap: 5px; width: 18px; }
+.burger i { display: block; height: 1.5px; border-radius: 2px; background: currentColor; }
+.burger i:last-child { width: 11px; margin-left: auto; }
+@media (hover: hover) and (pointer: fine) { .menu-btn:hover { background: var(--fill); } }
+.sheet {
+  position: absolute; inset: 12px; display: flex; flex-direction: column; pointer-events: auto;
+  padding: clamp(20px, 4vw, 48px); overflow: auto; overscroll-behavior: contain;
+}
+.sheet.glass {
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
+}
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sheet-nav { margin: auto 0; padding: var(--s-7) 0; display: grid; gap: clamp(8px, 1.5vw, 20px); }
+.sheet-nav a {
+  display: flex; align-items: baseline; gap: clamp(12px, 2vw, 28px); text-decoration: none; color: var(--ink);
+  font: 600 var(--fs-h1)/1 var(--font-display); letter-spacing: -0.03em;
+}
+.sheet-nav a .n { font: 600 var(--fs-label)/1 var(--font-text); letter-spacing: .12em; color: var(--ink-2); transform: translateY(-1.2em); }
+.sheet-nav a[aria-current="page"] .n { color: var(--accent-text); }
+.sheet-nav a .t { background: linear-gradient(var(--accent-text), var(--accent-text)) 0 92% / 0% 3px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .sheet-nav a:hover .t { background-size: 100% 3px; } }
+.sheet-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sheet-prefs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--fill); }
+.seg button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 52px; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
+  font: 600 .875rem/1 var(--font-text); letter-spacing: .06em; cursor: pointer;
+  transition: background-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out);
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg-theme button { letter-spacing: .01em; }
+@media (hover: hover) and (pointer: fine) { .seg button[aria-pressed="false"]:hover { color: var(--ink); } }
+.icon-btn {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-pill); cursor: pointer;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.icon-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--surface); } }
+@media (max-width: 640px) {
+  .capsule { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; right: 16px; width: auto; max-width: 420px; }
+  .capsule .grow { flex: 1; }
+  .sheet { inset: 8px; }
+  .sheet-bottom .btn { width: 100%; }
+  .sheet-prefs { width: 100%; }
+  .seg-theme { flex: 1 1 100%; }
+  .seg-theme button { flex: 1; min-width: 0; padding: 0 8px; }
+}
+
+/* ===== FATAL (видимая ошибка вместо белого экрана) ===== */
+#fatal {
+  position: fixed; inset: auto 16px 16px 16px; z-index: 100; padding: 16px 20px; border-radius: var(--r-s);
+  background: #2A0E0B; border: 1px solid #FF453A; color: #F4F1EA; font: 500 15px/1.45 var(--font-text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#fatal[hidden] { display: none; }
+
+/* ===== ACCESSIBILITY ===== */
+@media (prefers-reduced-motion: reduce) {
+  .bone { animation: pulse 1.2s ease-in-out infinite; background-image: none; }
+  .btn:active, .menu-btn:active, .icon-btn:active { transform: none; }
+}
+/* Смена темы: перекрёстное затухание (только прозрачность, допустимо и под reduced motion) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--d-fade); animation-timing-function: var(--ease-out); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--bg-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ===== PAGE: CSS страницы ниже ===== */
+.page-main { padding-block: var(--s-10); }
+/* === AppShell start === */
+/* AppShell: оболочка кабинета в стиле macOS. Полупрозрачная боковая панель: Главная, Документы, База знаний,
+   Портфолио и кнопка «Настройки» внизу (тема, выход). До 760px панель становится нижней строкой вкладок.
+   Копировать этот CSS-блок и JS-блок с теми же метками целиком (задачи 5 и 6). Лайм только у активного пункта. */
+.app { --sb-w: 236px; --sb-inset: 12px; font-size: .9375rem; }
+.shell-sidebar {
+  position: fixed; z-index: 40; top: var(--sb-inset); bottom: var(--sb-inset); left: var(--sb-inset); width: var(--sb-w);
+  display: flex; flex-direction: column; gap: var(--s-2); padding: 14px 10px 10px; border-radius: var(--r-m);
+}
+.shell-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 16px; color: var(--ink); text-decoration: none; }
+.shell-brand .mark { width: 34px; height: 34px; font-size: .6875rem; flex: none; }
+.shell-brand b { display: block; font: 600 .9375rem/1.2 var(--font-text); }
+.shell-brand small { display: block; font: 500 .75rem/1.3 var(--font-text); color: var(--ink-2); }
+.shell-nav { display: grid; gap: 2px; }
+.shell-link, .shell-settings {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--ink); text-align: left; text-decoration: none;
+  font: 500 .9375rem/1.2 var(--font-text); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.shell-link svg, .shell-settings svg { flex: none; color: var(--ink-2); }
+.shell-link .l-short { display: none; }
+.shell-link[aria-current="page"] { background: var(--line); font-weight: 600; }
+.shell-link[aria-current="page"] svg { color: var(--accent-text); }
+.shell-link[aria-current="page"]::before {
+  content: ""; position: absolute; left: -10px; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 0 3px 3px 0; background: var(--accent-text);
+}
+.shell-link:active, .shell-settings:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) {
+  .shell-link:not([aria-current="page"]):hover, .shell-settings:hover { background: var(--fill); }
+}
+.shell-foot { position: relative; margin-top: auto; }
+.shell-settings[aria-expanded="true"] { background: var(--fill); }
+.shell-pop {
+  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 2; width: 336px; padding: 16px; border-radius: var(--r-s);
+  display: grid; gap: 14px; transform-origin: bottom left;
+}
+.shell-pop.glass { background: var(--glass-bg-strong); }
+.shell-pop-title { font: 600 .9375rem/1.2 var(--font-text); }
+.shell-pop-row { display: grid; gap: 8px; }
+.shell-pop-row .lbl { font-size: .8125rem; font-weight: 500; color: var(--ink-2); }
+.shell-pop .seg-theme { width: 100%; }
+.shell-pop .seg-theme button { flex: 1; min-width: 0; padding: 0 8px; }
+.shell-pop-links { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.shell-pop-links a { display: inline-flex; align-items: center; min-height: 36px; font-size: .875rem; font-weight: 500; }
+.shell-main { min-height: 100dvh; margin-left: calc(var(--sb-w) + 2 * var(--sb-inset)); padding: 40px clamp(24px, 3.2vw, 48px) 64px; }
+@media (max-width: 760px) {
+  .shell-sidebar {
+    top: auto; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto;
+    flex-direction: row; gap: 0; padding: 6px; border-radius: 26px;
+  }
+  .shell-brand { display: none; }
+  .shell-nav { flex: 4; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .shell-foot { flex: 1; margin: 0; }
+  .shell-link, .shell-settings {
+    flex-direction: column; justify-content: center; gap: 4px; min-height: 54px; padding: 0 2px; border-radius: 20px;
+    font-size: .6875rem; font-weight: 600; text-align: center;
+  }
+  .shell-link .l-full { display: none; }
+  .shell-link .l-short { display: block; }
+  .shell-link[aria-current="page"] { color: var(--ink); }
+  .shell-link[aria-current="page"]::before { display: none; }
+  .shell-pop { left: auto; right: 0; bottom: calc(100% + 12px); width: min(360px, calc(100vw - 16px)); transform-origin: bottom right; }
+  .shell-main { margin-left: 0; padding: 20px 16px calc(104px + env(safe-area-inset-bottom)); }
+}
+/* === AppShell end === */
+/* ===== PAGE: база знаний (визуал Notion, в коде BlockNote core) ===== */
+.btn svg { flex: none; }
+.kb { display: grid; grid-template-columns: 248px minmax(0, 1fr); column-gap: clamp(24px, 3vw, 48px); align-items: start; }
+/* --- Дерево страниц --- */
+.kb-tree { position: sticky; top: 40px; width: 248px; max-height: calc(100dvh - 80px); overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 2px 2px; }
+.kb-tree-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 6px 8px; }
+.kb-tree-head .label { font-size: .6875rem; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 13px; padding-left: 6px; border-left: 1px solid var(--line); }
+.t-row { display: flex; align-items: center; gap: 0; min-height: 32px; border-radius: 8px; transition: background-color var(--d-hover) var(--ease-out); }
+.t-row.is-current { background: var(--line); }
+.t-chev, .t-add {
+  flex: none; display: grid; place-items: center; width: 24px; height: 28px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out);
+}
+.t-chev svg { transition: transform var(--d-pop) var(--ease-out); }
+.t-chev[aria-expanded="true"] svg { transform: rotate(90deg); }
+.t-add { opacity: 0; margin-right: 2px; }
+.t-row:hover .t-add, .t-row:focus-within .t-add { opacity: 1; }
+.t-link {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px; border: 0; background: none;
+  color: var(--ink); font: 500 .875rem/1.25 var(--font-text); text-align: left; cursor: pointer;
+}
+.t-link > span:last-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.t-link[aria-current="page"] { font-weight: 600; }
+.t-link svg { flex: none; color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) {
+  .t-row:not(.is-current):hover { background: var(--fill); }
+  .t-chev:hover, .t-add:hover { background: var(--line); color: var(--ink); }
+}
+.pg-mini { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.kb-scrim { display: none; }
+/* --- Верхняя строка: дерево, путь, сохранение, поиск --- */
+.kb-doc { min-width: 0; }
+.kb-bar { display: flex; align-items: center; gap: 8px; height: 44px; margin-bottom: 20px; }
+.bar-btn {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px;
+  background: transparent; color: var(--ink-2); cursor: pointer;
+  transition: background-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.bar-btn:active, .search-btn:active { transform: scale(0.97); }
+.kb-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; font-size: .875rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
+.kb-crumbs button { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; min-height: 32px; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: 500 .875rem/1 var(--font-text); cursor: pointer; transition: background-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out); }
+.kb-crumbs .sep { flex: none; color: var(--line-strong); }
+.kb-crumbs b { flex: 0 1 auto; max-width: 60%; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 500; }
+.kb-status { display: inline-flex; align-items: center; gap: 8px; font-size: .8125rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kb-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-2); transition: background-color var(--d-fade) var(--ease-out); }
+.kb-status.is-dirty i { background: var(--line-strong); }
+.search-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+  background: transparent; color: var(--ink-2); font: 500 .875rem/1 var(--font-text); cursor: pointer;
+  transition: background-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 7px; background: var(--fill); border: 1px solid var(--line); color: var(--ink-2); font: 600 .75rem/1 var(--font-text); }
+@media (hover: hover) and (pointer: fine) {
+  .bar-btn:hover, .kb-crumbs button:hover { background: var(--fill); color: var(--ink); }
+  .search-btn:hover { background: var(--surface); color: var(--ink); }
+}
+/* --- Страница: обложка, иконка, заголовок --- */
+.kb-page { --gut: 56px; max-width: 784px; margin-inline: auto; padding-bottom: 32px; }
+.kb-cover { position: relative; height: clamp(150px, 17vw, 220px); border-radius: var(--r-m); overflow: hidden; background: var(--surface); }
+.kb-cover svg { width: 100%; height: 100%; }
+.cv-ground { fill: var(--surface); }
+.cv-sky { fill: var(--bg-raised); }
+.cv-line { stroke: var(--line-strong); stroke-width: 1; fill: none; }
+.cv-mark { stroke: var(--ink-2); stroke-width: 2; fill: none; stroke-dasharray: 2 14; stroke-linecap: round; }
+.cv-sun { fill: var(--accent); }
+.cv-ring { fill: none; stroke: var(--accent-text); stroke-width: 1; opacity: .5; }
+.kb-head { padding-left: var(--gut); }
+.kb-icon {
+  position: relative; display: grid; place-items: center; width: 72px; height: 72px; margin-top: -40px; border-radius: 20px;
+  background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 5px var(--bg), inset 0 0 0 1px var(--accent-edge);
+}
+.kb-icon.is-plain { margin-top: 8px; width: 60px; height: 60px; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.kb-icon-sk { background: none; box-shadow: 0 0 0 5px var(--bg); }
+.kb-title {
+  margin-top: 20px; font: 600 clamp(1.75rem, 3vw, 2.625rem)/1.12 var(--font-display); letter-spacing: -0.03em; outline: none; text-wrap: balance;
+}
+.kb-title:empty::before { content: attr(data-placeholder); color: var(--ink-3); }
+.kb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 24px; margin: 12px 0 18px; font-size: .875rem; color: var(--ink-2); }
+.kb-meter { width: 72px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.kb-meter i { display: block; height: 100%; background: var(--ink); border-radius: 2px; transform-origin: 0 50%; transition: transform var(--d-fade) var(--ease-out); }
+/* --- Блоки --- */
+.kb-editor { position: relative; }
+.blk { --side-h: 32px; --side-top: 0px; position: relative; display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); align-items: start; border-radius: 10px; }
+.blk-side {
+  display: flex; align-items: center; justify-content: flex-end; gap: 0; height: var(--side-h); margin-top: var(--side-top); padding-right: 6px;
+  opacity: 0; transition: opacity var(--d-hover) var(--ease-out);
+}
+.blk:hover > .blk-side, .blk:focus-within > .blk-side, .blk.is-menu > .blk-side { opacity: 1; }
+.blk-btn {
+  display: grid; place-items: center; width: 24px; height: 28px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out);
+}
+.blk-btn[data-drag-handle] { cursor: grab; touch-action: none; }
+.blk-btn[data-drag-handle]:active { cursor: grabbing; }
+@media (hover: hover) and (pointer: fine) { .blk-btn:hover { background: var(--fill); color: var(--ink); } }
+.blk-body { min-width: 0; padding: 3px 0; }
+.ed { min-height: 1.65em; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 1rem/1.65 var(--font-text); color: var(--ink); caret-color: var(--accent-text); }
+.ed:focus:empty::before, .ed[data-ph-always]:empty::before { content: attr(data-placeholder); color: var(--ink-3); pointer-events: none; }
+.blk-heading { --side-h: 34px; --side-top: 26px; }
+.blk-heading .blk-body { padding: 26px 0 4px; }
+.blk-heading .ed { font: 650 1.4375rem/1.3 var(--font-text); letter-spacing: -0.015em; }
+.li { display: flex; align-items: flex-start; gap: 6px; }
+.li > .ed { flex: 1; min-width: 0; }
+.dot { flex: none; display: grid; place-items: center; width: 24px; height: 1.65em; }
+.dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+.chk { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+.chk span {
+  display: grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--ink-2); color: var(--bg);
+  transition: background-color var(--d-pop) var(--ease-out), border-color var(--d-pop) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.chk:active span { transform: scale(0.9); }
+.chk[aria-checked="true"] span { background: var(--ink); border-color: var(--ink); }
+.chk svg { opacity: 0; transform: scale(.6); transition: opacity var(--d-pop) var(--ease-out), transform var(--d-pop) var(--ease-out); }
+.chk[aria-checked="true"] svg { opacity: 1; transform: none; }
+.ed.is-done { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.blk-quote .blk-body { padding: 10px 0; }
+.blk-quote { --side-top: 7px; }
+.quote { margin: 0; padding: 0 0 0 16px; border-left: 3px solid var(--ink); }
+.quote .ed { font-size: 1.0625rem; }
+.blk-code { --side-top: 6px; }
+.blk-code .blk-body, .blk-image .blk-body { padding: 8px 0; }
+.blk-image { --side-top: 8px; }
+.code { border-radius: var(--r-s); background: var(--bg-raised); border: 1px solid var(--line); overflow: hidden; }
+.code-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 4px 6px 0 16px; font-size: .75rem; font-weight: 600; letter-spacing: .06em; color: var(--ink-2); }
+.code-copy { min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: 500 .8125rem/1 var(--font-text); cursor: pointer; transition: background-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .code-copy:hover { background: var(--fill); color: var(--ink); } }
+.code .ed { margin: 0; padding: 6px 16px 16px; white-space: pre; overflow-x: auto; font: 400 .875rem/1.65 ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; tab-size: 2; }
+.fig { margin: 0; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--bg-raised); overflow: hidden; }
+.fig svg, .fig img { width: 100%; height: auto; }
+.dg-box { fill: var(--surface); stroke: var(--line-strong); }
+.dg-hot { fill: var(--accent); stroke: var(--accent-edge); }
+.dg-t { fill: var(--ink); font: 600 15px var(--font-text); }
+.dg-hot-t { fill: var(--accent-ink); font: 600 15px var(--font-text); }
+.dg-s { fill: var(--ink-2); font: 500 12.5px var(--font-text); }
+.dg-l { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
+.fig-empty {
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 120px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-s);
+  color: var(--ink-2); font: 500 .9375rem/1.3 var(--font-text); cursor: pointer; transition: border-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out);
+}
+.fig-empty:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .fig-empty:hover { border-color: var(--ink-2); color: var(--ink); } }
+.blk-page { --side-h: 40px; }
+.pg-link {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 8px;
+  background: none; color: var(--ink); font: 500 1rem/1.3 var(--font-text); text-align: left; cursor: pointer; transition: background-color var(--d-hover) var(--ease-out);
+}
+.pg-link > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.pg-link svg { flex: none; color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) { .pg-link:hover { background: var(--fill); } }
+/* --- Всплывающие меню: slash, действия блока --- */
+.pop { position: absolute; z-index: 20; padding: 6px; border-radius: var(--r-s); }
+.pop.glass { background: var(--glass-bg-strong); }
+.slash { width: min(320px, 100%); max-height: 344px; overflow: auto; overscroll-behavior: contain; transform-origin: top left; }
+.pop-label { padding: 8px 10px 6px; font-size: .75rem; font-weight: 600; color: var(--ink-2); }
+.slash-opt { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 10px; cursor: pointer; }
+.slash-opt[aria-selected="true"] { background: var(--line); }
+.slash-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); font: 700 .9375rem/1 var(--font-text); }
+.slash-opt b { display: block; font-weight: 500; font-size: .9375rem; line-height: 1.3; }
+.slash-opt small { display: block; font-size: .8125rem; line-height: 1.35; color: var(--ink-2); }
+.slash-none { padding: 10px; font-size: .875rem; color: var(--ink-2); }
+.actions { left: 0; top: calc(var(--side-top) + var(--side-h) + 2px); width: 220px; transform-origin: top left; }
+.act { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 500 .9375rem/1 var(--font-text); text-align: left; cursor: pointer; transition: background-color var(--d-hover) var(--ease-out); }
+.act small { color: var(--ink-2); font-size: .75rem; }
+.act.is-danger { color: var(--danger); }
+@media (hover: hover) and (pointer: fine) { .act:hover, .act:focus-visible { background: var(--fill); } }
+/* --- Поиск Cmd/Ctrl+K --- */
+.search-layer { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start; padding: 14vh 16px 16px; background: var(--shade); }
+.search { width: min(600px, 100%); border-radius: var(--r-m); overflow: hidden; transform-origin: 50% 0; }
+.search.glass { background: var(--glass-bg-strong); }
+.search-in { display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.search-in input { flex: 1; min-width: 0; min-height: 60px; border: 0; background: transparent; color: var(--ink); font: 400 1.125rem/1.3 var(--font-text); outline: none; }
+.search-in input::placeholder { color: var(--ink-2); }
+.search ul { max-height: min(52vh, 420px); overflow: auto; margin: 0; padding: 6px; list-style: none; }
+.sr-opt { display: flex; align-items: flex-start; gap: 12px; padding: 10px; border-radius: 10px; cursor: pointer; }
+.sr-opt[aria-selected="true"] { background: var(--line); }
+.sr-opt svg, .sr-opt .pg-mini { margin-top: 3px; }
+.sr-opt b { display: block; font-weight: 500; line-height: 1.35; }
+.sr-opt small { display: block; margin-top: 2px; font-size: .8125rem; line-height: 1.4; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-opt > span:last-child { min-width: 0; flex: 1; }
+.search-foot { display: flex; gap: 18px; padding: 10px 18px; border-top: 1px solid var(--line); font-size: .75rem; color: var(--ink-2); }
+.search-foot span { display: inline-flex; align-items: center; gap: 6px; }
+/* --- Шторка дерева и узкие экраны --- */
+@media (min-width: 1024px) {
+  .kb { transition: grid-template-columns 0s; }
+  .kb.is-collapsed { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0; }
+  .kb-tree { transition: opacity var(--d-pop) var(--ease-out), transform var(--d-pop) var(--ease-out), visibility 0s; }
+  .kb.is-collapsed .kb-tree { opacity: 0; transform: translateX(-8px); visibility: hidden; transition: opacity var(--d-pop) var(--ease-out), transform var(--d-pop) var(--ease-out), visibility 0s var(--d-pop); }
+}
+@media (max-width: 1023px) {
+  .kb, .kb.is-collapsed { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  .kb-tree {
+    position: fixed; z-index: 60; top: 8px; left: 8px; bottom: calc(88px + env(safe-area-inset-bottom)); width: min(320px, calc(100vw - 48px)); max-height: none;
+    padding: 14px 10px; border-radius: var(--r-m); border: 1px solid var(--line);
+    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--shadow-glass);
+    transform: translateX(calc(-100% - 24px)); visibility: hidden;
+    transition: transform var(--d-menu) var(--ease-drawer), visibility 0s var(--d-menu);
+  }
+  .kb-tree.is-open { transform: none; visibility: visible; transition: transform var(--d-menu) var(--ease-drawer), visibility 0s; }
+  .kb-scrim { display: block; position: fixed; inset: 0; z-index: 55; background: var(--shade); }
+  .t-row, .t-link { min-height: 44px; }
+  .t-chev, .t-add { width: 32px; height: 40px; }
+  .t-add { opacity: 1; }
+}
+@media (min-width: 761px) and (max-width: 1023px) { .kb-tree { bottom: 8px; left: calc(var(--sb-w) + 2 * var(--sb-inset)); } }
+@media (max-width: 760px) {
+  .kb-bar { margin-bottom: 14px; gap: 4px; }
+  .kb-crumbs button, .kb-crumbs .sep { display: none; }
+  .kb-crumbs b { padding: 0 2px; }
+  .search-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-color: transparent; }
+  .search-btn .t, .search-btn kbd { display: none; }
+  .kb-page { --gut: 30px; }
+  .kb-cover { margin-inline: -16px; border-radius: 0; height: 150px; }
+  .kb-icon { width: 64px; height: 64px; margin-top: -34px; border-radius: 18px; }
+  .blk-plus { display: none; }
+  .blk-side { opacity: .55; padding-right: 4px; }
+  .blk-heading .ed { font-size: 1.3125rem; }
+  .search-layer { padding-top: 8vh; }
+  .search-foot { display: none; }
+  .kb-head { padding-left: var(--gut); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kb-tree, .kb.is-collapsed .kb-tree { transform: none !important; transition: opacity .2s var(--ease-out), visibility 0s .2s !important; }
+  .kb-tree.is-open { transition: opacity .2s var(--ease-out), visibility 0s !important; }
+  @media (max-width: 1023px) { .kb-tree { opacity: 0; } .kb-tree.is-open { opacity: 1; } }
+  .chk svg, .chk span, .t-chev svg { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .kb-tree { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @media (max-width: 1023px) { .kb-tree { background: var(--bg-raised); } }
+}
+/* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои через токены текущей темы. Не удалять. */
+html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; }
+html:root { color-scheme: dark; }
+html:root[data-theme="light"] { color-scheme: light; }
+#root { min-height: 100dvh; background-color: var(--bg); color: var(--ink); }
+</style>
+
+<script>
+/* Любая ошибка загрузки или выполнения показывается в #fatal, белого экрана нет. */
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown) return;
+    var el = document.getElementById('fatal');
+    if (!el) { document.addEventListener('DOMContentLoaded', function () { show(msg); }); return; }
+    shown = true;
+    el.hidden = false;
+    el.textContent = 'Макет не загрузился. ' + msg;
+  }
+  window.__fatal = show;
+  window.onerror = function (message, source, line, col, err) {
+    show((err && err.message) || String(message));
+  };
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') show('Не загрузился скрипт ' + (t.src || '(встроенный модуль)'));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    show((r && r.message) || String(r));
+  });
+  setTimeout(function () {
+    if (!('ready' in document.body.dataset)) show('Страница не ответила за 15 секунд: проверьте доступ к cdn.jsdelivr.net.');
+  }, 15000);
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://cdn.jsdelivr.net/npm/react@19.3.1/+esm",
+    "react-dom/client": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client/+esm",
+    "motion/react": "https://cdn.jsdelivr.net/npm/motion@14.14.0/react/+esm",
+    "htm": "https://cdn.jsdelivr.net/npm/htm@3.1.1/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<div id="fatal" role="alert" hidden></div>
+<div id="root"></div>
+
+<script type="module">
+// Динамический импорт: отказ CDN ловится здесь и выводится в #fatal.
+let React, ReactDOM, M, htm;
+try {
+  const mods = await Promise.all([import('react'), import('react-dom/client'), import('motion/react'), import('htm')]);
+  React = mods[0].default ?? mods[0];
+  ReactDOM = mods[1];
+  M = mods[2];
+  htm = mods[3].default;
+} catch (e) {
+  window.__fatal('CDN недоступен: ' + e.message);
+  throw e;
+}
+const { useState, useEffect, useRef, useCallback } = React;
+const { motion, AnimatePresence, MotionConfig, LayoutGroup, useReducedMotion } = M;
+const html = htm.bind(React.createElement);
+
+/* ===== Движение (DESIGN.md › Движение) ===== */
+const EASE_OUT = [0.23, 1, 0.32, 1];
+const EASE_DRAWER = [0.32, 0.72, 0, 1];
+const SPRING = { type: 'spring', duration: 0.5, bounce: 0.15 };
+
+/* ===== Тексты: copy[lang]; kk добавляется ключом ===== */
+const TG_USERNAME = 'USERNAME'; // заглушка до ответа владельца
+const copy = {
+  ru: {
+    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', order: 'Заказать',
+    orderTg: 'Заказать в Telegram', lang: 'Язык', privacy: 'Политика конфиденциальности',
+    theme: 'Тема', themeSystem: 'Система', themeDark: 'Тёмная', themeLight: 'Светлая',
+    orderText: 'Здравствуйте! Хочу обсудить проект.\nЧто нужно: ',
+  },
+  en: {
+    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', order: 'Order',
+    orderTg: 'Order via Telegram', lang: 'Language', privacy: 'Privacy policy',
+    theme: 'Theme', themeSystem: 'System', themeDark: 'Dark', themeLight: 'Light',
+    orderText: 'Hi! I would like to discuss a project.\nWhat I need: ',
+  },
+};
+const orderHref = (lang) => `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(copy[lang].orderText)}`;
+
+/* ===== Скелетон ===== */
+// Показывает загрузку ms миллисекунд, потом ставит body[data-ready].
+function useFakeLoad(ms = 600, key = 0) {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    const t = setTimeout(() => setLoading(false), ms);
+    return () => clearTimeout(t);
+  }, [ms, key]);
+  useEffect(() => {
+    if (!loading) document.body.dataset.ready = '';
+  }, [loading]);
+  return loading;
+}
+
+// Контейнер скелетона: повторяет геометрию контента, скрыт от скринридеров.
+function Skeleton({ children, className = '', ...rest }) {
+  return html`<${motion.div} data-skeleton="" aria-hidden="true" className=${className}
+    initial=${{ opacity: 1 }} exit=${{ opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }} ...${rest}>${children}<//>`;
+}
+// Одна «кость»: w, h, r в CSS-единицах.
+Skeleton.Bone = function Bone({ w = '100%', h = 16, r, style }) {
+  return html`<span className="bone" style=${{ width: w, height: h, borderRadius: r, ...style }}></span>`;
+};
+
+// Появление контента после скелетона: 300ms, y 8 → 0 (под reduced motion только прозрачность).
+function Reveal({ children, className = '', ...rest }) {
+  return html`<${motion.div} className=${className}
+    initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }}
+    transition=${{ duration: 0.3, ease: EASE_OUT }} ...${rest}>${children}<//>`;
+}
+
+/* ===== Тема (DESIGN.md › Тема) ===== */
+// Режим system | dark | light хранится в localStorage['theme-mode'], тема ставится на <html data-theme>.
+// Первую тему ставит inline-скрипт в <head>; здесь только смена и слежение за системой.
+const THEME_MODES = ['system', 'dark', 'light'];
+const THEME_BG = { dark: '#0B0C0A', light: '#F4F1E8' };
+const lightQuery = () => window.matchMedia?.('(prefers-color-scheme: light)');
+const resolveTheme = (mode) => (mode === 'system' ? (lightQuery()?.matches ? 'light' : 'dark') : mode);
+
+function applyTheme(theme, mode) {
+  const d = document.documentElement;
+  const set = () => {
+    d.dataset.theme = theme;
+    d.dataset.themeMode = mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme]);
+  };
+  // Смена темы: перекрёстное затухание 300 мс через View Transitions (только прозрачность), без него мгновенно.
+  if (d.dataset.theme !== theme && document.startViewTransition && !document.hidden) document.startViewTransition(set);
+  else set();
+}
+
+function useTheme() {
+  const d = document.documentElement;
+  const [mode, setModeState] = useState(() => (THEME_MODES.includes(d.dataset.themeMode) ? d.dataset.themeMode : 'system'));
+  const [theme, setTheme] = useState(() => (d.dataset.theme === 'light' ? 'light' : 'dark'));
+  useEffect(() => {
+    const sync = () => { const t = resolveTheme(mode); applyTheme(t, mode); setTheme(t); };
+    sync();
+    if (mode !== 'system') return;
+    const q = lightQuery();
+    q?.addEventListener('change', sync);
+    return () => q?.removeEventListener('change', sync);
+  }, [mode]);
+  const setMode = (m) => {
+    try { localStorage.setItem('theme-mode', m); } catch { /* хранилище недоступно: выбор живёт до перезагрузки */ }
+    setModeState(m);
+  };
+  return { mode, setMode, theme };
+}
+
+// Переключатель темы на три положения. Только в раскрытом меню, рядом с RU / EN.
+const THEME_ICONS = {
+  system: html`<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>`,
+  dark: html`<path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>`,
+  light: html`<circle cx="8" cy="8" r="2.9" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>`,
+};
+function ThemeSwitch({ lang, mode, setMode }) {
+  const t = copy[lang];
+  const label = { system: t.themeSystem, dark: t.themeDark, light: t.themeLight };
+  return html`
+    <div className="seg seg-theme" role="group" aria-label=${t.theme} data-theme-switch="">
+      ${THEME_MODES.map((m) => html`
+        <button key=${m} type="button" data-theme-mode=${m} aria-pressed=${mode === m} onClick=${() => setMode(m)}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${THEME_ICONS[m]}</svg>${label[m]}
+        </button>`)}
+    </div>`;
+}
+
+/* === AppShell start === */
+// AppShell: боковая панель кабинета. Использование: <${AppShell} current="11-dashboard.html" theme=${useTheme()} busy=${loading}>…<//>
+// Пункты: SHELL_NAV; «Настройки» — кнопка [data-shell-settings] с поповером (ThemeSwitch, «На сайт», «Выйти»).
+// Escape и щелчок снаружи закрывают поповер, фокус возвращается на кнопку. До 760px — нижняя строка вкладок.
+const SHELL_NAV = [
+  { href: '11-dashboard.html', label: 'Главная', short: 'Главная', icon: 'home' },
+  { href: '12-documents.html', label: 'Документы', short: 'Документы', icon: 'docs' },
+  { href: '13-knowledge.html', label: 'База знаний', short: 'Знания', icon: 'notes' },
+  { href: '14-portfolio-admin.html', label: 'Портфолио', short: 'Портфолио', icon: 'work' },
+];
+const SHELL_ICONS = {
+  home: html`<path d="M3.5 9 10 3.5 16.5 9v7a1 1 0 0 1-1 1h-3.5v-4.5h-4V17H4.5a1 1 0 0 1-1-1z"/>`,
+  docs: html`<path d="M5 2.5h6.5L15.5 6.5V17a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z"/><path d="M11.5 2.5v4h4M7.5 10.5h5M7.5 13.5h5"/>`,
+  notes: html`<path d="M3.5 4.5c2.2-.9 4.4-.9 6.5.6 2.1-1.5 4.3-1.5 6.5-.6v11c-2.2-.9-4.4-.9-6.5.6-2.1-1.5-4.3-1.5-6.5-.6z"/><path d="M10 5.1v11"/>`,
+  work: html`<rect x="2.5" y="3.5" width="15" height="11" rx="2"/><path d="M7 17.5h6M10 14.5v3"/>`,
+  gear: html`<circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>`,
+};
+function ShellIcon({ name, size = 18 }) {
+  return html`<svg width=${size} height=${size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">${SHELL_ICONS[name]}</svg>`;
+}
+
+function ShellSettings({ theme }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef(null);
+  const pop = useRef(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (!open) { if (wasOpen.current) btn.current?.focus(); wasOpen.current = false; return; }
+    wasOpen.current = true;
+    pop.current?.querySelector('[aria-pressed="true"]')?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); } };
+    const onDown = (e) => { if (!pop.current?.contains(e.target) && !btn.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onDown);
+    return () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown); };
+  }, [open]);
+  return html`
+    <div className="shell-foot">
+      <button ref=${btn} type="button" className="shell-settings" data-shell-settings="" aria-expanded=${open}
+        aria-controls="shell-settings" aria-label="Настройки" onClick=${() => setOpen((o) => !o)}>
+        <${ShellIcon} name="gear" /><span>Настройки</span>
+      </button>
+      <${AnimatePresence}>
+        ${open && html`
+          <${motion.div} key="pop" ref=${pop} id="shell-settings" className="shell-pop glass" role="dialog" aria-label="Настройки"
+            initial=${{ opacity: 0, scale: 0.96, y: 6 }} animate=${{ opacity: 1, scale: 1, y: 0 }}
+            exit=${{ opacity: 0, scale: 0.98, transition: { duration: 0.12, ease: EASE_OUT } }}
+            transition=${{ duration: 0.2, ease: EASE_OUT }}>
+            <p className="shell-pop-title">Настройки</p>
+            <div className="shell-pop-row">
+              <span className="lbl" id="shell-theme-l">Оформление</span>
+              <${ThemeSwitch} lang="ru" mode=${theme.mode} setMode=${theme.setMode} />
+            </div>
+            <div className="shell-pop-links">
+              <a className="link" href="01-home.html">Открыть сайт</a>
+              <a className="link" href="10-login.html">Выйти</a>
+            </div>
+          <//>`}
+      <//>
+    </div>`;
+}
+
+function AppShell({ current, theme, busy = false, children }) {
+  return html`
+    <div className="app">
+      <aside className="shell-sidebar glass" data-shell-sidebar="" aria-label="Кабинет">
+        <a className="shell-brand" href="11-dashboard.html" aria-label="Кабинет, главная">
+          <span className="mark" aria-hidden="true">ИФ</span>
+          <span><b>Кабинет</b><small>Только для владельца</small></span>
+        </a>
+        <nav className="shell-nav" aria-label="Разделы">
+          ${SHELL_NAV.map((i) => html`
+            <a key=${i.href} className="shell-link" href=${i.href} aria-label=${i.label}
+              aria-current=${current === i.href ? 'page' : undefined}>
+              <${ShellIcon} name=${i.icon} /><span className="l-full">${i.label}</span><span className="l-short">${i.short}</span>
+            </a>`)}
+        </nav>
+        <${ShellSettings} theme=${theme} />
+      </aside>
+      <main className="shell-main" id="main" aria-busy=${busy}>${children}</main>
+    </div>`;
+}
+/* === AppShell end === */
+/* ===== PAGE: база знаний =====
+   Редактор имитационный. В коде его место займёт BlockNote core (MPL-2.0, без @blocknote/xl-*):
+   те же блоки (paragraph, heading, bulletListItem, checkListItem, quote, codeBlock, image, ссылка на страницу),
+   SuggestionMenu по «/», SideMenu с «+» и ручкой перетаскивания, меню ручки. Данные здесь — заглушки. */
+const { useLayoutEffect, useMemo } = React;
+const { Reorder, useDragControls } = M;
+
+let uid = 0;
+const B = (type, text = '', extra = {}) => ({ id: `b${++uid}`, type, text, ...extra });
+const TYPE_ATTR = { p: 'paragraph', h2: 'heading', bullet: 'bullet', check: 'check', quote: 'quote', code: 'code', image: 'image', page: 'page' };
+const hhmm = (d = new Date()) => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
+const PAGES0 = [
+  { id: 'work', title: 'Работа', parent: null, icon: 'folder' },
+  { id: 'clients', title: 'Клиенты', parent: 'work', icon: 'folder' },
+  { id: 'launch', title: 'Чек-лист запуска сайта клиента', parent: 'clients', icon: 'launch', cover: true },
+  { id: 'letter', title: 'Шаблон письма клиенту после запуска', parent: 'launch', icon: 'mail' },
+  { id: 'reply', title: 'Шаблон ответа на заявку', parent: 'clients', icon: 'mail' },
+  { id: 'prices', title: 'Тарифы на 2027 год', parent: 'work', icon: 'doc' },
+  { id: 'ideas', title: 'Идеи', parent: null, icon: 'folder' },
+  { id: 'folio', title: 'Идеи для портфолио', parent: 'ideas', icon: 'doc' },
+  { id: 'bots', title: 'Что автоматизировать ботом', parent: 'ideas', icon: 'doc' },
+  { id: 'personal', title: 'Личное', parent: null, icon: 'folder' },
+  { id: 'taxes', title: 'Налоги и сроки', parent: 'personal', icon: 'doc' },
+];
+const kidsOf = (pages, id) => pages.filter((p) => p.parent === id);
+const section = (id, text) => [B('p', text), ...kidsOf(PAGES0, id).map((k) => B('page', '', { page: k.id })), B('p')];
+const DOCS0 = {
+  launch: [
+    B('p', 'Проходить перед тем, как отдать сайт клиенту. Сначала то, что ломает запуск, потом то, что стыдно забыть.'),
+    B('h2', 'Перед запуском'),
+    B('check', 'Домен привязан, DNS-записи обновились', { checked: true }),
+    B('check', 'SSL выпущен, http ведёт на https', { checked: true }),
+    B('check', 'Политика конфиденциальности на сайте, ссылка в футере', { checked: true }),
+    B('check', 'Кнопки заказа проверены с телефона'),
+    B('check', 'Счётчик подключён, цели настроены'),
+    B('check', 'Бэкап базы и файлов, восстановление проверено'),
+    B('quote', 'Клиент откроет сайт с телефона в пятницу вечером. Проверять так же.'),
+    B('h2', 'Редирект и сертификат'),
+    B('code', '# ответ должен быть 301 на https\ncurl -sI http://client.example | head -n 3\n\n# срок сертификата\ncurl -svo /dev/null https://client.example 2>&1 | grep "expire date"', { lang: 'bash' }),
+    B('image', '', { art: 'dns' }),
+    B('page', '', { page: 'letter' }),
+    B('p'),
+  ],
+  letter: [
+    B('p', 'Отправить в день запуска, когда чек-лист пройден целиком.'),
+    B('h2', 'Текст письма'),
+    B('p', 'Здравствуйте! Сайт открыт по адресу client.example. Всё, о чём договаривались, на месте.'),
+    B('bullet', 'Доступ к админке пришлю отдельным сообщением.'),
+    B('bullet', 'Две недели правлю мелочи бесплатно, пишите в Telegram.'),
+    B('p'),
+  ],
+  reply: [
+    B('p', 'Спасибо за сообщение. Чтобы оценить работу, ответьте на три вопроса:'),
+    B('bullet', 'Что за проект и для кого'), B('bullet', 'Есть ли тексты и фотографии'), B('bullet', 'К какому сроку нужен запуск'),
+    B('p'),
+  ],
+  prices: [B('p', 'Лендинг, бот, Mini App: что входит и сколько занимает.'), B('h2', 'Лендинг'), B('p', 'Одна страница, адаптив, политика, счётчик. От двух недель.'), B('p')],
+  folio: [B('p', 'Снимать процесс, а не только результат.'), B('check', 'Записать экран со сборкой страницы'), B('check', 'Сделать «до и после» для одной работы'), B('p')],
+  bots: [B('p', 'Заявки с сайта сразу в Telegram, напоминания о сроках, выгрузка документов.'), B('p')],
+  taxes: [B('p', 'Сроки уплаты и отчётов на год. Напоминание приходит в бот за неделю.'), B('p')],
+  work: section('work', 'Всё по клиентам и деньгам.'),
+  clients: section('clients', 'Шаблоны и чек-листы для работы с клиентами.'),
+  ideas: section('ideas', 'Что попробовать, когда будет время.'),
+  personal: section('personal', 'Только личное.'),
+};
+
+/* ----- Иконки ----- */
+const GLYPHS = {
+  doc: html`<path d="M5 2.5h6.5L15.5 6.5V17a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z"/><path d="M11.5 2.5v4h4"/>`,
+  folder: html`<path d="M2.5 5.5a1 1 0 0 1 1-1h4.2l1.6 1.8h7.2a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/>`,
+  mail: html`<rect x="2.5" y="4.5" width="15" height="11" rx="1.6"/><path d="m3 5.5 7 5.6 7-5.6"/>`,
+  page: html`<path d="M5 2.5h6.5L15.5 6.5V17a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z"/><path d="M11.5 2.5v4h4M7.5 10.5h5M7.5 13.5h3"/>`,
+  image: html`<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><circle cx="7.2" cy="8" r="1.4"/><path d="m3 14.5 4.2-3.8 3 2.6 2.6-2.2 4.2 3.4"/>`,
+  check: html`<rect x="3" y="3" width="14" height="14" rx="3.5"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/>`,
+  search: html`<circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/>`,
+  panel: html`<rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M8 3.5v13"/>`,
+  plus: html`<path d="M10 4.5v11M4.5 10h11"/>`,
+  chev: html`<path d="m8 5.5 4.5 4.5L8 14.5"/>`,
+};
+const G = ({ n, size = 16, sw = 1.5 }) => html`<svg width=${size} height=${size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth=${sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">${GLYPHS[n]}</svg>`;
+const CHECK = (s = 12, w = 2.4) => html`<svg width=${s} height=${s} viewBox="0 0 12 12" aria-hidden="true"><path d="m2.4 6.2 2.4 2.4 4.8-5.2" fill="none" stroke="currentColor" strokeWidth=${w} strokeLinecap="round" strokeLinejoin="round"/></svg>`;
+function PageGlyph({ icon }) {
+  if (icon === 'launch') return html`<span className="pg-mini" aria-hidden="true">${CHECK(10, 2.2)}</span>`;
+  return html`<${G} n=${icon === 'folder' ? 'folder' : icon === 'mail' ? 'mail' : 'doc'} />`;
+}
+const Grip = () => html`<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true">${[3, 8, 13].map((y) => html`<circle key=${'a' + y} cx="3.5" cy=${y} r="1.4" fill="currentColor"/><circle key=${'b' + y} cx="8.5" cy=${y} r="1.4" fill="currentColor"/>`)}</svg>`;
+
+// Обложка «Взлётная полоса»: асфальт, сходящиеся линии, один лаймовый круг.
+function CoverArt() {
+  const vx = 900, vy = 118;
+  const rays = [-1400, -900, -520, -240, -40, 120, 300, 560, 900, 1400, 2000];
+  const rows = [0.06, 0.15, 0.28, 0.46, 0.7, 1];
+  return html`<svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect className="cv-sky" width="1200" height=${vy} />
+    <rect className="cv-ground" y=${vy} width="1200" height=${300 - vy} />
+    ${rays.map((x) => html`<path key=${x} className="cv-line" d=${`M${vx} ${vy} L${x} 300`} />`)}
+    ${rows.map((t) => html`<path key=${t} className="cv-line" d=${`M0 ${vy + (300 - vy) * t} H1200`} />`)}
+    <path className="cv-mark" d=${`M${vx} ${vy + 6} L${vx - 180} 300`} />
+    <circle className="cv-ring" cx=${vx} cy=${vy} r="92" />
+    <circle className="cv-ring" cx=${vx} cy=${vy} r="132" />
+    <circle className="cv-sun" cx=${vx} cy=${vy} r="54" />
+  </svg>`;
+}
+// Картинка-заглушка в блоке «Изображение»: схема DNS.
+function DnsArt() {
+  const box = (x, y, w, t, s, hot) => html`<g key=${t}>
+    <rect className=${hot ? 'dg-hot' : 'dg-box'} x=${x} y=${y} width=${w} height="64" rx="14" />
+    <text className=${hot ? 'dg-hot-t' : 'dg-t'} x=${x + 18} y=${y + 28}>${t}</text>
+    <text className="dg-s" x=${x + 18} y=${y + 48} style=${hot ? { fill: 'var(--accent-ink)', opacity: 0.75 } : null}>${s}</text></g>`;
+  return html`<svg viewBox="0 27 640 176" role="img" aria-label="Схема: домен, DNS-записи A и CNAME, хостинг">
+    <path className="dg-l" d="M196 115 H236 M404 83 H444 M404 147 H424 V115 H444" />
+    <path className="dg-l" d="M236 115 V83 H252 M236 115 V147 H252" />
+    ${box(24, 83, 172, 'client.example', 'домен клиента')}
+    ${box(252, 51, 152, 'A  @', 'адрес сервера')}
+    ${box(252, 115, 152, 'CNAME  www', 'на основной домен')}
+    ${box(444, 83, 172, 'Хостинг', 'SSL и редирект', true)}
+  </svg>`;
+}
+
+/* ----- Редактируемый текст: React не трогает содержимое после монтирования ----- */
+function Editable({ as = 'div', text, elRef, ...rest }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => { if (ref.current) ref.current.textContent = text || ''; }, []);
+  return React.createElement(as, {
+    ...rest, ref: (el) => { ref.current = el; elRef?.(el); },
+    contentEditable: true, suppressContentEditableWarning: true, spellCheck: rest.spellCheck ?? true,
+    onPaste: (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); },
+  });
+}
+const caretOffset = (el) => {
+  const s = getSelection();
+  if (!s.rangeCount || !el.contains(s.anchorNode)) return el.textContent.length;
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  r.setEnd(s.getRangeAt(0).startContainer, s.getRangeAt(0).startOffset);
+  return r.toString().length;
+};
+const placeCaret = (el, at = 'end') => {
+  el.focus({ preventScroll: true });
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  r.collapse(at === 'start');
+  const s = getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+};
+
+/* ----- Slash-меню (в BlockNote: SuggestionMenu по «/») ----- */
+const SLASH_ITEMS = [
+  { type: 'h2', label: 'Заголовок', hint: 'Крупный заголовок раздела', ico: 'H', keys: 'heading h2' },
+  { type: 'bullet', label: 'Список', hint: 'Маркированный список', ico: '•', keys: 'list bullet ul' },
+  { type: 'quote', label: 'Цитата', hint: 'Выделенная мысль', ico: '“', keys: 'quote' },
+  { type: 'code', label: 'Код', hint: 'Моноширинный блок с подсветкой', ico: '{ }', keys: 'code' },
+  { type: 'image', label: 'Изображение', hint: 'Загрузить картинку', glyph: 'image', keys: 'image img' },
+  { type: 'check', label: 'Чек-лист', hint: 'Пункты с отметками', glyph: 'check', keys: 'todo check' },
+  { type: 'page', label: 'Страница', hint: 'Вложенная страница внутри этой', glyph: 'page', keys: 'page' },
+];
+const filterSlash = (q) => {
+  const n = q.trim().toLowerCase();
+  return n ? SLASH_ITEMS.filter((it) => it.label.toLowerCase().includes(n) || it.keys.includes(n)) : SLASH_ITEMS;
+};
+
+function SlashMenu({ anchor, box, items, index, onPick, onHover }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState(null);
+  useLayoutEffect(() => {
+    const el = anchor(), host = box.current;
+    if (!el || !host) return;
+    const a = el.getBoundingClientRect(), h = host.getBoundingClientRect();
+    const w = Math.min(320, h.width);
+    setPos({ top: a.bottom - h.top + 6, left: Math.max(0, Math.min(a.left - h.left, h.width - w)) });
+  }, []);
+  useEffect(() => { if (pos) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }, [pos]);
+  useEffect(() => { ref.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [index]);
+  return html`<${motion.div} ref=${ref} className="pop slash glass" data-slash-menu="" role="listbox" aria-label="Вставить блок" id="slash-menu"
+    style=${{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? 'visible' : 'hidden' }}
+    initial=${{ opacity: 0, scale: 0.97, y: -4 }} animate=${{ opacity: 1, scale: 1, y: 0 }}
+    exit=${{ opacity: 0, transition: { duration: 0.1, ease: EASE_OUT } }} transition=${{ duration: 0.16, ease: EASE_OUT }}>
+    <p className="pop-label" aria-hidden="true">Блоки</p>
+    ${items.length ? items.map((it, i) => html`
+      <div key=${it.type} id=${'slash-' + it.type} role="option" aria-selected=${i === index} className="slash-opt"
+        onMouseDown=${(e) => e.preventDefault()} onMouseMove=${() => onHover(i)} onClick=${() => onPick(it)}>
+        <span className="slash-ico" aria-hidden="true">${it.glyph ? html`<${G} n=${it.glyph} size=${20} />` : it.ico}</span>
+        <span><b>${it.label}</b><small>${it.hint}</small></span>
+      </div>`) : html`<p className="slash-none">Такого блока нет</p>`}
+  <//>`;
+}
+
+/* ----- Меню ручки блока (в BlockNote: DragHandleMenu) ----- */
+function BlockActions({ onAct, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current?.querySelector('button')?.focus();
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(true); } };
+    const down = (e) => { if (!ref.current?.contains(e.target) && !e.target.closest?.('[data-drag-handle]')) onClose(false); };
+    document.addEventListener('keydown', key);
+    document.addEventListener('pointerdown', down);
+    return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', down); };
+  }, []);
+  const k = IS_MAC ? '⌥' : 'Alt';
+  return html`<${motion.div} ref=${ref} className="pop actions glass" role="menu" aria-label="Действия с блоком" data-block-actions=""
+    initial=${{ opacity: 0, scale: 0.97, y: -4 }} animate=${{ opacity: 1, scale: 1, y: 0 }}
+    exit=${{ opacity: 0, transition: { duration: 0.1, ease: EASE_OUT } }} transition=${{ duration: 0.16, ease: EASE_OUT }}>
+    <button type="button" role="menuitem" className="act" data-action="duplicate" onClick=${() => onAct('duplicate')}>Дублировать</button>
+    <button type="button" role="menuitem" className="act" data-action="up" onClick=${() => onAct('up')}>Выше <small>${k} ↑</small></button>
+    <button type="button" role="menuitem" className="act" data-action="down" onClick=${() => onAct('down')}>Ниже <small>${k} ↓</small></button>
+    <button type="button" role="menuitem" className="act is-danger" data-action="delete" onClick=${() => onAct('delete')}>Удалить</button>
+  <//>`;
+}
+
+/* ----- Блок: SideMenu («+» и ручка) и содержимое ----- */
+function Block({ b, ctx }) {
+  const controls = useDragControls();
+  const dragged = useRef(false);
+  const handle = useRef(null);
+  const menu = ctx.menu === b.id;
+  const ed = (as, ph, extra = {}) => html`<${Editable} key=${b.type} as=${as} className="ed" text=${b.text} data-placeholder=${ph}
+    elRef=${(el) => { if (el) ctx.refs.current[b.id] = el; }}
+    onInput=${(e) => ctx.input(e, b)} onKeyDown=${(e) => ctx.key(e, b)} aria-label=${extra.label} ...${extra} label=${undefined} />`;
+  let body;
+  switch (b.type) {
+    case 'h2': body = ed('h2', 'Заголовок', { 'data-ph-always': '' }); break;
+    case 'bullet': body = html`<div className="li"><span className="dot" aria-hidden="true"></span>${ed('div', 'Пункт списка')}</div>`; break;
+    case 'check': body = html`<div className="li">
+        <button type="button" className="chk" role="checkbox" aria-checked=${!!b.checked} aria-label=${'Готово: ' + (b.text || 'пункт')}
+          onClick=${() => ctx.update(b.id, { checked: !b.checked })}><span>${CHECK()}</span></button>
+        ${ed('div', 'Пункт чек-листа', { className: 'ed' + (b.checked ? ' is-done' : '') })}</div>`; break;
+    case 'quote': body = html`<blockquote className="quote">${ed('div', 'Цитата')}</blockquote>`; break;
+    case 'code': body = html`<div className="code"><div className="code-top"><span>${(b.lang || 'текст').toUpperCase()}</span>
+        <button type="button" className="code-copy" onClick=${() => ctx.copy(b)}>${ctx.copied === b.id ? 'Скопировано' : 'Копировать'}</button></div>
+        ${ed('pre', '', { spellCheck: false, label: 'Код' })}</div>`; break;
+    case 'image': body = b.art === 'dns' ? html`<figure className="fig"><${DnsArt} /></figure>`
+      : b.src ? html`<figure className="fig"><img src=${b.src} alt="Загруженное изображение" /></figure>`
+      : html`<label className="fig-empty"><${G} n="image" size=${20} />Добавить изображение
+          <input type="file" accept="image/*" className="sr-only" onChange=${(e) => { const f = e.target.files[0]; if (f) ctx.update(b.id, { src: URL.createObjectURL(f) }); }} /></label>`; break;
+    case 'page': { const p = ctx.pageById(b.page); body = html`<button type="button" className="pg-link" onClick=${() => ctx.open(b.page)}>
+        <${PageGlyph} icon=${p?.icon || 'doc'} /><span>${p?.title || 'Без названия'}</span></button>`; break; }
+    default: body = ed('div', 'Введите текст или «/» для команд');
+  }
+  return html`<${Reorder.Item} as="div" value=${b.id} data-block=${b.id} data-block-type=${TYPE_ATTR[b.type]}
+    className=${`blk blk-${TYPE_ATTR[b.type]}${menu ? ' is-menu' : ''}`} dragListener=${false} dragControls=${controls}
+    onDragStart=${() => { dragged.current = true; }} transition=${{ duration: 0.2, ease: EASE_OUT }} whileDrag=${{ scale: 1.01, zIndex: 5 }}>
+    <div className="blk-side" data-block-menu="">
+      <button type="button" className="blk-btn blk-plus" aria-label="Добавить блок ниже" onClick=${() => ctx.plus(b.id)}><${G} n="plus" /></button>
+      <button ref=${handle} type="button" className="blk-btn" data-drag-handle="" aria-haspopup="menu" aria-expanded=${menu}
+        aria-label="Блок: перетащить или открыть меню. Alt и стрелки переносят"
+        onPointerDown=${(e) => { dragged.current = false; e.preventDefault(); controls.start(e); }}
+        onClick=${() => { if (dragged.current) { dragged.current = false; return; } ctx.setMenu(menu ? null : b.id); }}
+        onKeyDown=${(e) => { if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); ctx.move(b.id, e.key === 'ArrowUp' ? -1 : 1); } }}><${Grip} /></button>
+    </div>
+    <div className="blk-body">${body}</div>
+    <${AnimatePresence}>${menu && html`<${BlockActions} key="m" onAct=${(a) => ctx.act(a, b.id)}
+      onClose=${(back) => { ctx.setMenu(null); if (back) handle.current?.focus(); }} />`}<//>
+  <//>`;
+}
+
+/* ----- Редактор страницы ----- */
+function Editor({ page, blocks, setBlocks, pages, onTitle, onNewPage, onOpen, touch }) {
+  const refs = useRef({});
+  const want = useRef(null);
+  const box = useRef(null);
+  const [slash, setSlash] = useState(null); // { id, q, i }
+  const [menu, setMenu] = useState(null);
+  const [copied, setCopied] = useState(null);
+  useEffect(() => {
+    const w = want.current;
+    if (!w) return;
+    want.current = null;
+    const el = refs.current[w.id];
+    if (el?.isConnected) placeCaret(el, w.at);
+  });
+  const change = (fn) => { setBlocks(fn); touch(); };
+  const update = (id, patch) => change((bs) => bs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  const insertAfter = (id, ...nb) => change((bs) => { const i = bs.findIndex((x) => x.id === id); const n = [...bs]; n.splice(i + 1, 0, ...nb); return n; });
+  const move = (id, dir) => change((bs) => {
+    const i = bs.findIndex((x) => x.id === id), j = i + dir;
+    if (j < 0 || j >= bs.length) return bs;
+    const n = [...bs]; [n[i], n[j]] = [n[j], n[i]]; return n;
+  });
+  const items = slash ? filterSlash(slash.q) : [];
+
+  const apply = (it) => {
+    const id = slash.id;
+    setSlash(null);
+    const el = refs.current[id];
+    if (el) el.textContent = '';
+    if (it.type === 'page' || it.type === 'image') {
+      const after = B('p');
+      const patch = it.type === 'page' ? { type: 'page', text: '', page: onNewPage(page.id) } : { type: 'image', text: '', art: null };
+      change((bs) => { const i = bs.findIndex((x) => x.id === id); const n = [...bs]; n.splice(i, 1, { ...bs[i], ...patch }, after); return n; });
+      want.current = { id: after.id, at: 'start' };
+      return;
+    }
+    update(id, { type: it.type, text: '', checked: false, lang: it.type === 'code' ? 'bash' : undefined });
+    want.current = { id, at: 'start' };
+  };
+
+  const input = (e, b) => {
+    const el = e.currentTarget;
+    if (!el.textContent && el.innerHTML) el.innerHTML = '';
+    const text = el.textContent;
+    update(b.id, { text });
+    if (b.type === 'p' && text.startsWith('/') && text.length <= 24 && !text.includes('\n')) {
+      const q = text.slice(1);
+      setSlash((s) => ({ id: b.id, q, i: s && s.id === b.id && s.q === q ? s.i : 0 }));
+    } else if (slash) setSlash(null);
+  };
+
+  const key = (e, b) => {
+    const el = e.currentTarget;
+    if (slash && slash.id === b.id) {
+      const n = items.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (n) setSlash((s) => ({ ...s, i: (s.i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n }));
+        return;
+      }
+      if (e.key === 'Enter') { e.preventDefault(); if (n) apply(items[slash.i]); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSlash(null); return; }
+    }
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault(); move(b.id, e.key === 'ArrowUp' ? -1 : 1); want.current = { id: b.id, at: 'end' }; return;
+    }
+    const idx = blocks.findIndex((x) => x.id === b.id);
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (b.type === 'code') { document.execCommand('insertText', false, '\n'); return; }
+      const list = b.type === 'check' || b.type === 'bullet';
+      if (list && !el.textContent) { update(b.id, { type: 'p' }); want.current = { id: b.id, at: 'start' }; return; }
+      const off = caretOffset(el), t = el.textContent;
+      el.textContent = t.slice(0, off);
+      const nb = B(list ? b.type : 'p', t.slice(off));
+      change((bs) => { const n = bs.map((x) => (x.id === b.id ? { ...x, text: t.slice(0, off) } : x)); n.splice(idx + 1, 0, nb); return n; });
+      want.current = { id: nb.id, at: 'start' };
+      return;
+    }
+    if (e.key === 'Backspace' && caretOffset(el) === 0 && !getSelection().toString()) {
+      if (b.type !== 'p' && b.type !== 'code') { e.preventDefault(); update(b.id, { type: 'p', text: el.textContent }); want.current = { id: b.id, at: 'start' }; return; }
+      if (!el.textContent && blocks.length > 1) {
+        e.preventDefault();
+        const prev = blocks.slice(0, idx).reverse().find((x) => refs.current[x.id]?.isConnected && x.type !== 'image' && x.type !== 'page');
+        change((bs) => bs.filter((x) => x.id !== b.id));
+        if (prev) want.current = { id: prev.id, at: 'end' };
+      }
+    }
+  };
+
+  const ctx = {
+    refs, menu, setMenu, copied, update, move, input, key,
+    pageById: (id) => pages.find((p) => p.id === id),
+    open: onOpen,
+    plus: (id) => { const nb = B('p', '/'); insertAfter(id, nb); want.current = { id: nb.id, at: 'end' }; setSlash({ id: nb.id, q: '', i: 0 }); },
+    act: (a, id) => {
+      setMenu(null);
+      if (a === 'duplicate') { const src = blocks.find((x) => x.id === id); insertAfter(id, { ...B(src.type), ...src, id: B().id }); }
+      if (a === 'delete') change((bs) => (bs.length > 1 ? bs.filter((x) => x.id !== id) : bs));
+      if (a === 'up' || a === 'down') move(id, a === 'up' ? -1 : 1);
+    },
+    copy: (b) => {
+      navigator.clipboard?.writeText(b.text).then(() => { setCopied(b.id); setTimeout(() => setCopied(null), 1500); }, () => {});
+    },
+  };
+
+  const checks = blocks.filter((x) => x.type === 'check');
+  const done = checks.filter((x) => x.checked).length;
+  return html`
+    <div className="kb-page" data-editor="">
+      ${page.cover && html`<div className="kb-cover" data-page-cover="" data-sk-match=""><${CoverArt} /></div>`}
+      <div className="kb-head">
+        <div className=${'kb-icon' + (page.cover ? '' : ' is-plain')} data-page-icon="" data-sk-match=${page.cover ? '' : undefined} aria-hidden="true">
+          ${page.icon === 'launch' ? CHECK(34, 1.9) : html`<${G} n=${page.icon === 'folder' ? 'folder' : page.icon === 'mail' ? 'mail' : 'doc'} size=${28} sw=${1.4} />`}
+        </div>
+        <${Editable} as="h1" className="kb-title" text=${page.title} data-placeholder="Без названия" aria-label="Название страницы"
+          onInput=${(e) => { const el = e.currentTarget; if (!el.textContent && el.innerHTML) el.innerHTML = ''; onTitle(el.textContent); }}
+          onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); const f = blocks.find((x) => refs.current[x.id]); if (f) placeCaret(refs.current[f.id], 'start'); } }} />
+        <div className="kb-meta">
+          ${checks.length > 0 && html`<span className="kb-meter" aria-hidden="true"><i style=${{ transform: `scaleX(${done / checks.length})` }}></i></span>
+            <span data-check-progress="">Готово ${done} из ${checks.length}</span>`}
+          <span>Видите только вы</span>
+        </div>
+      </div>
+      <div className="kb-editor" ref=${box}>
+        <${Reorder.Group} as="div" axis="y" values=${blocks.map((x) => x.id)}
+          onReorder=${(ids) => change((bs) => ids.map((id) => bs.find((x) => x.id === id)))}>
+          ${blocks.map((b) => html`<${Block} key=${b.id} b=${b} ctx=${ctx} />`)}
+        <//>
+        <${AnimatePresence}>
+          ${slash && html`<${SlashMenu} key=${'s' + slash.id} anchor=${() => refs.current[slash.id]} box=${box} items=${items} index=${slash.i}
+            onHover=${(i) => setSlash((s) => ({ ...s, i }))} onPick=${apply} />`}
+        <//>
+      </div>
+    </div>`;
+}
+
+/* ----- Дерево страниц ----- */
+function Tree({ pages, cur, open, toggle, go, add }) {
+  const render = (pid, depth) => html`<ul className=${depth ? '' : 'tree'}>
+    ${kidsOf(pages, pid).map((p) => {
+      const ch = kidsOf(pages, p.id).length > 0, isOpen = open.has(p.id), name = p.title || 'Без названия';
+      return html`<li key=${p.id}>
+        <div className=${'t-row' + (p.id === cur ? ' is-current' : '')}>
+          ${ch ? html`<button type="button" className="t-chev" aria-expanded=${isOpen} aria-label=${(isOpen ? 'Свернуть: ' : 'Развернуть: ') + name}
+              onClick=${() => toggle(p.id)}><${G} n="chev" size=${14} sw=${1.8} /></button>`
+            : html`<span className="t-chev" aria-hidden="true"></span>`}
+          <button type="button" className="t-link" aria-current=${p.id === cur ? 'page' : undefined} onClick=${() => go(p.id)}>
+            <${PageGlyph} icon=${p.icon} /><span>${name}</span></button>
+          <button type="button" className="t-add" aria-label=${`Новая страница в «${name}»`} onClick=${() => add(p.id)}><${G} n="plus" size=${14} /></button>
+        </div>
+        ${ch && isOpen && render(p.id, depth + 1)}
+      </li>`;
+    })}
+  </ul>`;
+  return render(null, 0);
+}
+
+/* ----- Поиск Cmd/Ctrl+K ----- */
+function Search({ pages, docs, path, onOpen, onClose }) {
+  const [q, setQ] = useState('');
+  const [i, setI] = useState(0);
+  const input = useRef(null);
+  useEffect(() => { input.current?.focus(); }, []);
+  const results = useMemo(() => {
+    const n = q.trim().toLowerCase();
+    const all = pages.map((p) => {
+      const text = (docs[p.id] || []).map((x) => x.text).filter(Boolean).join(' · ');
+      const at = n ? text.toLowerCase().indexOf(n) : -1;
+      const score = !n ? 1 : (p.title || '').toLowerCase().includes(n) ? 2 : at >= 0 ? 1 : 0;
+      const snip = at >= 0 ? (at > 30 ? '…' : '') + text.slice(Math.max(0, at - 30), at + 70) : path(p.id) || 'Корень';
+      return { p, score, snip };
+    }).filter((r) => r.score > 0);
+    return n ? all.sort((a, b) => b.score - a.score) : all.filter((r) => kidsOf(pages, r.p.id).length === 0).slice(0, 6);
+  }, [q]);
+  const sel = Math.min(i, Math.max(0, results.length - 1));
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(true); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = results.length; if (n) setI((sel + (e.key === 'ArrowDown' ? 1 : -1) + n) % n); }
+    if (e.key === 'Enter' && results[sel]) { e.preventDefault(); onOpen(results[sel].p.id); }
+  };
+  return html`<${motion.div} className="search-layer" onMouseDown=${(e) => { if (e.target === e.currentTarget) onClose(true); }}
+    initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0, transition: { duration: 0.12 } }} transition=${{ duration: 0.18, ease: EASE_OUT }}>
+    <${motion.div} className="search glass" role="dialog" aria-modal="true" aria-label="Поиск по базе знаний" data-search=""
+      initial=${{ opacity: 0, scale: 0.98, y: -6 }} animate=${{ opacity: 1, scale: 1, y: 0 }} exit=${{ opacity: 0, scale: 0.98, transition: { duration: 0.12, ease: EASE_OUT } }}
+      transition=${{ duration: 0.2, ease: EASE_OUT }}>
+      <div className="search-in"><${G} n="search" size=${20} />
+        <input ref=${input} type="text" value=${q} placeholder="Найти страницу или текст" aria-label="Найти страницу или текст"
+          role="combobox" aria-expanded="true" aria-controls="search-results" aria-activedescendant=${results[sel] ? 'sr-' + results[sel].p.id : undefined}
+          onChange=${(e) => { setQ(e.target.value); setI(0); }} onKeyDown=${onKey} />
+      </div>
+      <ul id="search-results" role="listbox" aria-label=${q ? 'Найдено' : 'Недавние страницы'}>
+        ${results.length ? results.map((r, k) => html`<li key=${r.p.id} id=${'sr-' + r.p.id} role="option" aria-selected=${k === sel} className="sr-opt"
+            onMouseMove=${() => setI(k)} onClick=${() => onOpen(r.p.id)}>
+            <${PageGlyph} icon=${r.p.icon} /><span><b>${r.p.title || 'Без названия'}</b><small>${r.snip}</small></span></li>`)
+          : html`<li className="slash-none">Ничего не нашлось</li>`}
+      </ul>
+      <div className="search-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd>выбрать</span><span><kbd>Enter</kbd>открыть</span><span><kbd>Esc</kbd>закрыть</span></div>
+    <//>
+  <//>`;
+}
+
+/* ----- Скелетон: та же сетка, что у страницы ----- */
+function KbSkeleton() {
+  const B_ = Skeleton.Bone;
+  return html`<${Skeleton} key="sk"><div className="kb">
+    <aside className="kb-tree">
+      <div className="kb-tree-head"><${B_} w="40%" h=${12} /></div>
+      ${[70, 58, 80, 64, 52, 74, 60].map((w, i) => html`<div key=${i} className="t-row" style=${{ paddingLeft: [8, 22, 36, 50, 36, 22, 8][i] }}><${B_} w=${w + '%'} h=${14} /></div>`)}
+    </aside>
+    <div className="kb-doc">
+      <div className="kb-bar" data-sk-block=""><${B_} w="100%" h=${44} r=${12} /></div>
+      <div className="kb-page">
+        <div className="kb-cover" data-sk-block=""><${B_} w="100%" h="100%" r=${0} /></div>
+        <div className="kb-head">
+          <div className="kb-icon kb-icon-sk" data-sk-block=""><${B_} w="100%" h="100%" r=${20} /></div>
+          <div style=${{ marginTop: 22, display: 'grid', gap: 12 }}><${B_} w="82%" h=${36} r=${10} /><${B_} w="30%" h=${14} /></div>
+          <div style=${{ marginTop: 28, display: 'grid', gap: 12 }}>${[96, 88, 40, 72, 66].map((w, i) => html`<${B_} key=${i} w=${w + '%'} h=${16} />`)}</div>
+        </div>
+      </div>
+    </div>
+  </div><//>`;
+}
+
+function useMedia(q) {
+  const [m, setM] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const mq = matchMedia(q); const f = () => setM(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, [q]);
+  return m;
+}
+
+function Page({ theme }) {
+  const loading = useFakeLoad(600);
+  const [pages, setPages] = useState(PAGES0);
+  const [docs, setDocs] = useState(DOCS0);
+  const [cur, setCur] = useState('launch');
+  const [open, setOpen] = useState(() => new Set(['work', 'clients', 'launch', 'ideas']));
+  const [treeOpen, setTreeOpen] = useState(true);
+  const [drawer, setDrawer] = useState(false);
+  const [search, setSearch] = useState(false);
+  const [saved, setSaved] = useState({ at: '11:40', dirty: false });
+  const narrow = useMedia('(max-width: 1023px)');
+  const toggleRef = useRef(null), searchRef = useRef(null), treeRef = useRef(null), back = useRef(null), timer = useRef(0);
+  const page = pages.find((p) => p.id === cur);
+  const byId = (id) => pages.find((p) => p.id === id);
+  const chain = (id) => { const out = []; for (let p = byId(id)?.parent && byId(byId(id).parent); p; p = p.parent && byId(p.parent)) out.unshift(p); return out; };
+
+  const touch = () => {
+    setSaved((s) => ({ ...s, dirty: true }));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSaved({ at: hhmm(), dirty: false }), 700);
+  };
+  const expand = (ids) => setOpen((o) => new Set([...o, ...ids]));
+  const go = (id) => {
+    setCur(id); setDrawer(false); setSearch(false);
+    expand(chain(id).map((p) => p.id));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const newPage = (parent) => {
+    const id = 'p' + Date.now().toString(36) + (++uid);
+    setPages((ps) => [...ps, { id, title: '', parent, icon: 'doc' }]);
+    setDocs((d) => ({ ...d, [id]: [B('p')] }));
+    if (parent) expand([parent]);
+    touch();
+    return id;
+  };
+
+  // Ctrl/Cmd+K открывает поиск из любого места.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === 'k' || e.code === 'KeyK')) {
+        e.preventDefault();
+        if (!search) back.current = document.activeElement;
+        setSearch(true);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [search]);
+  // Шторка дерева на узких экранах: фокус внутрь, Escape закрывает и возвращает фокус на кнопку.
+  useEffect(() => {
+    if (!narrow || !drawer) return;
+    const t = setTimeout(() => treeRef.current?.querySelector('[aria-current="page"], button')?.focus({ preventScroll: true }), 60);
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); setDrawer(false); toggleRef.current?.focus(); } };
+    document.addEventListener('keydown', onKey);
+    return () => { clearTimeout(t); document.removeEventListener('keydown', onKey); };
+  }, [narrow, drawer]);
+
+  const treeShown = narrow ? drawer : treeOpen;
+  const closeSearch = (refocus) => {
+    setSearch(false);
+    if (!refocus) return;
+    const el = back.current?.isConnected ? back.current : searchRef.current;
+    back.current = null;
+    setTimeout(() => el?.focus(), 0);
+  };
+
+  return html`
+    <${AppShell} current="13-knowledge.html" theme=${theme} busy=${loading}>
+      <div className="stack">
+        <${AnimatePresence} initial=${false}>
+          ${loading ? html`<${KbSkeleton} key="sk" />` : html`
+          <${motion.div} key="kb" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} transition=${{ duration: 0.3, ease: EASE_OUT }}>
+            <div className=${'kb' + (treeOpen ? '' : ' is-collapsed')}>
+              <aside ref=${treeRef} id="kb-tree" className=${'kb-tree' + (drawer ? ' is-open' : '')} aria-label="Страницы базы знаний" inert=${!treeShown}>
+                <div className="kb-tree-head">
+                  <span className="label">Страницы</span>
+                  <button type="button" className="t-add" style=${{ opacity: 1 }} aria-label="Новая страница" onClick=${() => go(newPage(null))}><${G} n="plus" size=${14} /></button>
+                </div>
+                <nav data-page-tree="" aria-label="Дерево страниц">
+                  <${Tree} pages=${pages} cur=${cur} open=${open} go=${go} add=${(pid) => go(newPage(pid))}
+                    toggle=${(id) => setOpen((o) => { const n = new Set(o); n.has(id) ? n.delete(id) : n.add(id); return n; })} />
+                </nav>
+              </aside>
+              <${AnimatePresence}>${narrow && drawer && html`<${motion.div} key="scrim" className="kb-scrim" aria-hidden="true" onClick=${() => setDrawer(false)}
+                initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${{ duration: 0.3, ease: EASE_OUT }} />`}<//>
+              <div className="kb-doc">
+                <div className="kb-bar" data-sk-match="">
+                  <button ref=${toggleRef} type="button" className="bar-btn" data-tree-toggle="" aria-controls="kb-tree" aria-expanded=${treeShown}
+                    aria-label=${treeShown ? 'Скрыть страницы' : 'Показать страницы'} onClick=${() => (narrow ? setDrawer((d) => !d) : setTreeOpen((o) => !o))}>
+                    <${G} n="panel" size=${20} /></button>
+                  <nav className="kb-crumbs" aria-label="Путь">
+                    ${chain(cur).map((p) => html`<${React.Fragment} key=${p.id}><button type="button" onClick=${() => go(p.id)}>${p.title || 'Без названия'}</button><span className="sep" aria-hidden="true">/</span><//>`)}
+                    <b aria-current="page">${page.title || 'Без названия'}</b>
+                  </nav>
+                  <span className=${'kb-status' + (saved.dirty ? ' is-dirty' : '')} data-save-status="" aria-live="polite"><i aria-hidden="true"></i>Сохранено в ${saved.at}</span>
+                  <button ref=${searchRef} type="button" className="search-btn" data-search-open="" aria-label="Поиск" aria-keyshortcuts=${IS_MAC ? 'Meta+K' : 'Control+K'}
+                    onClick=${() => { back.current = searchRef.current; setSearch(true); }}>
+                    <${G} n="search" size=${18} /><span className="t">Поиск</span><kbd>${IS_MAC ? '⌘K' : 'Ctrl K'}</kbd></button>
+                </div>
+                <${motion.div} layout="position" transition=${{ duration: 0.3, ease: [0.77, 0, 0.175, 1] }}>
+                  <${Editor} key=${cur} page=${page} pages=${pages} blocks=${docs[cur] || []} touch=${touch} onOpen=${go} onNewPage=${newPage}
+                    setBlocks=${(fn) => setDocs((d) => ({ ...d, [cur]: typeof fn === 'function' ? fn(d[cur] || []) : fn }))}
+                    onTitle=${(t) => { setPages((ps) => ps.map((p) => (p.id === cur ? { ...p, title: t } : p))); touch(); }} />
+                <//>
+              </div>
+            </div>
+          <//>`}
+        <//>
+      </div>
+      <${AnimatePresence}>
+        ${search && html`<${Search} key="search" pages=${pages} docs=${docs} path=${(id) => chain(id).map((p) => p.title).join(' / ')}
+          onOpen=${(id) => { back.current = null; go(id); }} onClose=${closeSearch} />`}
+      <//>
+    <//>`;
+}
+
+function App() {
+  const theme = useTheme();
+  return html`<${MotionConfig} reducedMotion="user"><${Page} theme=${theme} /><//>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>
