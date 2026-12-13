@@ -1,5 +1,6 @@
 // Проверки 01-home: главная.
-import { themeTests } from './_theme.mjs';
+import { themeTests, settle } from './_theme.mjs';
+import { menuLinks } from './_menu.mjs';
 
 export const required = [
   'nav[data-menu-capsule]',
@@ -9,63 +10,115 @@ export const required = [
   'a[data-order][href^="https://t.me/"][href*="?text=%D0"]',
   'footer a[href*="05-privacy"]',
   '[data-lang-switch]',
-  // «Ртуть»: фиксированная сцена с каплей и капля у блока заказа. data-gl: ok (WebGL) или off (статичный градиент).
-  ['[data-drop]', 2, 2],
-  ['[data-drop][data-gl]', 2, 2],
+  // Облако частиц DEPLOY (из 04b-hero-ref): одна сцена на страницу, второе место слова в блоке заказа.
+  '[data-section=hero] h1 [data-brand][aria-label="DEPLOY"]',
+  '[data-section=build]',
+  ['[data-scene-particles]', 1, 1],
+  ['[data-cta-word]', 1, 1],
   'html[data-theme]',
 ];
 
-// Сферы из CSS на главной больше нет.
-async function noOrb(page) {
-  const n = await page.locator('.orb, .orb-wrap, .orb-ring').count();
-  return n ? [`на главной осталась CSS-сфера (${n} элементов .orb*)`] : [];
+// Порядок секций: hero → обо мне → собираю продукт → работы → заказ.
+async function order(page) {
+  const ids = await page.$$eval('main > section[data-section]', (ss) => ss.map((s) => s.dataset.section));
+  const want = ['hero', 'about', 'build', 'portfolio-teaser', 'cta'];
+  return ids.join() === want.join() ? [] : [`порядок секций ${ids.join(' → ')}, нужен ${want.join(' → ')}`];
 }
 
-// «Ртуть» рисуется через WebGL (в Chromium с программным WebGL он есть), иначе запасной градиент виден.
-async function dropDrawn(page) {
-  const fails = [];
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-drop]')].every((d) => d.dataset.gl), null, { timeout: 15000 }).catch(() => {});
-  const st = await page.$$eval('[data-drop]', (ds) => ds.map((d) => ({
-    gl: d.dataset.gl, canvas: !!d.querySelector('canvas'),
-    fb: getComputedStyle(d.querySelector('.drop-fallback') || d).opacity,
-  })));
-  st.forEach((s, i) => {
-    if (s.gl === 'ok' && !s.canvas) fails.push(`капля ${i + 1}: data-gl=ok, но нет canvas`);
-    if (s.gl === 'off' && Number(s.fb) < 0.99) fails.push(`капля ${i + 1}: WebGL нет, а запасной градиент не виден`);
-    if (!s.gl) fails.push(`капля ${i + 1}: сцена не ответила (нет data-gl)`);
+// Сферы и «Ртути» на главной больше нет.
+async function noOldObjects(page) {
+  const n = await page.locator('.orb, .orb-wrap, .orb-ring, [data-drop], .drop-fallback').count();
+  return n ? [`на главной остались старые объекты (.orb* или «Ртуть» [data-drop]): ${n}`] : [];
+}
+
+const P = (page, fn, arg) => page.evaluate(fn, arg);
+const waitGl = (page) => page.waitForFunction(() => document.querySelector('[data-scene-particles]')?.dataset.gl, null, { timeout: 15000 }).catch(() => {});
+
+// Облако нарисовано: при WebGL есть canvas и частицы, без него виден текстовый wordmark.
+async function particlesDrawn(page, ctx) {
+  await waitGl(page);
+  const s = await P(page, () => {
+    const h = document.querySelector('[data-scene-particles]');
+    return { gl: h?.dataset.gl, canvas: !!h?.querySelector('canvas'), n: window.__particles?.count || 0, canvases: document.querySelectorAll('canvas').length,
+      color: getComputedStyle(document.querySelector('[data-brand] .wm-line')).color, flag: document.documentElement.dataset.particles };
   });
+  if (!s.gl) return ['облако не ответило (нет data-gl)'];
+  if (s.gl === 'off') return s.color.endsWith(', 0)') || s.color === 'transparent' ? ['WebGL нет, а текстовый wordmark прозрачный'] : [];
+  const fails = [];
+  if (!s.canvas) fails.push('data-gl=ok, но нет canvas');
+  if (s.canvases !== 1) fails.push(`на странице ${s.canvases} canvas, нужна одна система частиц`);
+  const [lo, hi] = ctx.vp.width >= 1100 ? [6000, 12000] : [3000, 5000];
+  if (s.n < lo || s.n > hi) fails.push(`частиц ${s.n}, нужно ${lo}–${hi}`);
+  if (s.flag !== 'on') fails.push(`html[data-particles] = ${s.flag}, нужно on`);
   return fails;
 }
 
-// Хореография: капля в hero, в «Обо мне» растёт в фон, у работ уходит, у заказа поднимается снизу.
-async function choreography(page, ctx) {
-  if (ctx.reduced) return [];
+const geom = (page) => P(page, () => {
+  const wm = document.querySelector('[data-brand] .wm-line').getBoundingClientRect();
+  const box = document.querySelector('.wm').getBoundingClientRect();
+  const ft = document.querySelector('.site-footer').getBoundingClientRect();
+  return { wm: { left: wm.left, right: wm.right, top: wm.top, bottom: wm.bottom }, boxW: box.width, footerTop: ft.top,
+    bb: window.__particles.bbox(), st: window.__particles.state(), vw: innerWidth, vh: innerHeight };
+});
+const scrollTo = async (page, sel, frac) => {
+  await page.evaluate(([s, f]) => {
+    if (s === 'top') { window.scrollTo({ top: 0, behavior: 'instant' }); return; }
+    const el = document.querySelector(s);
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + f * el.offsetHeight, behavior: 'instant' });
+  }, [sel, frac]);
+  await page.waitForTimeout(1300);
+};
+
+// Хореография как в 04b: слово в hero → тихое облако в «Обо мне» и «Собираю продукт» → гаснет у работ → у заказа снова DEPLOY.
+async function choreography(page) {
   const fails = [];
-  const at = async (sel, frac = 0) => {
-    await page.evaluate(([s, f]) => {
-      const el = document.querySelector(s);
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: top + f * el.offsetHeight, behavior: 'instant' });
-    }, [sel, frac]);
-    await page.waitForTimeout(350);
-    return page.evaluate(() => {
-      const d = document.querySelector('.scene [data-drop]');
-      const wrap = d.closest('.scene-drop');
-      const r = d.getBoundingClientRect();
-      const cta = document.querySelector('.cta [data-drop]').getBoundingClientRect();
-      return { w: r.width, op: Number(getComputedStyle(wrap).opacity), ctaTop: cta.top, vh: innerHeight };
-    });
-  };
-  const hero = await at('[data-section=hero]');
-  const about = await at('[data-section=about]', 0.15);
-  const pf = await at('[data-section=portfolio-teaser]', 0.3);
-  const cta = await at('[data-section=cta]', 0.5);
-  if (!(about.w > hero.w * 1.6)) fails.push(`в «Обо мне» капля не выросла: ${hero.w.toFixed(0)} → ${about.w.toFixed(0)} px`);
-  if (!(about.op < 0.6 && about.op > 0.1)) fails.push(`в «Обо мне» капля должна стать фоном (прозрачность ${about.op.toFixed(2)})`);
-  if (!(pf.op < 0.05)) fails.push(`у работ капля не ушла (прозрачность ${pf.op.toFixed(2)})`);
-  if (!(cta.ctaTop < cta.vh)) fails.push(`у блока заказа капля не поднялась в экран (top ${cta.ctaTop.toFixed(0)}, экран ${cta.vh})`);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.__particles?.state().introDone, null, { timeout: 15000 }).catch(() => {});
+  await scrollTo(page, 'top', 0); const hero = await geom(page);
+  if (!(hero.st.alpha > 0.95)) fails.push(`в hero облако не видно (прозрачность ${hero.st.alpha.toFixed(2)})`);
+  const w = hero.bb.right - hero.bb.left;
+  if (w < hero.boxW * 0.9) fails.push(`в hero слово не во всю ширину: ${w.toFixed(0)} из ${hero.boxW.toFixed(0)} px`);
+  for (const [sel, name] of [['[data-section=about]', '«Обо мне»'], ['[data-section=build]', '«Собираю продукт»']]) {
+    await scrollTo(page, sel, 0.3);
+    const g = await geom(page);
+    if (!((g.bb.bottom - g.bb.top) > g.vh * 0.3)) fails.push(`в ${name} частицы не рассыпались: высота облака ${(g.bb.bottom - g.bb.top).toFixed(0)} px`);
+    if (!(g.st.alpha < 0.6 && g.st.alpha > 0.1)) fails.push(`в ${name} облако должно быть тихим фоном (прозрачность ${g.st.alpha.toFixed(2)})`);
+  }
+  await scrollTo(page, '[data-section=portfolio-teaser]', 0.4);
+  const works = await geom(page);
+  if (!(works.st.alpha < 0.05)) fails.push(`у работ облако не погасло (прозрачность ${works.st.alpha.toFixed(2)})`);
+  if (!works.st.paused) fails.push('у работ рендер не на паузе');
+  await scrollTo(page, '[data-section=cta]', 0.6);
+  await page.waitForTimeout(800);
+  const cta = await geom(page);
+  const ctaWm = await P(page, () => { const r = document.querySelector('[data-cta-word] .wm-line').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, w: r.width }; });
+  if (!(cta.st.alpha > 0.9)) fails.push(`у заказа облако не вернулось (прозрачность ${cta.st.alpha.toFixed(2)})`);
+  if ((cta.bb.right - cta.bb.left) < ctaWm.w * 0.9) fails.push('у заказа слово DEPLOY не собралось');
+  const tol = (ctaWm.bottom - ctaWm.top) * 0.15;
+  if (!(cta.bb.top >= ctaWm.top - tol && cta.bb.bottom <= ctaWm.bottom + tol)) fails.push(`у заказа облако не на месте слова (${cta.bb.top.toFixed(0)}–${cta.bb.bottom.toFixed(0)}, место ${ctaWm.top.toFixed(0)}–${ctaWm.bottom.toFixed(0)})`);
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await page.waitForTimeout(1200);
+  const end = await geom(page);
+  if (end.bb.bottom > end.footerTop) fails.push(`в конце страницы футер подрезает слово (${end.bb.bottom.toFixed(0)} > ${end.footerTop.toFixed(0)})`);
+  await scrollTo(page, 'top', 0);
+  return fails;
+}
+
+// Reduced motion: слово сразу на месте, при скролле не разлетается, у заказа появляется.
+async function reducedParticles(page) {
+  const fails = [];
+  const s = await P(page, () => window.__particles?.state());
+  if (!s) return fails;
+  if (!s.reduce) fails.push('state.reduce = false при reducedMotion: reduce');
+  const g = await geom(page);
+  if (g.st.alpha < 0.95) fails.push(`reduced: слово не видно сразу (прозрачность ${g.st.alpha.toFixed(2)})`);
+  await scrollTo(page, '[data-section=about]', 0.3);
+  const ab = await geom(page);
+  if ((ab.bb.bottom - ab.bb.top) > (g.wm.bottom - g.wm.top) * 1.3) fails.push('reduced: частицы разлетелись при скролле');
+  await scrollTo(page, '[data-section=cta]', 0.6);
+  const c = await geom(page);
+  if (c.st.alpha < 0.9) fails.push(`reduced: у заказа слова нет (прозрачность ${c.st.alpha.toFixed(2)})`);
+  await scrollTo(page, 'top', 0);
   return fails;
 }
 
@@ -120,10 +173,22 @@ async function language(page) {
   return fails;
 }
 
+// Ссылка на резюме из «Обо мне».
+async function resumeLink(page) {
+  const href = await page.locator('[data-section=about] a[data-resume-link]').getAttribute('href').catch(() => null);
+  return href?.includes('06-resume') ? [] : [`в «Обо мне» нет ссылки на резюме (${href})`];
+}
+
+const menu = (page, ctx) => menuLinks(page, ctx, 0);
+
 export async function test(page, ctx) {
-  const fails = [...(await noOrb(page)), ...(await dropDrawn(page))];
-  if (ctx.reduced) return fails;
-  for (const t of [choreography, orderText, keyboard, themeTests, language]) {
+  const fails = [...(await order(page)), ...(await noOldObjects(page)), ...(await particlesDrawn(page, ctx))];
+  const gl = await P(page, () => document.querySelector('[data-scene-particles]')?.dataset.gl);
+  if (ctx.reduced) return gl === 'ok' ? [...fails, ...(await reducedParticles(page))] : fails;
+  await settle(page);
+  const list = [resumeLink, orderText, keyboard, menu, themeTests, language];
+  if (gl === 'ok') list.unshift(choreography);
+  for (const t of list) {
     try { fails.push(...(await t(page, ctx))); }
     catch (e) { fails.push(`${t.name} упала: ${e.message.split('\n')[0]}`); }
   }

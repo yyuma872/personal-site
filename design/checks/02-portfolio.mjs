@@ -1,4 +1,5 @@
 // Проверки 02-portfolio: сетка работ из массива works, фильтр по типу, раскрытие в полноэкранную историю.
+import { menuLinks } from './_menu.mjs';
 import { themeTests, settle } from './_theme.mjs';
 
 export const required = [
@@ -128,9 +129,12 @@ async function language(page) {
   return fails;
 }
 
+// Капсула в стиле главной и пункты меню [Главная] [Портфолио] [Резюме].
+const menu = (page, ctx) => menuLinks(page, ctx, 1);
+
 export async function test(page, ctx) {
   const fails = [];
-  const list = ctx.reduced ? [story] : [sizes, story, filter, orderText, themeTests, language];
+  const list = ctx.reduced ? [story] : [sizes, story, filter, orderText, menu, themeTests, language];
   for (const t of list) {
     try { fails.push(...(await t(page, ctx))); }
     catch (e) { fails.push(`${t.name} упала: ${e.message.split('\n')[0]}`); }

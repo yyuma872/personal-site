@@ -22,9 +22,9 @@
 <title>Макет 01 · Главная</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=JetBrains+Mono:wght@400..700&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
 <meta name="description" content="Макет главной: разработчик сайтов, Telegram-ботов и Mini Apps из Казахстана.">
-<!-- Макет 01: главная. Собран из _template.html, токены и тема: design/DESIGN.md. Общие компоненты (тема, MenuCapsule, LangSwitch, ThemeSwitch, OrderButton) синхронны с шаблоном. «Ртуть» (createDrop, Drop) копировать отсюда. -->
+<!-- Макет 01: главная. Hero утверждён владельцем 2026-12-13 (перенесён без изменений из архивного 04b-hero-ref.html): wordmark DEPLOY из облака лаймовых частиц (three.js Points), дуга горизонта, моноширинные подписи, спутники. Секции: hero → обо мне → собираю продукт → работы → заказ. Одна система частиц на страницу. Общие части (тема, MenuCapsule, LangSwitch, ThemeSwitch, OrderButton, скелетон) синхронны с 02, 05, 06. -->
 <style>
 /* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
 /* Тёмная тема «Асфальт и кислота» — основная. Светлая включается через html[data-theme="light"] (DESIGN.md › Тема). */
@@ -272,174 +272,222 @@ img, svg { display: block; max-width: 100%; }
   .glass { background: var(--bg-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-/* ===== PAGE: CSS страницы ниже ===== */
+
+/* ===== PAGE 01: главная (hero из 04b: центр, wordmark из частиц, горизонт, спутники) ===== */
+:root { --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; }
 body { padding-bottom: env(safe-area-inset-bottom); }
 .skip { position: fixed; left: 16px; top: 16px; z-index: 60; transform: translateY(-160%); }
 .skip:focus-visible { transform: none; }
 .skip:not(:focus-visible) { box-shadow: none; }
+.mono { font-family: var(--font-mono); font-feature-settings: "calt" 0; }
 
-/* Сцена: фиксированный слой за контентом. «Ртуть» и тонировки фона живут здесь. */
-.scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: clip; }
-.tint { position: absolute; inset: 0; opacity: 0; }
-.tint-about { background: var(--tint-1); }
-.tint-cta { background: var(--tint-2); }
-.scene-drop {
-  --drop: min(520px, 36vw);
-  --drop-top: calc(50svh - var(--drop) / 2);
-  --ox: calc(min(660px, 50vw - var(--gutter)) - var(--drop) / 2);
-  --cy: calc(50svh - var(--drop) / 2 - var(--drop-top));
-  position: absolute; left: 50%; top: var(--drop-top); width: var(--drop); margin-left: calc(var(--drop) / -2);
-  /* --k: 0 в hero, 1 когда «Обо мне» дошла до верха. Переменная ставится на этот же элемент. */
-  transform: translate3d(calc((1 - var(--k, 0)) * var(--ox)), calc(var(--k, 0) * var(--cy)), 0) scale(calc(1 + var(--k, 0) * 1.25));
-  will-change: transform, opacity;
+/* Капсула: пункты в квадратных скобках, моноширинный шрифт */
+.capsule .btn, .capsule .menu-btn, .cap-link { font-family: var(--font-mono); font-weight: 500; letter-spacing: -.01em; }
+.cap-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-pill);
+  color: var(--ink); text-decoration: none; font-size: .9375rem;
+  transition: background-color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
 }
+.cap-link:active { transform: scale(0.97); }
+/* Пункты раскрытого меню в квадратных скобках: скобки моноширинные и тише слова */
+.sheet-nav a .br { font-family: var(--font-mono); font-weight: 400; color: var(--ink-3); letter-spacing: -.06em; }
+@media (hover: hover) and (pointer: fine) { .cap-link:hover { background: var(--fill); } }
 
-/* Объект: «Ртуть», хромовая капля (three.js). Canvas рисуется с запасом разрешения под рост в 2.25 раза. */
-.drop { position: relative; aspect-ratio: 1; width: 100%; }
-.drop::before { content: ""; position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent 72%); }
-.drop canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* Нет WebGL: статичная капля из градиентов, без ошибки */
-.drop-fallback {
-  position: absolute; inset: 14%; border-radius: 47% 53% 50% 50% / 55% 46% 54% 45%; opacity: 0;
-  background:
-    radial-gradient(42% 26% at 36% 22%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%),
-    radial-gradient(60% 34% at 64% 90%, color-mix(in srgb, var(--accent) 80%, transparent), transparent 72%),
-    radial-gradient(30% 60% at 88% 50%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%),
-    radial-gradient(circle at 40% 34%, #F2F4EE 0%, #A9AEA4 24%, #444940 50%, #10120E 74%, #2C3128 100%);
-  box-shadow: inset -24px -36px 60px rgba(0, 0, 0, .45), inset 10px 12px 28px rgba(255, 255, 255, .22), 0 40px 80px var(--shade);
-}
-.drop[data-gl="off"] .drop-fallback { opacity: 1; }
-
-main, .site-footer { position: relative; z-index: 1; }
-.grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); }
-.flow-head { transform-origin: 0 100%; }
+/* Слои: горизонт под облаком частиц, облако (фиксированный canvas на весь экран) над ним, остальной контент выше.
+   main и .wm-box без z-index, поэтому их дети участвуют в общем порядке наложения. */
+.scene { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: clip; }
+.particles, .particles canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Слово рисуют частицы; текст DEPLOY остаётся в DOM (доступность, SEO) и виден только без WebGL (data-particles="off"). */
+html:not([data-particles="off"]) .wm-line { color: transparent; }
+.lift { position: relative; z-index: 2; }
+.site-footer { position: relative; z-index: 2; }
 
 /* Hero */
-.hero { position: relative; min-height: 100svh; display: grid; align-items: center; padding-block: 120px var(--s-9); }
-.hero-text { grid-column: 1 / span 7; display: grid; gap: var(--s-6); justify-items: start; }
-.hero-text h1 { margin-left: -0.04em; font-size: clamp(2.75rem, 8vw, 8rem); line-height: .95; letter-spacing: -0.04em; font-weight: 700; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.hero-spacer { display: none; }
-.hero-meta { position: absolute; left: 0; right: 0; bottom: var(--s-6); display: flex; justify-content: space-between; gap: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); }
-.hero-meta a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; padding-bottom: 0; background-position: 0 75%; }
+.hero {
+  --arc: clamp(56px, 9vh, 104px);
+  position: relative; min-height: 100svh; overflow: clip;
+  display: flex; flex-direction: column; justify-content: center; padding-top: 108px; padding-bottom: var(--s-7);
+}
+.wm-box { position: relative; }
+.wm {
+  margin: 0; font: 800 var(--wm-fs, clamp(3rem, 14vw, 13rem))/.8 var(--font-display); letter-spacing: -.035em;
+  text-align: center; white-space: nowrap; color: var(--ink);
+  -webkit-mask-image: linear-gradient(to bottom, #000 34%, rgba(0, 0, 0, .42) 100%);
+  mask-image: linear-gradient(to bottom, #000 34%, rgba(0, 0, 0, .42) 100%);
+  text-wrap: nowrap;
+}
+.wm-line { display: block; width: max-content; margin-inline: auto; }
+.code-tag {
+  position: absolute; z-index: 2; left: 9%; top: 44%;
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: var(--r-pill);
+  font: 500 .8125rem/1 var(--font-mono); color: var(--ink); white-space: nowrap;
+  background: color-mix(in srgb, var(--bg) 78%, transparent); border: 1px solid var(--line-strong);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.code-tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+/* Дуга горизонта, как край планеты */
+.horizon { position: absolute; z-index: 0; left: 50%; top: calc(100% + var(--arc)); width: max(1500px, 150vw); aspect-ratio: 1; margin-left: calc(max(1500px, 150vw) / -2); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--bg) 96%, transparent 100%);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--accent) 70%, transparent), 0 -2px 18px color-mix(in srgb, var(--accent) 35%, transparent), 0 -40px 140px var(--glow), inset 0 26px 60px -30px var(--glow);
+}
+.orbit { position: absolute; z-index: 0; left: 50%; border-radius: 50%; border: 1px solid var(--line); pointer-events: none; }
+.orbit.o1 { top: calc(100% + var(--arc) * .15); width: max(1100px, 110vw); aspect-ratio: 1; margin-left: calc(max(1100px, 110vw) / -2); }
+.orbit.o2 { top: calc(100% + var(--arc) * .6); width: max(1300px, 130vw); aspect-ratio: 1; margin-left: calc(max(1300px, 130vw) / -2); border-color: color-mix(in srgb, var(--accent-text) 22%, transparent); }
+.hero-gap { height: calc(var(--arc) + clamp(40px, 9vh, 96px)); flex: none; }
 
-/* Обо мне */
-.about { padding-block: var(--s-10) 10svh; }
-.about-head { grid-column: 1 / span 5; align-self: start; position: sticky; top: 140px; display: grid; gap: var(--s-5); }
-.about-head .label { color: var(--accent-text); }
-.phrases { grid-column: 7 / -1; display: grid; gap: clamp(48px, 9svh, 96px); padding-top: 12svh; }
-.phrase { display: grid; grid-template-columns: 3.5ch minmax(0, 1fr); gap: var(--s-4); max-width: none; }
-.phrase .n { font: 600 var(--fs-label)/2.6 var(--font-text); letter-spacing: .12em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.phrase .t { font: 500 clamp(1.5rem, 2.5vw, 2.375rem)/1.22 var(--font-text); letter-spacing: -0.015em; color: var(--ink); text-wrap: pretty; }
+/* Спутники */
+.sats { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); align-items: end; }
+.sat-card {
+  display: grid; gap: var(--s-3); padding: var(--s-3); border-radius: var(--r-m); text-decoration: none; color: var(--ink);
+  background: color-mix(in srgb, var(--bg-raised) 86%, transparent); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: transform var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out);
+}
+.sat-card:active { transform: scale(0.98); }
+.sat-what { grid-column: 1 / span 3; }
+.sat-pf { grid-column: 10 / span 3; }
+.sat-title { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); font: 600 .9375rem/1.2 var(--font-mono); padding: 0 var(--s-1) var(--s-1); }
+.sat-title .ar { color: var(--accent-text); transition: transform var(--d-hover) var(--ease-out); }
+/* Превью: окно терминала с тремя задачами */
+.pv { position: relative; overflow: hidden; border-radius: var(--r-s); background: var(--bg); border: 1px solid var(--line); padding: 10px 12px 12px; display: grid; gap: 7px; font: 500 .75rem/1.35 var(--font-mono); color: var(--ink-2); aspect-ratio: 16 / 9; align-content: start; }
+.pv-bar { display: flex; gap: 5px; margin-bottom: 4px; }
+.pv-bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.pv-row { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.pv-row b { font-weight: 500; color: var(--ink); }
+.pv-row .ok { color: var(--accent-text); }
+.pv-row .run { position: relative; display: inline-block; width: 44px; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.pv-row .run::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--accent); animation: run 3s var(--ease-in-out) infinite; }
+@keyframes run { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(260%); } }
+.pitch {
+  grid-column: 4 / span 6; justify-self: center; text-align: center; max-width: 34ch;
+  font: 500 clamp(1rem, 1.35vw, 1.25rem)/1.5 var(--font-mono); letter-spacing: -.01em; color: var(--ink); text-wrap: balance;
+  padding-bottom: var(--s-3);
+}
+.pitch .acc { color: var(--accent-text); }
+.pitch-meta { display: block; margin-top: var(--s-3); font-size: var(--fs-label); letter-spacing: .08em; color: var(--ink-2); text-transform: uppercase; }
+.pf-glyph { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: var(--r-s); background: radial-gradient(70% 90% at 50% 100%, var(--glow), transparent 70%), var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.pf-glyph svg { width: 46%; height: auto; transition: transform 300ms var(--ease-out); }
+.pf-glyph circle { fill: var(--line-strong); }
+.pf-glyph circle.on { fill: var(--accent-text); }
+.pf-glyph .stk { position: absolute; left: 10px; bottom: 8px; font: 500 .6875rem/1 var(--font-mono); color: var(--ink-2); }
 
-/* Тизер портфолио: горизонтальный выезд */
-.pf { position: relative; }
-.pf-pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: var(--s-7); padding-block: 112px var(--s-7); overflow: clip; }
-.pf-head { align-items: end; }
-.pf-head .label { grid-column: 1 / -1; color: var(--accent-text); }
-.pf-head h2 { grid-column: 1 / span 7; }
-.pf-side { grid-column: 9 / -1; display: grid; gap: var(--s-4); justify-items: start; }
-.pf-side p { color: var(--ink-2); font-size: var(--fs-small); }
-.pf-rail { overflow: clip; padding-block: 8px; margin-block: -8px; }
-.pf-track { display: flex; align-items: flex-end; gap: var(--s-5); width: max-content; padding-inline: max(var(--gutter), (100vw - 1320px) / 2); will-change: transform; }
-.card { --w: 500px; position: relative; width: var(--w); display: grid; gap: var(--s-4); text-decoration: none; color: var(--ink); border-radius: var(--r-m); transition: transform var(--d-hover) var(--ease-out); }
-.card:nth-child(even) { --w: 400px; }
-.card-cover { position: relative; height: min(40svh, 360px); border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); background: radial-gradient(120% 90% at 80% 10%, var(--glow), transparent 60%), var(--bg-raised); }
-.card:nth-child(even) .card-cover { height: min(46svh, 420px); background: radial-gradient(110% 80% at 20% 90%, var(--glow), transparent 60%), var(--bg-raised); }
-.card-obj { position: absolute; inset: 0; transition: transform 300ms var(--ease-out); }
-.card-cover .num { position: absolute; right: 6%; bottom: 2%; font: 700 clamp(3rem, 6vw, 5.5rem)/1 var(--font-display); color: color-mix(in srgb, var(--ink) 7%, transparent); letter-spacing: -.04em; }
-.card-body { display: grid; gap: var(--s-2); padding-right: var(--s-5); }
-.card-body .small { max-width: 40ch; }
-.card-body .stack-tags { font-size: var(--fs-small); color: var(--ink-2); }
-.card-more { width: 260px; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: var(--s-3); text-decoration: none; color: var(--ink); border: 1px solid var(--line-strong); font: 600 var(--fs-h3)/1.1 var(--font-display); letter-spacing: -.01em; align-self: center; transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out); }
-.card-more .arrow { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
-.card-more:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .sat-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .sat-card:hover .ar { transform: translateX(3px); }
+  .sat-card:hover .pf-glyph svg { transform: scale(1.03); }
+}
 
-/* Объекты на обложках: лайм заливкой, нейтральные части из поверхностей темы */
-.o-lime { background: linear-gradient(160deg, var(--lime-hi), var(--accent) 38%, var(--lime-deep) 92%); box-shadow: inset 0 2px 0 rgba(255, 255, 240, .45), inset 0 -16px 28px rgba(0, 0, 0, .22), 0 24px 48px var(--shade); }
-.o-win { position: absolute; left: 16%; right: 16%; top: 20%; bottom: 20%; border-radius: 16px; display: grid; grid-template-rows: auto 1fr; gap: 8%; padding: 4%; background: linear-gradient(160deg, var(--surface-hi), var(--surface)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 24px 48px var(--shade); rotate: -6deg; }
-.o-win .bar { display: flex; gap: 6px; }
-.o-win .bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
-.o-win .body { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6%; }
-.o-win .body i { border-radius: 10px; }
-.o-win .body i:last-child { background: var(--fill); border: 1px solid var(--line); }
-.o-bubble { position: absolute; height: 17%; border-radius: 999px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .14), inset 0 -10px 18px rgba(0, 0, 0, .18), 0 20px 40px var(--shade); }
-.o-bubble.b1 { left: 12%; width: 54%; top: 22%; background: linear-gradient(160deg, var(--surface-hi), var(--surface)); }
-.o-bubble.b2 { right: 12%; width: 46%; top: 43%; }
-.o-bubble.b3 { left: 12%; width: 36%; top: 64%; background: linear-gradient(160deg, var(--surface-hi), var(--surface)); }
-.o-phone { position: absolute; left: 50%; top: 50%; height: 76%; aspect-ratio: 9 / 18; translate: -50% -50%; rotate: -10deg; border-radius: 26px; padding: 6%; background: linear-gradient(150deg, #3A3D36, #10120E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 40px 70px var(--shade); }
-.o-phone i { display: block; height: 100%; border-radius: 18px; background: radial-gradient(90% 60% at 50% 0%, var(--lime-hi), var(--accent) 45%, var(--lime-deep)); box-shadow: inset 0 -30px 40px rgba(0, 0, 0, .25); }
-.o-bars { position: absolute; left: 14%; right: 14%; bottom: 20%; top: 22%; display: flex; align-items: flex-end; gap: 7%; }
-.o-bars i { flex: 1; border-radius: 12px; }
-.o-bars i:nth-child(1) { height: 42%; opacity: .55; }
-.o-bars i:nth-child(2) { height: 68%; opacity: .8; }
-.o-bars i:nth-child(3) { height: 100%; }
+/* Секции после hero: общий фон, облако частиц за текстом */
+.sec { position: relative; z-index: 2; }
+.sec .label { font-family: var(--font-mono); letter-spacing: .04em; text-transform: none; font-size: .875rem; font-weight: 500; color: var(--accent-text); }
+/* Обо мне: заголовок и фразы слева на 7 колонок, карточка-терминал справа */
+.about { min-height: 110svh; padding-block: 20svh 10svh; }
+.me { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-7) var(--s-5); align-items: start; }
+.me-head { grid-column: 1 / span 8; display: grid; gap: var(--s-5); }
+.me-head h2 { max-width: 15ch; }
+.phrases { grid-column: 1 / span 7; display: grid; border-top: 1px solid var(--line-strong); }
+.phrase { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: var(--s-4); padding-block: var(--s-5); border-bottom: 1px solid var(--line-strong); max-width: none; }
+.phrase .n { font: 500 .875rem/1.9 var(--font-mono); color: var(--ink-2); }
+.phrase .t { font: 500 clamp(1.125rem, 1.6vw, 1.4375rem)/1.45 var(--font-text); color: var(--ink); text-wrap: pretty; }
+.whoami {
+  grid-column: 9 / -1; grid-row: 2; align-self: end; display: grid; gap: var(--s-4); padding: var(--s-5);
+  border-radius: var(--r-m); border: 1px solid var(--line); background: color-mix(in srgb, var(--bg-raised) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.whoami dl { margin: 0; display: grid; gap: var(--s-4); }
+.whoami dl div { display: grid; gap: 2px; }
+.whoami dt { font: 500 .8125rem/1.4 var(--font-mono); color: var(--accent-text); }
+.whoami dd { margin: 0; font: 500 .9375rem/1.45 var(--font-mono); color: var(--ink); }
+.whoami .mono-link { justify-self: start; }
 
-/* CTA */
-.cta { position: relative; min-height: calc(100svh - 124px); overflow: clip; display: grid; align-content: start; padding-block: max(140px, 18svh) var(--s-9); }
-.cta-text { position: relative; z-index: 1; display: grid; gap: var(--s-6); justify-items: start; }
-.cta-text .label { color: var(--accent-text); }
-.cta-text h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; max-width: 14ch; }
-.cta-drop { position: absolute; z-index: 0; left: 50%; top: 64%; width: min(1240px, 150vw); margin-left: calc(min(1240px, 150vw) / -2); pointer-events: none; }
+/* Собираю продукт: команды-строки */
+.build { min-height: 120svh; padding-block: 18svh 14svh; }
+.build .wrap { display: grid; gap: var(--s-7); }
+.build h2 { max-width: 16ch; }
+.cmds { display: grid; gap: 0; max-width: 980px; margin-left: auto; width: 100%; border-top: 1px solid var(--line-strong); }
+.cmd { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: var(--s-5); padding-block: var(--s-5); border-bottom: 1px solid var(--line-strong); max-width: none; }
+.cmd .k { font: 500 1rem/1.5 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
+.cmd .v { font: 500 clamp(1.125rem, 1.7vw, 1.5rem)/1.4 var(--font-text); color: var(--ink); text-wrap: pretty; }
 
-/* Футер */
+.works { min-height: 110svh; display: grid; align-content: center; padding-block: var(--s-9); }
+.works .wrap { display: grid; gap: var(--s-7); }
+.works-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s-5); }
+.rows { display: grid; border-top: 1px solid var(--line-strong); }
+.row {
+  display: grid; grid-template-columns: 6ch minmax(0, 1fr) auto; align-items: baseline; gap: var(--s-5);
+  padding-block: var(--s-5); border-bottom: 1px solid var(--line-strong); text-decoration: none; color: var(--ink);
+}
+.row .n { font: 500 .875rem/1 var(--font-mono); color: var(--ink-2); }
+.row .t { font: 600 var(--fs-h3)/1.2 var(--font-display); letter-spacing: -.01em; }
+.row .s { font: 500 .875rem/1.3 var(--font-mono); color: var(--ink-2); }
+.row .t span { background: linear-gradient(currentColor, currentColor) 0 100% / 0% 2px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .row:hover .t span { background-size: 100% 2px; } }
+.mono-link { font: 500 .9375rem/1 var(--font-mono); display: inline-flex; align-items: center; min-height: 44px; background-position: 0 75%; padding-bottom: 0; }
+
+.cta { min-height: 100svh; padding-block: 18svh var(--s-8); }
+.cta .wrap { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: var(--s-5); }
+.cta h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; max-width: 14ch; }
+.cta .lead { margin-inline: auto; }
+.cta .btn { font-family: var(--font-mono); font-weight: 500; }
+/* Место, где частицы снова собираются в DEPLOY: в потоке, поэтому футер его не перекрывает. */
+.cta-wm { width: 100%; margin-top: clamp(32px, 7vh, 88px); color: var(--ink); -webkit-mask-image: none; mask-image: none; }
+
 .site-footer { background: var(--bg); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-small); }
 .site-footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding-block: var(--s-6) var(--s-7); }
 .site-footer .links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5); }
 .site-footer .link { color: var(--ink-2); display: inline-flex; align-items: center; min-height: 44px; padding-bottom: 0; background-position: 0 75%; }
 
-/* Скелетон страницы: геометрия hero */
-.page-sk { min-height: 100svh; display: grid; align-items: center; padding-block: 120px var(--s-9); }
-.page-sk .col { grid-column: 1 / span 7; display: grid; gap: var(--s-5); justify-items: start; }
-.page-sk .ball { grid-column: 9 / -1; justify-self: end; width: min(440px, 30vw); aspect-ratio: 1; border-radius: 50%; }
+/* Скелетон: геометрия hero */
+.page-sk { min-height: 100svh; display: grid; justify-items: center; align-content: start; gap: var(--s-6); padding-top: 120px; }
+.page-sk .wmb { width: 100%; height: clamp(5rem, 11vw, 10rem); border-radius: 20px; }
+.page-sk .sb { width: 100%; height: 200px; margin-top: 30vh; border-radius: var(--r-m); }
 
-@media (hover: hover) and (pointer: fine) {
-  .card:hover { transform: translateY(-2px); }
-  .card:hover .card-obj { transform: scale(1.03); }
-  .card-more:hover { background: var(--surface); border-color: var(--ink-3); }
+/* Светлая тема: дуга мягче, стекло спутников светлее */
+html[data-theme="light"] .horizon {
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--accent-text) 30%, transparent), 0 -2px 16px color-mix(in srgb, var(--accent) 30%, transparent), 0 -40px 120px color-mix(in srgb, var(--glow) 60%, transparent);
 }
 
-@media (max-width: 1200px) {
-  .hero-text { grid-column: 1 / span 8; }
+@media (max-width: 1100px) {
+  .sat-what { grid-column: 1 / span 4; }
+  .pitch { grid-column: 5 / span 4; }
+  .sat-pf { grid-column: 9 / span 4; }
 }
-@media (max-width: 820px) {
-  .scene-drop { --drop: min(64vw, 340px); --drop-top: 28px; }
-  .hero { min-height: auto; align-items: start; padding-block: 28px var(--s-9); }
-  .hero-text { grid-column: 1 / -1; }
-  .hero-spacer { display: block; grid-column: 1 / -1; height: calc(min(64vw, 340px) * .82); }
-  .hero-meta { position: static; grid-column: 1 / -1; margin-top: var(--s-8); flex-direction: column; gap: var(--s-2); }
-  .about { padding-block: var(--s-9) 12svh; }
-  .about-head, .phrases { grid-column: 1 / -1; position: static; }
-  .phrases { padding-top: var(--s-6); }
-  .pf-head h2, .pf-side { grid-column: 1 / -1; }
-  .pf-pin { gap: var(--s-6); padding-block: var(--s-8) 104px; }
-  .card { --w: min(78vw, 420px); }
-  .card:nth-child(even) { --w: min(68vw, 360px); }
-  .card-cover { height: min(28svh, 300px); }
-  .card:nth-child(even) .card-cover { height: min(32svh, 340px); }
-  .card-body .small { display: none; }
-  .card-more { width: 200px; }
-  .page-sk { align-items: start; padding-top: 28px; }
-  .page-sk .ball { grid-column: 1 / -1; grid-row: 1; width: min(64vw, 340px); }
-  .page-sk .col { grid-column: 1 / -1; }
-}
+/* Телефон: wordmark в одну строку, под ним дуга, спутники под дугой */
 @media (max-width: 640px) {
-  .site-footer .wrap { padding-bottom: calc(var(--s-6) + 88px + env(safe-area-inset-bottom)); }
-  .hero-actions { width: 100%; }
-  .hero-actions .btn, .cta-text .btn { width: 100%; }
-  .cta-text { justify-items: stretch; }
-  .cta { padding-top: 16svh; }
-  .cta-drop { top: 66%; }
-  .site-footer .wrap { flex-direction: column; align-items: flex-start; }
+  .hero { --arc: 64px; padding-top: 40px; padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .code-tag { left: 0; top: -2px; position: relative; margin: 0 auto var(--s-4); display: flex; width: max-content; }
+  .wm { line-height: .84; }
+  .hero-gap { height: calc(var(--arc) + 40px); }
+  .horizon { width: 900px; margin-left: -450px; }
+  .orbit.o1 { width: 640px; margin-left: -320px; }
+  .orbit.o2 { width: 760px; margin-left: -380px; }
+  .sats { grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-top: var(--s-5); }
+  .pitch { grid-column: 1 / -1; grid-row: 1; font-size: 1rem; padding-bottom: var(--s-4); }
+  .sat-what { grid-column: 1; }
+  .sat-pf { grid-column: 2; }
+  .sat-card { padding: var(--s-2); gap: var(--s-2); }
+  .sat-title { font-size: .8125rem; }
+  .pv { font-size: .625rem; gap: 4px; padding: 8px; }
+  .pv-row .run { width: 26px; }
+  .pf-glyph .stk { display: none; }
+  .about { min-height: auto; padding-block: 14svh 10svh; }
+  .me { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  .me-head, .phrases, .whoami { grid-column: 1; grid-row: auto; }
+  .phrase { grid-template-columns: 5ch minmax(0, 1fr); gap: var(--s-3); }
+  .build { min-height: 110svh; padding-block: 12svh 10svh; }
+  .cmd { grid-template-columns: 1fr; gap: var(--s-2); }
+  .row { grid-template-columns: 4ch minmax(0, 1fr); }
+  .row .s { grid-column: 2; }
+  .cta .btn { width: 100%; }
+  .cap-pf { display: none; }
+  .site-footer .wrap { flex-direction: column; align-items: flex-start; padding-bottom: calc(var(--s-6) + 88px + env(safe-area-inset-bottom)); }
+  .page-sk { padding-top: 56px; }
+  .page-sk .sb { height: 140px; margin-top: 20vh; }
 }
-
-/* Reduced motion: без закрепления и выезда, ряд карточек листается сам */
-.is-still .pf-pin { position: static; height: auto; }
-.is-still .pf-rail { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-.is-still .card, .is-still .card-more { scroll-snap-align: start; scroll-margin-inline: var(--gutter); }
 @media (prefers-reduced-motion: reduce) {
-  .card, .card-obj { transition: none; }
-  .card:hover, .card:hover .card-obj { transform: none; }
+  .sat-card, .sat-card .ar, .pf-glyph svg { transition: none; }
+  .sat-card:hover, .sat-card:hover .ar, .sat-card:hover .pf-glyph svg { transform: none; }
+  .pv-row .run::after { animation: none; transform: translateX(80%); }
 }
 /* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои через токены текущей темы. Не удалять. */
 html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; }
@@ -515,84 +563,117 @@ const EASE_OUT = [0.23, 1, 0.32, 1];
 const EASE_DRAWER = [0.32, 0.72, 0, 1];
 const SPRING = { type: 'spring', duration: 0.5, bounce: 0.15 };
 
+
 /* ===== Тексты: copy[lang]; kk добавляется ключом (тексты помечать «проверить носителем языка») ===== */
+const BRAND = 'DEPLOY'; // девиз владельца
 const TG_USERNAME = 'USERNAME'; // заглушка до ответа владельца
 const copy = {
   ru: {
-    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', order: 'Заказать',
+    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', resume: 'Резюме', order: 'Заказать',
     orderTg: 'Заказать в Telegram', lang: 'Язык', privacy: 'Политика конфиденциальности',
     theme: 'Тема', themeSystem: 'Система', themeDark: 'Тёмная', themeLight: 'Светлая',
     orderText: 'Здравствуйте! Хочу обсудить проект.\nЧто нужно: ',
     title: 'Сайты, Telegram-боты и Mini Apps · разработчик из Казахстана',
     skip: 'Перейти к содержанию',
-    heroLabel: 'Разработчик · Казахстан',
-    h1: ['Сайты и боты', 'вручную', ''],
-    heroLead: 'Я разработчик из Казахстана. Делаю сайты, Telegram-ботов и Mini Apps: от первого экрана до сервера, без конструкторов и шаблонов.',
-    write: 'Написать в Telegram',
-    seeWork: 'Смотреть работы',
-    heroMeta: 'Сайты · Telegram-боты · Mini Apps',
-    heroNext: 'Дальше: обо мне',
-    aboutLabel: '01 — Обо мне',
-    aboutH: ['Один человек на', 'весь', 'проект'],
-    about: [
+    h1Sr: 'Сайты, Telegram-боты и Mini Apps на заказ',
+    tag: '#!/usr/bin/env node',
+    what: 'Что я делаю?',
+    pv: [['site', 'готово'], ['bot', 'онлайн'], ['mini app', null]],
+    pitch: ['Сайты, боты и Mini Apps —', 'от идеи до сервера'],
+    pitchMeta: 'Один разработчик · Казахстан',
+    pfMore: 'Подробнее',
+    pfStack: 'сайты · боты · mini apps',
+    meLabel: '// 01 — обо мне',
+    meH: ['Один человек на', 'весь', 'проект'],
+    me: [
       'Я сам говорю с вами, проектирую, пишу код и выкладываю его на сервер.',
       'Между нами нет менеджеров: сообщение в Telegram приходит прямо ко мне.',
       'Делаю интерфейсы, которые быстро открываются на телефоне и понятны без инструкции.',
       'Если задачу можно решить проще, чем вы планировали, я так и скажу.',
     ],
-    pfLabel: '02 — Работы',
-    pfH: ['Работы из', 'мастерской', ''],
-    pfLead: 'Сайты, боты и Mini Apps. Каждая работа открывается своей страницей: задача, решение, экраны.',
-    allWork: 'Все работы',
-    cards: [
-      { id: 'web', kind: 'Сайт', title: 'Сайты и лендинги', text: 'Быстрые страницы, которые объясняют, что вы продаёте, и ведут к заявке.', tags: 'Next.js · React' },
-      { id: 'bot', kind: 'Telegram-бот', title: 'Боты для заявок', text: 'Принимают заказы, отвечают на частые вопросы и присылают вам уведомления.', tags: 'Bot API · Node.js' },
-      { id: 'app', kind: 'Mini App', title: 'Приложения в Telegram', text: 'Запись, каталог или личный кабинет без установки: открываются прямо в чате.', tags: 'WebApp SDK · React' },
-      { id: 'ops', kind: 'Панель', title: 'Панели и автоматизация', text: 'Админки и связки сервисов, чтобы рутина выполнялась сама.', tags: 'Postgres · API' },
+    whoami: [
+      ['$ whoami', 'разработчик из Казахстана'],
+      ['$ cat focus', 'сайты · боты · mini apps'],
+      ['$ ls stack', 'react · node.js · bot api'],
+      ['$ open chat', 'Telegram, без посредников'],
     ],
-    ctaLabel: '03 — Заказ',
+    resumeLink: '[Резюме] →',
+    buildLabel: '// 02 — что я делаю',
+    buildH: ['Собираю продукт', 'целиком', ''],
+    cmds: [
+      ['$ site', 'Сайты и лендинги, которые быстро открываются на телефоне и ведут к заявке.'],
+      ['$ bot', 'Telegram-боты: принимают заказы, отвечают на частые вопросы, присылают уведомления.'],
+      ['$ mini-app', 'Приложения внутри Telegram: запись, каталог, личный кабинет без установки.'],
+      ['$ deploy', 'Выкладываю на сервер сам и слежу, чтобы всё работало после запуска.'],
+    ],
+    worksLabel: '// 03 — работы',
+    worksH: ['Работы из', 'мастерской', ''],
+    allWork: '[Все работы] →',
+    rows: [
+      ['web', 'Сайты и лендинги', 'next.js · react'],
+      ['bot', 'Боты для заявок', 'bot api · node'],
+      ['app', 'Приложения в Telegram', 'webapp sdk'],
+    ],
+    ctaLabel: '// 04 — заказ',
     ctaH: ['Обсудим ваш', 'проект', ''],
     ctaLead: 'Кнопка откроет Telegram с готовым сообщением. Останется дописать, что нужно сделать.',
+    write: '[Написать в Telegram]',
     footer: '© 2026 · Разработчик из Казахстана',
   },
   en: {
-    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', order: 'Order',
+    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', resume: 'Resume', order: 'Order',
     orderTg: 'Order via Telegram', lang: 'Language', privacy: 'Privacy policy',
     theme: 'Theme', themeSystem: 'System', themeDark: 'Dark', themeLight: 'Light',
     orderText: 'Hi! I would like to discuss a project.\nWhat I need: ',
     title: 'Websites, Telegram bots and Mini Apps · developer from Kazakhstan',
     skip: 'Skip to content',
-    heroLabel: 'Developer · Kazakhstan',
-    h1: ['Websites and bots by', 'hand', ''],
-    heroLead: 'I am a developer from Kazakhstan. I build websites, Telegram bots and Mini Apps, from the first screen to the server, with no site builders or templates.',
-    write: 'Message me on Telegram',
-    seeWork: 'See the work',
-    heroMeta: 'Websites · Telegram bots · Mini Apps',
-    heroNext: 'Next: about me',
-    aboutLabel: '01 — About',
-    aboutH: ['One person for the', 'whole', 'project'],
-    about: [
+    h1Sr: 'Websites, Telegram bots and Mini Apps to order',
+    tag: '#!/usr/bin/env node',
+    what: 'What do I do?',
+    pv: [['site', 'done'], ['bot', 'online'], ['mini app', null]],
+    pitch: ['Websites, bots and Mini Apps,', 'from idea to server'],
+    pitchMeta: 'One developer · Kazakhstan',
+    pfMore: 'See more',
+    pfStack: 'sites · bots · mini apps',
+    meLabel: '// 01 — about me',
+    meH: ['One person for the', 'whole', 'project'],
+    me: [
       'I talk to you, design, write the code and put it on the server myself.',
       'There are no managers in between: a message on Telegram comes straight to me.',
       'I build interfaces that open fast on a phone and need no manual.',
       'If there is a simpler way to solve it than you planned, I will tell you.',
     ],
-    pfLabel: '02 — Work',
-    pfH: ['Work from the', 'workshop', ''],
-    pfLead: 'Websites, bots and Mini Apps. Each project opens as its own page: the task, the solution, the screens.',
-    allWork: 'All work',
-    cards: [
-      { id: 'web', kind: 'Website', title: 'Websites and landing pages', text: 'Fast pages that say what you sell and lead to a request.', tags: 'Next.js · React' },
-      { id: 'bot', kind: 'Telegram bot', title: 'Bots for orders', text: 'They take orders, answer common questions and send you notifications.', tags: 'Bot API · Node.js' },
-      { id: 'app', kind: 'Mini App', title: 'Apps inside Telegram', text: 'Booking, a catalogue or an account with nothing to install: they open right in the chat.', tags: 'WebApp SDK · React' },
-      { id: 'ops', kind: 'Dashboard', title: 'Dashboards and automation', text: 'Admin panels and service integrations, so routine work runs itself.', tags: 'Postgres · API' },
+    whoami: [
+      ['$ whoami', 'a developer from Kazakhstan'],
+      ['$ cat focus', 'sites · bots · mini apps'],
+      ['$ ls stack', 'react · node.js · bot api'],
+      ['$ open chat', 'Telegram, no middlemen'],
     ],
-    ctaLabel: '03 — Order',
+    resumeLink: '[Resume] →',
+    buildLabel: '// 02 — what I do',
+    buildH: ['I build the', 'whole', 'product'],
+    cmds: [
+      ['$ site', 'Websites and landing pages that open fast on a phone and lead to a request.'],
+      ['$ bot', 'Telegram bots that take orders, answer common questions and send you notifications.'],
+      ['$ mini-app', 'Apps inside Telegram: booking, a catalogue or an account with nothing to install.'],
+      ['$ deploy', 'I put it on the server myself and keep it running after launch.'],
+    ],
+    worksLabel: '// 03 — work',
+    worksH: ['Work from the', 'workshop', ''],
+    allWork: '[All work] →',
+    rows: [
+      ['web', 'Websites and landing pages', 'next.js · react'],
+      ['bot', 'Bots for orders', 'bot api · node'],
+      ['app', 'Apps inside Telegram', 'webapp sdk'],
+    ],
+    ctaLabel: '// 04 — order',
     ctaH: ['Let’s talk about your', 'project', ''],
     ctaLead: 'The button opens Telegram with a message ready to send. Just add what you need.',
+    write: '[Message me on Telegram]',
     footer: '© 2026 · Developer from Kazakhstan',
   },
 };
+
 const orderHref = (lang) => `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(copy[lang].orderText)}`;
 
 // Заголовок с одним выделенным словом: [до, слово, после].
@@ -668,6 +749,7 @@ function useTheme() {
 /* ===== Общие компоненты: OrderButton, LangSwitch, ThemeSwitch, MenuCapsule ===== */
 const PORTFOLIO_URL = '02-portfolio.html';
 const PRIVACY_URL = '05-privacy.html';
+const RESUME_URL = '06-resume.html';
 
 // Кнопка заказа: ссылка в Telegram с готовым текстом на текущем языке.
 function OrderButton({ lang, label, small = false, className = '' }) {
@@ -733,7 +815,7 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
     return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
   }, [open]);
 
-  const links = [['home', '#top'], ['portfolio', PORTFOLIO_URL]];
+  const links = [['home', '#top'], ['portfolio', PORTFOLIO_URL], ['resume', RESUME_URL]];
   const item = (i) => ({
     initial: { opacity: 0, y: 16 },
     animate: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE_DRAWER, delay: 0.12 + i * 0.04 } },
@@ -747,10 +829,11 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
           <${motion.nav} key="capsule" layoutId="menu-shell" className="capsule glass" aria-label=${t.menu}
             data-menu-capsule="" style=${{ borderRadius: 28 }} transition=${SPRING}>
             <a className="mark" href="#top" aria-label=${t.home}>ИФ</a>
-            <${OrderButton} lang=${lang} small className="grow" />
+            <a className="cap-link cap-pf" href=${PORTFOLIO_URL}>[${t.portfolio}]</a>
+            <${OrderButton} lang=${lang} small className="grow" label=${`[${t.order}]`} />
             <button ref=${btnRef} className="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"
               onClick=${() => setOpen(true)}>
-              <span className="burger" aria-hidden="true"><i></i><i></i></span>${t.menu}
+              <span className="burger" aria-hidden="true"><i></i><i></i></span>[${t.menu}]
             </button>
           <//>`}
         ${open && html`
@@ -767,10 +850,10 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
               ${links.map(([id, href], i) => html`
                 <${motion.a} key=${id} href=${href} aria-current=${current === id ? 'page' : undefined}
                   onClick=${() => setOpen(false)} ...${item(i + 1)}>
-                  <span className="n">0${i + 1}</span><span className="t">${t[id]}</span>
+                  <span className="n">0${i + 1}</span><span className="t"><span className="br" aria-hidden="true">[</span>${t[id]}<span className="br" aria-hidden="true">]</span></span>
                 <//>`)}
             </nav>
-            <${motion.div} className="sheet-bottom" ...${item(3)}>
+            <${motion.div} className="sheet-bottom" ...${item(4)}>
               <div className="sheet-prefs">
                 <${LangSwitch} lang=${lang} setLang=${setLang} />
                 <${ThemeSwitch} lang=${lang} mode=${theme.mode} setMode=${theme.setMode} />
@@ -782,411 +865,548 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
     <//>`;
 }
 
-/* ===== PAGE: главная ===== */
 
-/* ===== «Ртуть»: хромовая капля на three.js (выбор владельца в 03-options) ===== */
-// Одна функция на каплю: свой WebGL-контекст, на странице их два (сцена и блок заказа).
-// Пауза вне экрана, на скрытой вкладке и когда капля прозрачна. Под reduced motion кадр рисуется только при изменениях.
-// Окружение (студия, которую отражает хром) зависит от темы: в тёмной белые и лаймовые полосы в темноте,
-// в светлой светлая комната с тёмными полосами, иначе хром сливается с бумажным фоном.
+/* ===== PAGE 01: главная ===== */
+
+/* ===== Облако частиц: слово DEPLOY из тысяч лаймовых точек (three.js Points, свой шейдер) ===== */
+// Позиции частиц берутся из пикселей слова, нарисованного на offscreen canvas шрифтом Unbounded 800 (как у wordmark).
+// Рендер на GPU (один WebGL-контекст, gl.POINTS), физика на CPU: пружина к цели, отталкивание от курсора или пальца.
+// Цель частицы зависит от скролла: слово в hero → тихое облако в фоне «Обо мне» и «Собираю продукт целиком» → гаснет у работ →
+// поднимается снизу и собирается в DEPLOY у блока заказа. Пауза: вкладка скрыта или облако невидимо.
 const threeReady = import('three').catch(() => null);
-const LIME = '#C8FF2E';
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = (v) => 1 - Math.pow(1 - clamp01(v), 4); // близко к cubic-bezier(0.23, 1, 0.32, 1)
+const LS = -0.035; // letter-spacing wordmark, em
+const PALETTE = {
+  // [ближние (z = 1), дальние (z = -1)], смешивание, базовая прозрачность
+  dark: { near: '#E4FF8A', far: '#8DB80F', additive: true, alpha: 0.95 },
+  light: { near: '#3D5500', far: '#6C8F05', additive: false, alpha: 0.95 },
+};
 
-async function createDrop(host, { reduce, theme, maxScale = 1 }) {
+// Пиксели одной строки текста: координаты закрашенных точек, нормированные к рамке чернил (0…1).
+function sampleLine(text) {
+  const fs = 160;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const font = `800 ${fs}px Unbounded`;
+  ctx.font = font;
+  ctx.letterSpacing = `${LS * fs}px`;
+  c.width = Math.ceil(ctx.measureText(text).width + fs * 0.6);
+  c.height = Math.ceil(fs * 1.5);
+  ctx.font = font;
+  ctx.letterSpacing = `${LS * fs}px`;
+  ctx.fillStyle = '#fff';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, fs * 0.3, c.height / 2);
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  const xs = [], ys = [];
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    if (d[(y * c.width + x) * 4 + 3] < 128) continue;
+    xs.push(x); ys.push(y);
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  // Для перевода в DOM: ширина строки (advance) и смещение чернил от начала строки и от её середины, в долях advance.
+  const adv = ctx.measureText(text).width;
+  return { xs, ys, x0, y0, w, h, fx: (x0 - fs * 0.3) / adv, fw: w / adv, fh: h / adv, fcy: (y0 + h / 2 - c.height / 2) / adv };
+}
+
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+
+async function createParticles(host, { reduce, theme, mv }) {
   const THREE = await threeReady;
   if (!THREE) throw new Error('three.js не загрузился');
+  await document.fonts.load('800 100px Unbounded');
+  await document.fonts.ready;
+
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  host.appendChild(canvas);
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
-
+  host.appendChild(canvas);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-  camera.position.set(0, 0, 6.4);
-  const pivot = new THREE.Group();
-  scene.add(pivot);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  let envRT = null;
+  const camera = new THREE.Camera(); // вершинный шейдер сам переводит пиксели экрана в clip space
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  function buildEnv(th) {
-    const s = new THREE.Scene();
-    const box = new THREE.BoxGeometry();
-    const mats = [];
-    const light = th === 'light';
-    const room = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: light ? 0x8c8a82 : 0x0c0d0b, side: THREE.BackSide }));
-    room.scale.setScalar(24);
-    s.add(room);
-    const panel = (color, k, pos, scale) => {
-      const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
-      mats.push(m);
-      const mesh = new THREE.Mesh(box, m);
-      mesh.position.set(...pos);
-      mesh.scale.set(...scale);
-      mesh.lookAt(0, 0, 0);
-      s.add(mesh);
-    };
-    const white = '#ffffff', ink = '#0B0C0A';
-    panel(white, light ? 3 : 6, [0, 9, 1], [9, 9, 0.1]);
-    panel(white, light ? 2.4 : 4, [-8, 1.5, 3], [1.4, 11, 0.1]);
-    if (light) {
-      // Тёмные полосы: хрому на светлом фоне нужен контраст, иначе он «пропадает».
-      panel(ink, 1, [-5, 0, -8], [2.2, 11, 0.1]);
-      panel(ink, 1, [2, -1, 9], [7, 1.8, 0.1]);
-      panel(ink, 1, [6, 3, 6], [1.6, 8, 0.1]);
-      panel(ink, 1, [0, -7, 2], [12, 0.1, 12]);
-    } else {
-      panel(white, 2.2, [-5, 0, -8], [1, 11, 0.1]);
-      panel(white, 1.4, [2, 1, 9], [6, 1.4, 0.1]);
-      panel(white, 0.9, [6, 3, 6], [1, 8, 0.1]);
-    }
-    panel(LIME, light ? 2.2 : 5, [8, -0.5, -1], [2.6, 12, 0.1]);
-    panel(LIME, light ? 1.6 : 3, [0, -6, -5], [14, 2.5, 0.1]);
-    panel(LIME, light ? 1.2 : 2, [-3, -3, 8], [7, 1, 0.1]);
-    const rt = pmrem.fromScene(s, 0.035);
-    box.dispose();
-    room.material.dispose();
-    mats.forEach((m) => m.dispose());
-    envRT?.dispose();
-    envRT = rt;
-    scene.environment = rt.texture;
-  }
-
-  // Капля из сферы: вершины смещаются в шейдере, нормали считаются там же.
-  const geo = new THREE.IcosahedronGeometry(1, small ? 28 : 44);
-  const mat = new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: 0.07, envMapIntensity: 1.25, clearcoat: 0.6, clearcoatRoughness: 0.08 });
-  const u = { uTime: { value: 0 }, uAmp: { value: 0.16 } };
-  mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform float uAmp;
-        float bump(vec3 p) {
-          float t = uTime;
-          return uAmp * (sin(p.x * 2.1 + t * 0.9) * sin(p.y * 2.4 + t * 0.7) * sin(p.z * 1.9 + t * 0.8)
-            + 0.45 * sin(p.x * 3.7 - t * 1.1 + p.y * 2.9) * sin(p.z * 3.3 + t * 0.6)
-            + 0.18 * sin(p.y * 6.1 + t * 1.3) * sin(p.x * 5.3 - t));
-        }
-        vec3 blob(vec3 p) { vec3 n = normalize(p); return n * (1.0 + bump(n)); }`)
-      .replace('#include <beginnormal_vertex>', `
-        vec3 nrm0 = normalize(position);
-        vec3 tng = normalize(cross(nrm0, abs(nrm0.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-        vec3 btg = cross(nrm0, tng);
-        vec3 dP = blob(position);
-        vec3 objectNormal = normalize(cross(blob(position + tng * 0.01) - dP, blob(position + btg * 0.01) - dP));`)
-      .replace('#include <begin_vertex>', 'vec3 transformed = dP;');
-  };
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.scale.setScalar(1.12);
-  pivot.add(mesh);
-
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false,
+    uniforms: {
+      uRes: { value: new THREE.Vector2(1, 1) }, uDpr: { value: dpr }, uTime: { value: 0 }, uTw: { value: reduce ? 0 : 1 },
+      uAlpha: { value: 0 }, uSoft: { value: 1 }, uNear: { value: new THREE.Color() }, uFar: { value: new THREE.Color() },
+    },
+    vertexShader: `
+      attribute float aSize; attribute float aSeed; attribute float aShade;
+      uniform vec2 uRes; uniform float uDpr, uTime, uTw;
+      varying float vA; varying float vZ;
+      void main() {
+        gl_Position = vec4(position.x / uRes.x * 2.0 - 1.0, 1.0 - position.y / uRes.y * 2.0, 0.0, 1.0);
+        float z = position.z;
+        gl_PointSize = aSize * (1.0 + 0.4 * z) * uDpr;
+        float tw = 0.72 + 0.28 * sin(uTime * (0.9 + aSeed * 2.4) + aSeed * 41.0);
+        vA = mix(1.0, tw, uTw) * aShade * (0.78 + 0.22 * z);
+        vZ = z;
+      }`,
+    fragmentShader: `
+      uniform vec3 uNear, uFar; uniform float uAlpha, uSoft;
+      varying float vA; varying float vZ;
+      void main() {
+        vec2 q = gl_PointCoord * 2.0 - 1.0;
+        float d = dot(q, q);
+        if (d > 1.0) discard;
+        float m = uSoft > 0.5 ? exp(-d * 1.7) : smoothstep(1.0, 0.55, d);
+        gl_FragColor = vec4(mix(uFar, uNear, vZ * 0.5 + 0.5), m * vA * uAlpha);
+      }`,
+  });
+  let pal = PALETTE.dark;
   function setTheme(th) {
-    buildEnv(th);
-    mat.color.copy(new THREE.Color(1, 1, 1).lerp(new THREE.Color(LIME), th === 'light' ? 0.06 : 0.22));
-    renderer.toneMappingExposure = th === 'light' ? 1.0 : 1.05;
-    renderOnce();
+    pal = PALETTE[th === 'light' ? 'light' : 'dark'];
+    mat.uniforms.uNear.value.set(pal.near);
+    mat.uniforms.uFar.value.set(pal.far);
+    mat.uniforms.uSoft.value = pal.additive ? 1 : 0;
+    mat.blending = pal.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
+    mat.needsUpdate = true;
+    request();
   }
 
-  // Курсор (только мышь): лёгкий наклон. progress 0…1: капля волнуется сильнее и поворачивается, пока растёт в фон.
-  const pointer = { x: 0, y: 0 }, tilt = { x: 0, y: 0 };
-  let progress = 0, active = true, visible = true, scale = 1, raf = 0;
-  const onMove = (e) => {
-    if (e.pointerType !== 'mouse') return;
-    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
-  };
-  if (!reduce) window.addEventListener('pointermove', onMove, { passive: true });
-
-  const clock = new THREE.Clock();
-  function draw() {
-    const t = reduce ? 1.2 : clock.getElapsedTime();
-    const s = reduce ? 0 : progress;
-    if (!reduce) {
-      tilt.x += (pointer.y * 0.22 - tilt.x) * 0.06;
-      tilt.y += (pointer.x * 0.32 - tilt.y) * 0.06;
+  // Данные частиц. Пересобираются при смене ширины (число частиц) или числа строк wordmark.
+  let N = 0, geo = null, points = null, P = null, key = '';
+  let lineInfo = [];
+  function build() {
+    const vw = window.innerWidth;
+    const heroLines = [...document.querySelectorAll('[data-brand] .wm-line')];
+    const texts = heroLines.map((l) => l.textContent);
+    const n = vw >= 1100 ? 11000 : vw >= 700 ? 7500 : 4200;
+    const k = `${n}|${texts.join('/')}`;
+    if (k === key) return;
+    key = k;
+    lineInfo = texts.map(sampleLine);
+    const inkTotal = lineInfo.reduce((s, l) => s + l.xs.length, 0);
+    N = n;
+    P = {
+      line: new Uint8Array(N), u: new Float32Array(N), v: new Float32Array(N), z: new Float32Array(N),
+      gx: new Float32Array(N), gy: new Float32Array(N), seed: new Float32Array(N), delay: new Float32Array(N),
+      stag: new Float32Array(N), kk: new Float32Array(N),
+      x: new Float32Array(N), y: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N),
+      tx: new Float32Array(N), ty: new Float32Array(N),
+    };
+    const pos = new Float32Array(N * 3), size = new Float32Array(N), seed = new Float32Array(N), shade = new Float32Array(N);
+    const base = vw >= 1100 ? 3.4 : vw >= 700 ? 2.8 : 2.1;
+    for (let i = 0; i < N; i++) {
+      // Строка выбирается пропорционально площади её чернил, точка — случайный закрашенный пиксель с дрожанием.
+      let r = Math.random() * inkTotal, L = 0;
+      while (L < lineInfo.length - 1 && r >= lineInfo[L].xs.length) { r -= lineInfo[L].xs.length; L++; }
+      const li = lineInfo[L], j = (Math.random() * li.xs.length) | 0;
+      P.line[i] = L;
+      P.u[i] = (li.xs[j] - li.x0 + Math.random()) / li.w;
+      P.v[i] = (li.ys[j] - li.y0 + Math.random()) / li.h;
+      P.z[i] = Math.random() * 2 - 1;
+      P.gx[i] = Math.max(-2.6, Math.min(2.6, gauss()));
+      P.gy[i] = Math.max(-2.6, Math.min(2.6, gauss()));
+      P.seed[i] = seed[i] = Math.random();
+      P.delay[i] = 0.42 * P.u[i] + 0.28 * Math.random();
+      P.stag[i] = Math.random();
+      P.kk[i] = 0.055 + 0.04 * Math.random();
+      size[i] = base * (0.55 + 0.9 * Math.random() ** 2);
+      // Низ букв тише верха, как маска у плоского wordmark.
+      shade[i] = 1 - 0.42 * smooth((P.v[i] - 0.34) / 0.66);
+      P.x[i] = -1e4; P.y[i] = -1e4;
     }
-    pivot.rotation.set(tilt.x + s * 0.5, tilt.y + s * 0.8, 0);
-    u.uTime.value = t * 0.9;
-    u.uAmp.value = 0.15 + s * 0.12;
-    mesh.rotation.y = t * 0.22;
-    mesh.rotation.z = t * 0.05;
+    if (points) { scene.remove(points); geo.dispose(); }
+    geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+    geo.setAttribute('aShade', new THREE.BufferAttribute(shade, 1));
+    points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    scene.add(points);
+    host.dataset.count = String(N);
+    fresh = true;
+  }
+
+  // Рамки чернил строк wordmark (в hero и в блоке заказа) по метрикам offscreen canvas, отмасштабированным к ширине строки в DOM.
+  const rectsOf = (sel) => [...document.querySelectorAll(sel)].map((el, L) => {
+    const r = el.getBoundingClientRect(), m = lineInfo[L];
+    return { x: r.left + m.fx * r.width, w: m.fw * r.width, cy: r.top + r.height / 2 + m.fcy * r.width, h: m.fh * r.width };
+  });
+
+  // Курсор и палец.
+  const ptr = { x: -1e4, y: -1e4 };
+  const off = () => { ptr.x = -1e4; ptr.y = -1e4; };
+  const onPtr = (e) => { ptr.x = e.clientX; ptr.y = e.clientY; request(); };
+  const onTouch = (e) => { const t = e.touches[0]; if (t) { ptr.x = t.clientX; ptr.y = t.clientY; request(); } };
+  const onOut = (e) => { if (!e.relatedTarget) off(); };
+  if (!reduce) {
+    window.addEventListener('pointermove', onPtr, { passive: true });
+    window.addEventListener('pointerdown', onPtr, { passive: true });
+    window.addEventListener('touchstart', onTouch, { passive: true });
+    window.addEventListener('touchmove', onTouch, { passive: true });
+    window.addEventListener('touchend', off, { passive: true });
+    document.addEventListener('mouseout', onOut);
+  }
+
+  let vw = 1, vh = 1;
+  function resize() {
+    vw = window.innerWidth; vh = window.innerHeight;
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(vw, vh, false);
+    mat.uniforms.uRes.value.set(vw, vh);
+    build();
+    request();
+  }
+
+  let t0 = 0, last = 0, raf = 0, fresh = true, alpha = 0, paused = false;
+  let frames = 0, fpsT = 0, fps = 0, introDone = reduce, introMs = 0;
+  const st = { K: 0, P: 0, C: 0, interact: 0 };
+
+  function step(now) {
+    if (!t0) { t0 = now; last = now; fpsT = now; }
+    const t = (now - t0) / 1000;
+    const f = Math.min((now - last) / (1000 / 60), 4);
+    last = now;
+    frames++;
+    if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; }
+
+    const a = mv.a.get(), p = mv.p.get(), c = mv.c.get();
+    const K = smooth(a), PP = smooth(p), CR = clamp01((c - 0.42) / 0.5), CC = smooth(CR);
+    const intro = reduce ? 1 : easeOut(t / 0.6);
+    alpha = Math.max((1 - 0.74 * K) * (1 - PP), CC) * intro;
+    st.K = K; st.P = PP; st.C = CC;
+    paused = alpha < 0.004;
+    if (paused && !fresh) return; // облако погасло (у работ): ни физики, ни отрисовки
+
+    const hero = rectsOf('[data-brand] .wm-line');
+    const cta = rectsOf('[data-cta-word] .wm-line');
+    const narrow = vw < 641;
+    // Облако: эллипс за текстом «Обо мне» и «Собираю продукт», медленно вращается и дышит.
+    const cx0 = vw * (narrow ? 0.5 : 0.6), cy0 = vh * (narrow ? 0.55 : 0.52);
+    const sx = vw * (narrow ? 0.36 : 0.24), sy = vh * (narrow ? 0.24 : 0.26);
+    const ang = reduce ? 0 : t * 0.045, ca = Math.cos(ang), sa = Math.sin(ang);
+    const interact = reduce ? 0 : Math.max((1 - K) * (1 - PP), CC);
+    st.interact = interact;
+    const R = narrow ? 64 : Math.min(150, Math.max(90, vw * 0.075));
+    const R2 = R * R, push = narrow ? 16 : 26;
+    const pos = geo.attributes.position.array;
+    let done = 0;
+
+    for (let i = 0; i < N; i++) {
+      const L = P.line[i], hr = hero[L], cr = cta[L] || hr;
+      const zi = P.z[i];
+      // облако
+      const gx = P.gx[i] * (1 + 0.25 * zi), gy = P.gy[i] * (1 + 0.25 * zi);
+      const ox = gx * ca - gy * sa, oy = gx * sa + gy * ca;
+      const drift = reduce ? 0 : Math.sin(t * 0.35 + P.seed[i] * 12) * 14;
+      const cx = cx0 + ox * sx + drift, cy = cy0 + oy * sy + drift * 0.6;
+      // слово в hero (с лёгким дыханием поверхности)
+      const br = reduce ? 0 : Math.sin(t * 1.1 + P.seed[i] * 9 + P.u[i] * 6) * 0.7 * (zi + 1);
+      let hx = hr.x + P.u[i] * hr.w, hy = hr.cy + (P.v[i] - 0.5) * hr.h + br;
+      let tx, ty;
+      if (reduce) {
+        // Без разлёта: слово стоит на месте, у заказа — второе слово.
+        if (CR > 0) { tx = cr.x + P.u[i] * cr.w; ty = cr.cy + (P.v[i] - 0.5) * cr.h; }
+        else { tx = hx; ty = hy; }
+      } else {
+        const e = easeOut((t - P.delay[i]) / 1.15);
+        if (e >= 1) done++;
+        hx = lerp(cx, hx, e); hy = lerp(cy, hy, e);
+        if (CC > 0) {
+          const ci = smooth(CR * 1.5 - P.stag[i] * 0.5);
+          tx = lerp(cx, cr.x + P.u[i] * cr.w, ci);
+          ty = lerp(cy + vh, cr.cy + (P.v[i] - 0.5) * cr.h + br, ci);
+        } else {
+          const ki = smooth(a * 1.6 - P.stag[i] * 0.6);
+          tx = lerp(hx, cx, ki);
+          ty = lerp(hy, cy + vh * PP, ki);
+        }
+      }
+      P.tx[i] = tx; P.ty[i] = ty;
+      let x = P.x[i], y = P.y[i];
+      if (reduce || fresh) {
+        x = reduce ? tx : cx; y = reduce ? ty : cy; P.vx[i] = 0; P.vy[i] = 0;
+      } else {
+        let vx = P.vx[i], vy = P.vy[i];
+        if (interact > 0.01) {
+          const dx = x - ptr.x, dy = y - ptr.y, d2 = dx * dx + dy * dy;
+          if (d2 < R2) {
+            const d = Math.sqrt(d2) + 0.001, q = 1 - d / R;
+            const fo = q * Math.sqrt(q) * push * interact * (0.7 + 0.3 * zi) * f;
+            vx += dx / d * fo; vy += dy / d * fo;
+          }
+        }
+        const k = P.kk[i];
+        vx += (tx - x) * k * f; vy += (ty - y) * k * f;
+        const damp = Math.pow(0.84, f);
+        vx *= damp; vy *= damp;
+        x += vx * f; y += vy * f;
+        P.vx[i] = vx; P.vy[i] = vy;
+      }
+      P.x[i] = x; P.y[i] = y;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = zi;
+    }
+    fresh = false;
+    if (!introDone && done === N) { introDone = true; introMs = Math.round(now - t0); }
+    geo.attributes.position.needsUpdate = true;
+    mat.uniforms.uTime.value = reduce ? 0 : t;
+    mat.uniforms.uAlpha.value = alpha * pal.alpha;
     renderer.render(scene, camera);
     host.dataset.gl = 'ok';
   }
-  function loop() { raf = requestAnimationFrame(loop); draw(); }
-  const running = () => !reduce && active && visible && !document.hidden;
-  function start() { if (running() && !raf) { clock.start(); loop(); } }
+
+  // Цикл: без reduced motion — постоянно (мерцание, пружина); с reduced — только по событию (скролл, размер, тема).
+  function loop(now) { raf = requestAnimationFrame(loop); step(now); }
+  function start() { if (!reduce && !raf && !document.hidden) raf = requestAnimationFrame(loop); }
   function stop() { cancelAnimationFrame(raf); raf = 0; }
-  function renderOnce() { if (!raf) draw(); }
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); });
-  io.observe(host);
+  let pending = 0;
+  function request() {
+    if (!reduce || pending) return;
+    pending = requestAnimationFrame((now) => { pending = 0; step(now); });
+  }
   const onVis = () => (document.hidden ? stop() : start());
   document.addEventListener('visibilitychange', onVis);
+  window.addEventListener('scroll', request, { passive: true });
+  const offs = ['a', 'p', 'c'].map((k) => mv[k].on('change', request));
+  window.addEventListener('resize', resize);
 
-  // Разрешение: capped devicePixelRatio, умноженный на текущий масштаб CSS (капля растёт до 2.25 раза),
-  // со ступенями, чтобы не пересоздавать буфер на каждом кадре скролла. Сторона буфера не больше 1600 px.
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  let lastPR = 0;
-  function resize() {
-    const w = host.clientWidth, h = host.clientHeight;
-    if (!w || !h) return;
-    const step = scale > 1.6 ? maxScale : scale > 1.15 ? Math.min(maxScale, 1.6) : 1;
-    const pr = Math.min(dpr * step, 1600 / Math.max(w, h));
-    if (Math.abs(pr - lastPR) > 0.01 || canvas.width !== Math.round(w * pr)) {
-      lastPR = pr;
-      renderer.setPixelRatio(pr);
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderOnce();
-    }
-  }
-  const ro = new ResizeObserver(resize);
-  ro.observe(host);
   setTheme(theme);
   resize();
+  document.documentElement.dataset.particles = 'on';
   start();
+  request();
+
+  // Для проверок (design/checks/04b-hero-ref.mjs): состояние, рамка облака, сдвинутые курсором частицы.
+  const api = {
+    get count() { return N; },
+    state: () => ({ alpha, paused, fps: Math.round(fps), introDone, introMs, ...st, reduce }),
+    bbox(lo = 0.02) {
+      const xs = [], ys = [];
+      for (let i = 0; i < N; i++) if (P.x[i] > -1e3) { xs.push(P.x[i]); ys.push(P.y[i]); }
+      xs.sort((p, q) => p - q); ys.sort((p, q) => p - q);
+      const at = (arr, f) => arr[Math.min(arr.length - 1, Math.floor(arr.length * f))];
+      return { left: at(xs, lo), right: at(xs, 1 - lo), top: at(ys, lo), bottom: at(ys, 1 - lo) };
+    },
+    displaced(px = 6) { let n = 0; for (let i = 0; i < N; i++) if (Math.hypot(P.x[i] - P.tx[i], P.y[i] - P.ty[i]) > px) n++; return n; },
+  };
+  window.__particles = api;
 
   return {
     setTheme,
-    setProgress(v) { progress = v; },
-    setScale(v) { scale = v; resize(); },
-    setActive(v) { if (v === active) return; active = v; v ? start() : stop(); },
     dispose() {
-      stop(); io.disconnect(); ro.disconnect();
-      window.removeEventListener('pointermove', onMove);
+      stop(); cancelAnimationFrame(pending);
+      offs.forEach((o) => o());
+      ['pointermove', 'pointerdown', 'touchstart', 'touchmove'].forEach((ev) => window.removeEventListener(ev, ev.startsWith('touch') ? onTouch : onPtr));
+      window.removeEventListener('touchend', off);
+      document.removeEventListener('mouseout', onOut);
       document.removeEventListener('visibilitychange', onVis);
-      geo.dispose(); mat.dispose(); envRT?.dispose(); pmrem.dispose(); renderer.dispose(); canvas.remove();
+      window.removeEventListener('scroll', request);
+      window.removeEventListener('resize', resize);
+      geo?.dispose(); mat.dispose(); renderer.dispose(); canvas.remove();
+      if (window.__particles === api) delete window.__particles;
     },
   };
 }
 
-// Капля в DOM. progress, scale, opacity — MotionValue (необязательные). data-gl: ok или off (статичный градиент).
-function Drop({ theme, progress, scale, opacity, maxScale = 1, className = '' }) {
+// Сцена: фиксированный canvas на весь экран. data-gl: ok или off (тогда виден текстовый wordmark).
+function Scene({ aboutIn, pfIn, ctaIn, theme }) {
+  const reduce = useReducedMotion();
   const ref = useRef(null);
   const api = useRef(null);
-  const reduce = useReducedMotion();
   const themeNow = useRef(theme);
   themeNow.current = theme;
-
   useEffect(() => {
     const host = ref.current;
     let alive = true;
-    const offs = [];
-    createDrop(host, { reduce: !!reduce, theme: themeNow.current, maxScale })
-      .then((d) => {
-        if (!alive) { d.dispose(); return; }
-        api.current = d;
-        if (progress) { d.setProgress(progress.get()); offs.push(progress.on('change', (v) => d.setProgress(v))); }
-        if (scale) { d.setScale(scale.get()); offs.push(scale.on('change', (v) => d.setScale(v))); }
-        if (opacity) { d.setActive(opacity.get() > 0.01); offs.push(opacity.on('change', (v) => d.setActive(v > 0.01))); }
-      })
+    createParticles(host, { reduce: !!reduce, theme: themeNow.current, mv: { a: aboutIn, p: pfIn, c: ctaIn } })
+      .then((d) => { if (!alive) { d.dispose(); return; } api.current = d; })
       .catch((e) => {
-        // Нет WebGL или three.js: статичная капля из градиентов, страница работает дальше.
-        console.warn('3D недоступен, показана статичная капля:', e.message);
+        console.warn('WebGL недоступен, показан текстовый wordmark:', e.message);
         host.dataset.gl = 'off';
+        document.documentElement.dataset.particles = 'off';
       });
-    return () => { alive = false; offs.forEach((f) => f()); api.current?.dispose(); api.current = null; };
+    return () => { alive = false; api.current?.dispose(); api.current = null; };
   }, [reduce]);
-
   useEffect(() => { api.current?.setTheme(theme); }, [theme]);
-
-  return html`<div className=${'drop ' + className} ref=${ref} data-drop="" aria-hidden="true"><div className="drop-fallback"></div></div>`;
+  return html`<div className="scene" aria-hidden="true"><div className="particles" ref=${ref} data-scene-particles=""></div></div>`;
 }
 
-// Заголовок секции перетекает: масштаб 0.94 → 1 и прозрачность 0.25 → 1, пока секция входит в экран.
-function FlowHead({ as = 'h2', className = '', children }) {
+// Wordmark во всю ширину: размер шрифта подгоняется под ширину контейнера. DEPLOY короткий — одна строка и на телефоне.
+// Буквы рисуют частицы; строки .wm-line задают им место и остаются текстом для фолбэка без WebGL.
+function useFitLines(ref) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const fit = () => {
+      el.style.setProperty('--wm-fs', '100px');
+      const widest = Math.max(...[...el.querySelectorAll('.wm-line')].map((s) => s.getBoundingClientRect().width));
+      const avail = el.clientWidth;
+      if (widest && avail) el.style.setProperty('--wm-fs', `${Math.floor((100 * avail) / widest * 0.995)}px`);
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    // Подгонка меняет высоту блока, поэтому слушаем только ширину и откладываем на кадр (без петли ResizeObserver).
+    let lastW = el.clientWidth, raf = 0;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === lastW) return;
+      lastW = el.clientWidth;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(fit);
+    });
+    ro.observe(el);
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
+  }, []);
+}
+
+function Wordmark({ t }) {
   const ref = useRef(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.55'] });
-  const opacity = useTransform(scrollYProgress, [0, 1], [0.25, 1]);
-  const scale = useTransform(scrollYProgress, [0, 1], [0.94, 1]);
-  const Tag = motion[as];
-  return html`<${Tag} ref=${ref} className=${'flow-head ' + className} style=${reduce ? { opacity } : { opacity, scale }}>${children}<//>`;
-}
-
-// Фиксированная сцена: капля из hero уходит в центр, растёт и становится фоном «Обо мне», у работ уходит; фон теплеет и остывает.
-// Хореография та же, что была у сферы (владелец просил сохранить её, особенно на телефоне).
-function Scene({ aboutIn, pfIn, ctaIn, theme }) {
-  const reduce = useReducedMotion();
-  const k = useTransform(aboutIn, [0, 1], [0, 1]);
-  const scale = useTransform(k, (v) => (reduce ? 1 : 1 + v * 1.25));
-  const dropOpacity = useTransform([aboutIn, pfIn], ([a, p]) => Math.max(0.28, 1 - 1.2 * a) * (1 - p));
-  const tintAbout = useTransform([aboutIn, pfIn], ([a, p]) => a * (1 - p));
-  const tintCta = useTransform(ctaIn, [0.2, 1], [0, 1]);
+  useFitLines(ref);
   return html`
-    <div className="scene" aria-hidden="true">
-      <${motion.div} className="tint tint-about" style=${{ opacity: tintAbout }} />
-      <${motion.div} className="tint tint-cta" style=${{ opacity: tintCta }} />
-      <${motion.div} className="scene-drop" style=${reduce ? { opacity: dropOpacity } : { '--k': k, opacity: dropOpacity }}>
-        <${motion.div} initial=${{ opacity: 0, scale: 0.96 }} animate=${{ opacity: 1, scale: 1 }}
-          transition=${{ duration: 0.6, ease: EASE_OUT, delay: 0.08 }}>
-          <${Drop} theme=${theme} progress=${k} scale=${scale} opacity=${dropOpacity} maxScale=${2.25} />
-        <//>
-      <//>
-    </div>`;
+    <h1 className="wm" ref=${ref}>
+      <span data-brand="" aria-label=${BRAND}><span className="wm-line" aria-hidden="true">${BRAND}</span></span>
+      <span className="sr-only">. ${t.h1Sr}</span>
+    </h1>`;
 }
 
-function Hero({ t, lang }) {
+// Второе место слова: в блоке заказа частицы снова собираются в DEPLOY.
+function CtaWord() {
+  const ref = useRef(null);
+  useFitLines(ref);
+  return html`<div className="wm cta-wm" ref=${ref} data-cta-word="" aria-hidden="true"><span className="wm-line">${BRAND}</span></div>`;
+}
+
+const Arrow = () => html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>`;
+
+// Значок портфолио: стрелка «выкатить» из точек, как облако частиц в миниатюре.
+const PF_DOTS = (() => {
+  const on = new Set(['5,0', '4,1', '5,1', '6,1', '3,2', '5,2', '7,2', '5,3', '5,4', '2,5', '3,5', '4,5', '5,5', '6,5', '7,5', '8,5']);
+  const out = [];
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 11; x++) out.push([x, y, on.has(`${x},${y}`)]);
+  return out;
+})();
+const PfGlyph = () => html`
+  <svg viewBox="0 0 110 60" aria-hidden="true">
+    ${PF_DOTS.map(([x, y, on]) => html`<circle key=${x + '-' + y} cx=${5 + x * 10} cy=${5 + y * 10} r=${on ? 3.4 : 1.6} className=${on ? 'on' : undefined} />`)}
+  </svg>`;
+
+function Hero({ t }) {
   return html`
     <section className="hero" data-section="hero" id="top">
-      <div className="wrap grid12">
-        <div className="hero-spacer" aria-hidden="true"></div>
-        <div className="hero-text">
-          <p className="label">${t.heroLabel}</p>
-          <h1>${Hl(t.h1)}</h1>
-          <p className="lead">${t.heroLead}</p>
-          <div className="hero-actions">
-            <${OrderButton} lang=${lang} label=${t.write} />
-            <a className="btn btn-secondary" href="#portfolio">${t.seeWork}</a>
-          </div>
-        </div>
-        <div className="hero-meta small wrap">
-          <span>${t.heroMeta}</span>
-          <a className="link" href="#about">${t.heroNext}</a>
-        </div>
+      <div className="wrap wm-box" data-enter="">
+        <span className="code-tag" aria-hidden="true"><i></i>${t.tag}</span>
+        <${Wordmark} t=${t} />
+        <div className="orbit o1" aria-hidden="true"></div>
+        <div className="orbit o2" aria-hidden="true"></div>
+        <div className="horizon" aria-hidden="true"></div>
+      </div>
+      <div className="hero-gap" aria-hidden="true"></div>
+      <div className="wrap sats">
+        <a className="sat-card sat-what" href="#build">
+          <span className="pv" aria-hidden="true">
+            <span className="pv-bar"><i></i><i></i><i></i></span>
+            ${t.pv.map(([k, v]) => html`<span key=${k} className="pv-row"><b>▸ ${k}</b>${v ? html`<span className="ok">✓ ${v}</span>` : html`<span className="run"></span>`}</span>`)}
+          </span>
+          <span className="sat-title">${t.what}<span className="ar"><${Arrow} /></span></span>
+        </a>
+        <p className="pitch">${t.pitch[0]} <span className="acc">${t.pitch[1]}</span><span className="pitch-meta">${t.pitchMeta}</span></p>
+        <a className="sat-card sat-pf" href=${PORTFOLIO_URL} data-portfolio-link="">
+          <span className="pf-glyph" aria-hidden="true"><${PfGlyph} /><span className="stk">${t.pfStack}</span></span>
+          <span className="sat-title"><span>[${t.portfolio}] ${t.pfMore}</span><span className="ar"><${Arrow} /></span></span>
+        </a>
       </div>
     </section>`;
 }
 
+// Обо мне: фразы проявляются по мере чтения (только прозрачность), справа карточка-терминал и ссылка на резюме.
 function Phrase({ progress, i, n, children }) {
-  const opacity = useTransform(progress, [i / n, (i + 0.75) / n], [0.18, 1]);
-  return html`<${motion.p} className="phrase" style=${{ opacity }}>
-    <span className="n" aria-hidden="true">0${i + 1}</span><span className="t">${children}</span>
+  const reduce = useReducedMotion();
+  const opacity = useTransform(progress, [i / n, (i + 0.75) / n], [0.22, 1]);
+  return html`<${motion.p} className="phrase" style=${reduce ? undefined : { opacity }}>
+    <span className="n" aria-hidden="true">[0${i + 1}]</span><span className="t">${children}</span>
   <//>`;
 }
 
 function About({ t, sectionRef }) {
   const listRef = useRef(null);
-  const { scrollYProgress } = useScroll({ target: listRef, offset: ['start 0.8', 'end 0.6'] });
+  const { scrollYProgress } = useScroll({ target: listRef, offset: ['start 0.85', 'end 0.55'] });
   return html`
-    <section className="about" data-section="about" id="about" ref=${sectionRef}>
-      <div className="wrap grid12">
-        <div className="about-head">
-          <p className="label">${t.aboutLabel}</p>
-          <${FlowHead}>${Hl(t.aboutH)}<//>
+    <section className="sec about" data-section="about" id="about" ref=${sectionRef}>
+      <div className="wrap me">
+        <div className="me-head">
+          <p className="label">${t.meLabel}</p>
+          <h2>${Hl(t.meH)}</h2>
         </div>
         <div className="phrases" ref=${listRef}>
-          ${t.about.map((line, i) => html`<${Phrase} key=${i} progress=${scrollYProgress} i=${i} n=${t.about.length}>${line}<//>`)}
+          ${t.me.map((line, i) => html`<${Phrase} key=${i} progress=${scrollYProgress} i=${i} n=${t.me.length}>${line}<//>`)}
+        </div>
+        <aside className="whoami" aria-label="whoami">
+          <span className="pv-bar" aria-hidden="true"><i></i><i></i><i></i></span>
+          <dl>
+            ${t.whoami.map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}
+          </dl>
+          <a className="link mono-link" href=${RESUME_URL} data-resume-link="">${t.resumeLink}</a>
+        </aside>
+      </div>
+    </section>`;
+}
+
+function Build({ t }) {
+  return html`
+    <section className="sec build" data-section="build" id="build">
+      <div className="wrap">
+        <p className="label">${t.buildLabel}</p>
+        <h2>${Hl(t.buildH)}</h2>
+        <div className="cmds">
+          ${t.cmds.map(([k, v]) => html`<p key=${k} className="cmd"><span className="k">${k}</span><span className="v">${v}</span></p>`)}
         </div>
       </div>
     </section>`;
 }
 
-function CardObject({ id }) {
-  if (id === 'web') return html`<div className="o-win"><span className="bar"><i></i><i></i><i></i></span><span className="body"><i className="o-lime"></i><i></i></span></div>`;
-  if (id === 'bot') return html`<i className="o-bubble b1"></i><i className="o-bubble b2 o-lime"></i><i className="o-bubble b3"></i>`;
-  if (id === 'app') return html`<div className="o-phone"><i></i></div>`;
-  return html`<div className="o-bars"><i className="o-lime"></i><i className="o-lime"></i><i className="o-lime"></i></div>`;
-}
-
-// Тизер портфолио: секция закрепляется, карточки выезжают по горизонтали, пока страница скроллится.
-function Portfolio({ t, sectionRef }) {
-  const reduce = useReducedMotion();
-  const railRef = useRef(null);
-  const trackRef = useRef(null);
-  const dist = useRef(0);
-  const [height, setHeight] = useState(0);
-
-  useLayoutEffect(() => {
-    const measure = () => {
-      const d = Math.max(0, trackRef.current.offsetWidth - railRef.current.clientWidth);
-      dist.current = d;
-      setHeight(d);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(trackRef.current);
-    ro.observe(railRef.current);
-    return () => ro.disconnect();
-  }, []);
-
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] });
-  const x = useTransform(scrollYProgress, (v) => -v * dist.current);
-
-  // Фокус с клавиатуры на карточке за краем: докручиваем страницу так, чтобы карточка выехала.
-  const onFocus = (e) => {
-    if (reduce || !dist.current) return;
-    const card = e.target.closest('a');
-    const edge = parseFloat(getComputedStyle(trackRef.current).paddingLeft) || 0;
-    const p = Math.min(1, Math.max(0, (card.offsetLeft - edge) / dist.current));
-    const top = sectionRef.current.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + p * dist.current, behavior: 'instant' });
-  };
-
+function Works({ t, sectionRef }) {
   return html`
-    <section className=${'pf' + (reduce ? ' is-still' : '')} data-section="portfolio-teaser" id="portfolio" ref=${sectionRef}
-      style=${reduce ? undefined : { height: `calc(100svh + ${height}px)` }}>
-      <div className="pf-pin">
-        <div className="wrap grid12 pf-head">
-          <p className="label">${t.pfLabel}</p>
-          <${FlowHead}>${Hl(t.pfH)}<//>
-          <div className="pf-side">
-            <p>${t.pfLead}</p>
-            <a className="link" href=${PORTFOLIO_URL}>${t.allWork} →</a>
+    <section className="sec works" data-section="portfolio-teaser" id="works" ref=${sectionRef}>
+      <div className="wrap">
+        <div className="works-head">
+          <div>
+            <p className="label">${t.worksLabel}</p>
+            <h2>${Hl(t.worksH)}</h2>
           </div>
+          <a className="link mono-link" href=${PORTFOLIO_URL}>${t.allWork}</a>
         </div>
-        <div className="pf-rail" ref=${railRef}>
-          <${motion.div} className="pf-track" ref=${trackRef} style=${reduce ? undefined : { x }} onFocus=${onFocus}>
-            ${t.cards.map((c, i) => html`
-              <a key=${c.id} className="card" href=${`${PORTFOLIO_URL}#${c.id}`}>
-                <div className="card-cover" aria-hidden="true">
-                  <div className="card-obj"><${CardObject} id=${c.id} /></div>
-                  <span className="num">0${i + 1}</span>
-                </div>
-                <div className="card-body">
-                  <span className="label">${c.kind}</span>
-                  <span className="h3">${c.title}</span>
-                  <span className="small">${c.text}</span>
-                  <span className="stack-tags">${c.tags}</span>
-                </div>
-              </a>`)}
-            <a className="card-more" href=${PORTFOLIO_URL}>
-              <span>${t.allWork}</span>
-              <span className="arrow" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 9h12M10 4l5 5-5 5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              </span>
-            </a>
-          <//>
+        <div className="rows">
+          ${t.rows.map(([id, title, stack], i) => html`
+            <a key=${id} className="row" href=${`${PORTFOLIO_URL}#${id}`}>
+              <span className="n">[0${i + 1}]</span><span className="t"><span>${title}</span></span><span className="s">${stack}</span>
+            </a>`)}
         </div>
       </div>
     </section>`;
 }
 
-// CTA: капля поднимается снизу горизонтом, фон доходит до второго оттенка темы.
-function Cta({ t, lang, sectionRef, ctaIn, theme }) {
-  const reduce = useReducedMotion();
-  const y = useTransform(ctaIn, [0, 1], ['28%', '0%']);
-  const opacity = useTransform(ctaIn, [0.15, 0.9], [0, 1]);
+function Cta({ t, lang, sectionRef }) {
   return html`
-    <section className="cta" data-section="cta" id="order" ref=${sectionRef}>
-      <div className="wrap cta-text">
+    <section className="sec cta" data-section="cta" id="order" ref=${sectionRef}>
+      <div className="wrap">
         <p className="label">${t.ctaLabel}</p>
-        <${FlowHead}>${Hl(t.ctaH)}<//>
+        <h2>${Hl(t.ctaH)}</h2>
         <p className="lead">${t.ctaLead}</p>
         <${OrderButton} lang=${lang} label=${t.write} />
+        <${CtaWord} />
       </div>
-      <${motion.div} className="cta-drop" aria-hidden="true" style=${reduce ? { opacity } : { y, opacity }}>
-        <${Drop} theme=${theme} opacity=${opacity} />
-      <//>
     </section>`;
 }
 
 function Home({ lang, setLang, theme }) {
   const t = copy[lang];
   const aboutRef = useRef(null);
-  const pfRef = useRef(null);
+  const worksRef = useRef(null);
   const ctaRef = useRef(null);
   const contentRef = useRef(null);
   const enter = ['start end', 'start start'];
   const { scrollYProgress: aboutIn } = useScroll({ target: aboutRef, offset: enter });
-  const { scrollYProgress: pfIn } = useScroll({ target: pfRef, offset: enter });
+  const { scrollYProgress: pfIn } = useScroll({ target: worksRef, offset: ['start 0.6', 'start 0.1'] });
   const { scrollYProgress: ctaIn } = useScroll({ target: ctaRef, offset: enter });
 
-  // Смена языка: тексты меняются на месте, короткое затухание 200 мс (только прозрачность).
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -1198,10 +1418,11 @@ function Home({ lang, setLang, theme }) {
     <${Reveal} key="content">
       <div ref=${contentRef}>
         <main id="main">
-          <${Hero} t=${t} lang=${lang} />
+          <${Hero} t=${t} />
           <${About} t=${t} sectionRef=${aboutRef} />
-          <${Portfolio} t=${t} sectionRef=${pfRef} />
-          <${Cta} t=${t} lang=${lang} sectionRef=${ctaRef} ctaIn=${ctaIn} theme=${theme} />
+          <${Build} t=${t} />
+          <${Works} t=${t} sectionRef=${worksRef} />
+          <${Cta} t=${t} lang=${lang} sectionRef=${ctaRef} />
         </main>
         <footer className="site-footer">
           <div className="wrap">
@@ -1217,18 +1438,10 @@ function Home({ lang, setLang, theme }) {
 }
 
 function PageSkeleton() {
-  const B = Skeleton.Bone;
   return html`
-    <${Skeleton} className="wrap grid12 page-sk">
-      <div className="col">
-        <${B} w="34%" h=${12} />
-        <${B} w="88%" h="clamp(2.6rem, 7.6vw, 7.6rem)" r=${16} />
-        <${B} w="62%" h="clamp(2.6rem, 7.6vw, 7.6rem)" r=${16} />
-        <${B} w="72%" h=${22} />
-        <${B} w="56%" h=${22} />
-        <${B} w=${230} h=${52} r=${999} />
-      </div>
-      <span className="bone ball"></span>
+    <${Skeleton} className="wrap page-sk">
+      <span className="bone wmb"></span>
+      <span className="bone sb"></span>
     <//>`;
 }
 

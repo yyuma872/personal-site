@@ -22,7 +22,7 @@
 <title>Портфолио: сайты, Telegram-боты и Mini Apps</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=JetBrains+Mono:wght@400..700&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
 <!--
   Шаблон макета. Копировать целиком в design/mockups/NN-имя.html и менять только блок PAGE
   (CSS страницы и компонент Page). Токены, тема и правила: design/DESIGN.md.
@@ -379,6 +379,23 @@ img, svg { display: block; max-width: 100%; }
   .tile:hover .cover-art { transform: none; }
 }
 
+/* ===== Капсула и подписи как на главной (из 04b): моноширинный шрифт, пункты в квадратных скобках ===== */
+:root { --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; }
+.capsule .btn, .capsule .menu-btn, .cap-link { font-family: var(--font-mono); font-weight: 500; letter-spacing: -.01em; }
+.cap-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-pill);
+  color: var(--ink); text-decoration: none; font-size: .9375rem;
+  transition: background-color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.cap-link:active { transform: scale(0.97); }
+.cap-link[aria-current="page"] { color: var(--accent-text); }
+@media (hover: hover) and (pointer: fine) { .cap-link:hover { background: var(--fill); } }
+.sheet-nav a .br { font-family: var(--font-mono); font-weight: 400; color: var(--ink-3); letter-spacing: -.06em; }
+/* Моноширинные подписи: «// раздел» строчными, без разрядки */
+.label, .facts dt { font-family: var(--font-mono); font-feature-settings: "calt" 0; font-weight: 500; font-size: .8125rem; letter-spacing: .02em; text-transform: none; }
+.toc a .n, .toc-m a .n, article h2 .n { font-family: var(--font-mono); }
+@media (max-width: 640px) { .cap-pf { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cap-link:active { transform: none; } }
 /* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои через токены текущей темы. Не удалять. */
 html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; }
 html:root { color-scheme: dark; }
@@ -456,13 +473,13 @@ const SPRING = { type: 'spring', duration: 0.5, bounce: 0.15 };
 const TG_USERNAME = 'USERNAME'; // заглушка до ответа владельца
 const copy = {
   ru: {
-    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', order: 'Заказать',
+    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', resume: 'Резюме', order: 'Заказать',
     orderTg: 'Заказать в Telegram', lang: 'Язык', privacy: 'Политика конфиденциальности',
     theme: 'Тема', themeSystem: 'Система', themeDark: 'Тёмная', themeLight: 'Светлая',
     orderText: 'Здравствуйте! Хочу обсудить проект.\nЧто нужно: ',
   },
   en: {
-    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', order: 'Order',
+    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', resume: 'Resume', order: 'Order',
     orderTg: 'Order via Telegram', lang: 'Language', privacy: 'Privacy policy',
     theme: 'Theme', themeSystem: 'System', themeDark: 'Dark', themeLight: 'Light',
     orderText: 'Hi! I would like to discuss a project.\nWhat I need: ',
@@ -544,6 +561,7 @@ function useTheme() {
 /* ===== Общие компоненты: OrderButton, LangSwitch, ThemeSwitch, MenuCapsule ===== */
 const PORTFOLIO_URL = '02-portfolio.html';
 const PRIVACY_URL = '05-privacy.html';
+const RESUME_URL = '06-resume.html';
 
 // Кнопка заказа: ссылка в Telegram с готовым текстом на текущем языке.
 function OrderButton({ lang, label, small = false, className = '' }) {
@@ -609,7 +627,7 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
     return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
   }, [open]);
 
-  const links = [['home', '01-home.html'], ['portfolio', PORTFOLIO_URL]];
+  const links = [['home', '01-home.html'], ['portfolio', PORTFOLIO_URL], ['resume', RESUME_URL]];
   const item = (i) => ({
     initial: { opacity: 0, y: 16 },
     animate: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE_DRAWER, delay: 0.12 + i * 0.04 } },
@@ -623,10 +641,11 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
           <${motion.nav} key="capsule" layoutId="menu-shell" className="capsule glass" aria-label=${t.menu}
             data-menu-capsule="" style=${{ borderRadius: 28 }} transition=${SPRING}>
             <a className="mark" href="01-home.html" aria-label=${t.home}>ИФ</a>
-            <${OrderButton} lang=${lang} small className="grow" />
+            <a className="cap-link cap-pf" href=${PORTFOLIO_URL} aria-current=${current === 'portfolio' ? 'page' : undefined}>[${t.portfolio}]</a>
+            <${OrderButton} lang=${lang} small className="grow" label=${`[${t.order}]`} />
             <button ref=${btnRef} className="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"
               onClick=${() => setOpen(true)}>
-              <span className="burger" aria-hidden="true"><i></i><i></i></span>${t.menu}
+              <span className="burger" aria-hidden="true"><i></i><i></i></span>[${t.menu}]
             </button>
           <//>`}
         ${open && html`
@@ -643,10 +662,10 @@ function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
               ${links.map(([id, href], i) => html`
                 <${motion.a} key=${id} href=${href} aria-current=${current === id ? 'page' : undefined}
                   onClick=${() => setOpen(false)} ...${item(i + 1)}>
-                  <span className="n">0${i + 1}</span><span className="t">${t[id]}</span>
+                  <span className="n">0${i + 1}</span><span className="t"><span className="br" aria-hidden="true">[</span>${t[id]}<span className="br" aria-hidden="true">]</span></span>
                 <//>`)}
             </nav>
-            <${motion.div} className="sheet-bottom" ...${item(3)}>
+            <${motion.div} className="sheet-bottom" ...${item(4)}>
               <div className="sheet-prefs">
                 <${LangSwitch} lang=${lang} setLang=${setLang} />
                 <${ThemeSwitch} lang=${lang} mode=${theme.mode} setMode=${theme.setMode} />
@@ -667,7 +686,7 @@ const typeFromHash = () => HASH_TYPE[location.hash.slice(1)] ?? 'all';
 Object.assign(copy.ru, {
   title: 'Работы: сайты, Telegram-боты и Mini Apps',
   skip: 'Перейти к содержанию',
-  label: 'Портфолио · заглушки по направлениям',
+  label: '// портфолио · заглушки по направлениям',
   h1: ['Как это', 'выглядит', ''],
   lead: 'По одному примеру на направление. Это заглушки: реальные работы появятся здесь после согласия заказчиков.',
   filterLabel: 'Тип работы',
@@ -684,7 +703,7 @@ Object.assign(copy.ru, {
     bot: ['Не терять заявки и не отвечать вручную на одни и те же вопросы.', 'Бот собирает ответы по шагам, присылает заявку владельцу в Telegram и напоминает клиенту о записи.'],
     miniapp: ['Дать клиенту записаться или выбрать товар, не покидая чат.', 'Приложение открывается в Telegram, берёт тему клиента и отправляет результат кнопкой внизу экрана.'],
   },
-  ctaLabel: 'Заказ',
+  ctaLabel: '// заказ',
   ctaH: ['Нужно', 'похожее', '?'],
   ctaLead: 'Кнопка откроет Telegram с готовым сообщением. Останется дописать, что нужно сделать.',
   footer: '© 2026 · Разработчик из Казахстана',
@@ -692,7 +711,7 @@ Object.assign(copy.ru, {
 Object.assign(copy.en, {
   title: 'Work: websites, Telegram bots and Mini Apps',
   skip: 'Skip to content',
-  label: 'Portfolio · placeholders by direction',
+  label: '// portfolio · placeholders by direction',
   h1: ['How it', 'looks', ''],
   lead: 'One example per direction. These are placeholders: real projects will appear here once clients agree.',
   filterLabel: 'Project type',
@@ -709,7 +728,7 @@ Object.assign(copy.en, {
     bot: ['Stop losing requests and stop answering the same questions by hand.', 'The bot collects answers step by step, sends the request to the owner in Telegram and reminds the client about the booking.'],
     miniapp: ['Let a client book or pick a product without leaving the chat.', 'The app opens in Telegram, follows the client theme and sends the result with the button at the bottom.'],
   },
-  ctaLabel: 'Order',
+  ctaLabel: '// order',
   ctaH: ['Need something', 'similar', '?'],
   ctaLead: 'The button opens Telegram with a message ready to send. Just add what you need.',
   footer: '© 2026 · Developer from Kazakhstan',
