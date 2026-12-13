@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test'
 
-// Консоль чистая. Префетч ссылки на /portfolio до задачи 6 даёт 404: его пропускаем, остальные ответы >= 400 считаются ошибкой.
+// Консоль чистая: любой ответ >= 400 считается ошибкой.
 function watchConsole(page: import('@playwright/test').Page) {
   const problems: string[] = []
   page.on('console', (m) => {
     if ((m.type() === 'error' || m.type() === 'warning') && !m.text().startsWith('Failed to load resource')) problems.push(m.text())
   })
   page.on('response', (r) => {
-    if (r.status() >= 400 && !new URL(r.url()).pathname.endsWith('/portfolio')) problems.push(`${r.status()} ${r.url()}`)
+    if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`)
   })
   page.on('pageerror', (e) => problems.push(e.message))
   return problems

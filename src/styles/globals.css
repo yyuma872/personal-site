@@ -59,9 +59,12 @@ img, svg { display: block; max-width: 100%; }
 .seg-theme button { letter-spacing: .01em; }
 @media (hover: hover) and (pointer: fine) { .seg button[aria-pressed="false"]:hover { color: var(--ink); } }
 
-.skip { position: fixed; left: 16px; top: 16px; z-index: 60; transform: translateY(-160%); }
-.skip:focus-visible { transform: none; }
-.skip:not(:focus-visible) { box-shadow: none; }
+.skip { position: fixed; left: 16px; top: 16px; z-index: 60; }
+/* Без фокуса ссылка visually hidden: нулевой видимый размер, на экране её нет ни в одной вёрстке. */
+.skip:not(:focus-visible) {
+  width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
 .mono { font-family: var(--font-mono); font-feature-settings: "calt" 0; }
 
 /* ===== ACCESSIBILITY ===== */

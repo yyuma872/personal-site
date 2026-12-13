@@ -10,8 +10,6 @@ const HOST = '[data-scene-particles]'
 function collectProblems(page: Page) {
   const problems: string[] = []
   page.on('console', (m) => {
-    // Страницы /portfolio пока нет (появится в задаче портфолио): prefetch ссылок капсулы и спутника даёт 404. Убрать после неё.
-    if (m.location().url.includes('/portfolio?_rsc=')) return
     if (m.type() === 'error' || m.type() === 'warning') problems.push(m.text())
   })
   page.on('pageerror', (e) => problems.push(e.message))

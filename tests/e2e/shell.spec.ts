@@ -135,3 +135,25 @@ test.describe('reduced motion', () => {
     await expect(page.locator(MENU_BTN)).toBeFocused()
   })
 })
+
+test.describe('ссылка «Перейти к содержанию»', () => {
+  for (const width of [1440, 390]) {
+    test(`${width}: без фокуса невидима, после Tab показана вверху слева`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/ru')
+      const skip = page.locator('a.skip')
+      const hidden = await skip.boundingBox()
+      // Нулевой видимый размер (visually hidden), а не только сдвиг за экран: сдвиг на телефоне терялся.
+      expect(hidden === null || (hidden.width <= 1 && hidden.height <= 1)).toBe(true)
+      await page.keyboard.press('Tab')
+      await expect(skip).toBeFocused()
+      const box = (await skip.boundingBox())!
+      expect(box.width).toBeGreaterThan(80)
+      expect(box.height).toBeGreaterThanOrEqual(40)
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x).toBeLessThan(40)
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.y).toBeLessThan(40)
+    })
+  }
+})
