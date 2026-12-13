@@ -1,0 +1,420 @@
+{
+  "common": {
+    "menu": "Menu",
+    "close": "Close menu",
+    "home": "Home",
+    "portfolio": "Work",
+    "resume": "Resume",
+    "order": "Order",
+    "orderTg": "Order via Telegram",
+    "lang": "Language",
+    "privacy": "Privacy policy",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeDark": "Dark",
+    "themeLight": "Light",
+    "orderText": "Hi! I would like to discuss a project.\nWhat I need: ",
+    "skip": "Skip to content",
+    "footer": "© 2026 · Developer from Kazakhstan"
+  },
+  "home": {
+    "title": "Websites, Telegram bots and Mini Apps · developer from Kazakhstan",
+    "h1Sr": "Websites, Telegram bots and Mini Apps to order",
+    "tag": "#!/usr/bin/env node",
+    "what": "What do I do?",
+    "pv": [
+      [
+        "site",
+        "done"
+      ],
+      [
+        "bot",
+        "online"
+      ],
+      [
+        "mini app",
+        ""
+      ]
+    ],
+    "pitch": [
+      "Websites, bots and Mini Apps,",
+      "from idea to server"
+    ],
+    "pitchMeta": "One developer · Kazakhstan",
+    "pfMore": "See more",
+    "pfStack": "sites · bots · mini apps",
+    "meLabel": "// 01 — about me",
+    "meH": "One person for the <hl>whole</hl> project",
+    "me": [
+      "I talk to you, design, write the code and put it on the server myself.",
+      "There are no managers in between: a message on Telegram comes straight to me.",
+      "I build interfaces that open fast on a phone and need no manual.",
+      "If there is a simpler way to solve it than you planned, I will tell you."
+    ],
+    "whoami": [
+      [
+        "$ whoami",
+        "a developer from Kazakhstan"
+      ],
+      [
+        "$ cat focus",
+        "sites · bots · mini apps"
+      ],
+      [
+        "$ ls stack",
+        "react · node.js · bot api"
+      ],
+      [
+        "$ open chat",
+        "Telegram, no middlemen"
+      ]
+    ],
+    "resumeLink": "[Resume] →",
+    "buildLabel": "// 02 — what I do",
+    "buildH": "I build the <hl>whole</hl> product",
+    "cmds": [
+      [
+        "$ site",
+        "Websites and landing pages that open fast on a phone and lead to a request."
+      ],
+      [
+        "$ bot",
+        "Telegram bots that take orders, answer common questions and send you notifications."
+      ],
+      [
+        "$ mini-app",
+        "Apps inside Telegram: booking, a catalogue or an account with nothing to install."
+      ],
+      [
+        "$ deploy",
+        "I put it on the server myself and keep it running after launch."
+      ]
+    ],
+    "worksLabel": "// 03 — work",
+    "worksH": "Work from the <hl>workshop</hl>",
+    "allWork": "[All work] →",
+    "rows": [
+      [
+        "web",
+        "Websites and landing pages",
+        "next.js · react"
+      ],
+      [
+        "bot",
+        "Bots for orders",
+        "bot api · node"
+      ],
+      [
+        "app",
+        "Apps inside Telegram",
+        "webapp sdk"
+      ]
+    ],
+    "ctaLabel": "// 04 — order",
+    "ctaH": "Let’s talk about your <hl>project</hl>",
+    "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
+    "write": "[Message me on Telegram]"
+  },
+  "portfolio": {
+    "close": "Close the story",
+    "title": "Work: websites, Telegram bots and Mini Apps",
+    "label": "// portfolio · placeholders by direction",
+    "h1": "How it <hl>looks</hl>",
+    "lead": "One example per direction. These are placeholders: real projects will appear here once clients agree.",
+    "filterLabel": "Project type",
+    "all": "All",
+    "site": "Websites",
+    "bot": "Bots",
+    "miniapp": "Mini Apps",
+    "typeOne": {
+      "site": "Website",
+      "bot": "Telegram bot",
+      "miniapp": "Mini App"
+    },
+    "shown": "Shown: {n}",
+    "open": "Open the story",
+    "year": "Year",
+    "stack": "Stack",
+    "link": "Link",
+    "noLink": "Will appear after launch",
+    "type": "Type",
+    "task": "The task",
+    "solution": "The solution",
+    "note": "A placeholder example: no real client and no real data.",
+    "story": {
+      "site": [
+        "Say what is sold on one screen and bring the visitor to a request.",
+        "A light page with no site builder: a large headline, one main button, fast on a phone."
+      ],
+      "bot": [
+        "Stop losing requests and stop answering the same questions by hand.",
+        "The bot collects answers step by step, sends the request to the owner in Telegram and reminds the client about the booking."
+      ],
+      "miniapp": [
+        "Let a client book or pick a product without leaving the chat.",
+        "The app opens in Telegram, follows the client theme and sends the result with the button at the bottom."
+      ]
+    },
+    "ctaLabel": "// order",
+    "ctaH": "Need something <hl>similar</hl>?",
+    "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
+    "works": {
+      "w1": [
+        "Service landing page",
+        "One page: what is sold, the price, a request button. Opens fast on a phone."
+      ],
+      "w2": [
+        "Request intake bot",
+        "Asks what is needed step by step and sends a ready request to the owner."
+      ],
+      "w3": [
+        "Appointment booking",
+        "Pick a day and time inside Telegram, confirm with the button at the bottom."
+      ],
+      "w4": [
+        "A maker’s business card site",
+        "A short intro, sample work and contacts. One screen, nothing extra."
+      ],
+      "w5": [
+        "Reminder bot",
+        "Reminds clients about a booking and lets them move it with one tap."
+      ],
+      "w6": [
+        "Catalogue with a cart",
+        "Products by category, a cart and checkout in the chat."
+      ],
+      "w7": [
+        "Catalogue and a Telegram request",
+        "A storefront without online payment: pick and message on Telegram."
+      ],
+      "w8": [
+        "FAQ bot",
+        "Answers common questions and calls a person when it does not know."
+      ],
+      "w9": [
+        "Client account",
+        "Order history and request status in an app inside Telegram."
+      ]
+    }
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "label": "// document",
+    "h1": "<hl>Privacy</hl> policy",
+    "draft": "Draft. The final text is prepared by legal.",
+    "lead": "Short and plain: what data the site owner sees, why, and how to delete it. Parts in brackets [...] are still being confirmed.",
+    "toc": "Contents",
+    "sections": [
+      [
+        "Who is the operator",
+        [
+          "The operator of personal data on this site is the site owner, an individual self-employed developer from Kazakhstan. Operator contacts: [to be given in the final edition]."
+        ]
+      ],
+      [
+        "What data is processed",
+        [
+          "When you write on Telegram, the owner receives your name, username, Telegram ID and the text of your message.",
+          "The site counts button presses only as a number and a date, with no IP address and no identifiers."
+        ]
+      ],
+      [
+        "Why and on what basis",
+        [
+          "The data is needed to reply to your message and discuss an order. Basis: you start the conversation yourself. [Legal will refine the wording of the basis and consent.]"
+        ]
+      ],
+      [
+        "Messages on Telegram",
+        [
+          "There are no forms on the site: the “Order” button opens Telegram with a ready text. The conversation happens on Telegram, and the owner sees only what you send."
+        ]
+      ],
+      [
+        "Click counter and analytics",
+        [
+          "Only an aggregated number of presses and a date are stored. No IP address, user agent or cookie identifier is recorded. [If this changes, the section will be updated.]"
+        ]
+      ],
+      [
+        "Cookies",
+        [
+          "The site sets no tracking cookies. Your chosen language and theme are kept in your browser (localStorage) and are not sent anywhere. [Legal will say whether a banner is needed.]"
+        ]
+      ],
+      [
+        "Hosting and logs",
+        [
+          "The site is hosted on Vercel (USA). The host keeps technical logs, including IP addresses, as an independent data controller under its own rules."
+        ]
+      ],
+      [
+        "Who receives the data",
+        [
+          "Telegram and the hosting provider receive the data. Both are outside Kazakhstan, so this is a cross-border transfer. [Legal will confirm the requirements.]"
+        ]
+      ],
+      [
+        "Retention and deletion",
+        [
+          "The conversation is kept while the order is discussed and worked on. Period afterwards: [to be given]. You can ask to delete the conversation."
+        ]
+      ],
+      [
+        "Your rights",
+        [
+          "You can request access to your data, correction or deletion, and withdraw consent.",
+          "Write to the contact below; a reply comes within a reasonable time: [legal will set the period]."
+        ]
+      ],
+      [
+        "Contact for requests",
+        [
+          "Owner’s Telegram: [to be given]. Write there with any data questions."
+        ]
+      ],
+      [
+        "Changes and edition date",
+        [
+          "The policy may be updated; the current version is always on this page. Edition date: [to be given]. Main law: Law of Kazakhstan “On Personal Data and Their Protection” of 21.05.2013 No. 94-V [legal will verify references]."
+        ]
+      ]
+    ]
+  },
+  "resume": {
+    "title": "Resume · developer of websites, Telegram bots and Mini Apps",
+    "run": [
+      "resume",
+      "updated"
+    ],
+    "h1": "A <hl>full-cycle</hl> developer",
+    "lead": "Websites, Telegram bots and Mini Apps: from the first talk about the task to the server and support after launch.",
+    "stubNote": "Experience and education are placeholders; the owner fills them in before launch.",
+    "noFile": "Files don’t download in the mockup",
+    "stub": "placeholder",
+    "fileMeta": "PDF · {pages} pages · {kb} KB · {date}",
+    "fileNote": "The PDF is in Russian: it is the version chosen for the site.",
+    "pdf": "[Download PDF]",
+    "sAbout": "// in short",
+    "sExp": "// experience",
+    "sStack": "// stack",
+    "sEdu": "// education",
+    "sCert": "// certificates",
+    "summary": "I build websites, Telegram bots and apps inside Telegram. I work alone: I discuss the task, design, write the code and put it on the server myself.",
+    "facts": [
+      [
+        "where",
+        "Kazakhstan, remote"
+      ],
+      [
+        "format",
+        "client projects"
+      ],
+      [
+        "languages",
+        "Russian, English B2"
+      ],
+      [
+        "contact",
+        "Telegram"
+      ]
+    ],
+    "when": "dates to be confirmed",
+    "role": "independent · client work",
+    "jobs": [
+      [
+        "Websites and landing pages",
+        [
+          "Pages that say what is sold and lead to a request.",
+          "Fast on a phone, a clear structure, one main button."
+        ],
+        "react · next.js · typescript"
+      ],
+      [
+        "Telegram bots",
+        [
+          "Step-by-step request intake and notifications to the owner.",
+          "Answers to common questions and booking reminders for clients."
+        ],
+        "node.js · bot api · postgres"
+      ],
+      [
+        "Mini Apps in Telegram",
+        [
+          "Booking, a catalogue and an account with nothing to install.",
+          "Telegram theme and buttons, user data verified on the server."
+        ],
+        "react · webapp sdk"
+      ],
+      [
+        "Server and support",
+        [
+          "I deploy projects myself and set up the domain and HTTPS.",
+          "I keep them running after launch and make changes."
+        ],
+        "linux · nginx · git"
+      ]
+    ],
+    "stackTitle": "stack.txt",
+    "stack": [
+      [
+        "$ frontend",
+        [
+          "react",
+          "typescript",
+          "next.js",
+          "css"
+        ]
+      ],
+      [
+        "$ backend",
+        [
+          "node.js",
+          "postgres",
+          "rest api"
+        ]
+      ],
+      [
+        "$ telegram",
+        [
+          "bot api",
+          "webapp sdk"
+        ]
+      ],
+      [
+        "$ ops",
+        [
+          "linux",
+          "nginx",
+          "git"
+        ]
+      ]
+    ],
+    "edu": [
+      [
+        "[University]",
+        "[years]",
+        "[Degree]: the owner will confirm."
+      ]
+    ],
+    "certs": [
+      [
+        "React course",
+        "Sep 2026"
+      ],
+      [
+        "TypeScript, advanced",
+        "Jun 2026"
+      ],
+      [
+        "English B2",
+        "Mar 2025"
+      ]
+    ],
+    "certNote": "Certificate files are kept in the dashboard, under Documents.",
+    "ctaLabel": "// contact",
+    "ctaH": "Let’s talk about your <hl>task</hl>",
+    "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
+    "write": "[Message me on Telegram]"
+  }
+}
