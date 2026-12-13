@@ -6,3 +6,12 @@ CLAUDE.local.md
 node_modules/
 graphify-out/
 .playwright-mcp/
+
+.next/
+out/
+.env*
+!.env.example
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
