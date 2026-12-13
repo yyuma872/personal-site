@@ -542,7 +542,7 @@ const SPRING = { type: 'spring', duration: 0.5, bounce: 0.15 };
 
 
 /* ===== Тексты: copy[lang]; kk добавляется ключом (тексты помечать «проверить носителем языка») ===== */
-const BRAND = 'HANDCODE'; // заглушка: владелец подставит своё название
+const BRAND = 'DEPLOY'; // девиз владельца
 const TG_USERNAME = 'USERNAME'; // заглушка до ответа владельца
 const copy = {
   ru: {
@@ -1157,7 +1157,7 @@ const useNarrow = () => {
 function Wordmark({ t }) {
   const narrow = useNarrow();
   const ref = useRef(null);
-  const lines = narrow ? [BRAND.slice(0, Math.ceil(BRAND.length / 2)), BRAND.slice(Math.ceil(BRAND.length / 2))] : [BRAND];
+  const lines = narrow && BRAND.length > 7 ? [BRAND.slice(0, Math.ceil(BRAND.length / 2)), BRAND.slice(Math.ceil(BRAND.length / 2))] : [BRAND];
   useLayoutEffect(() => {
     const h1 = ref.current;
     const fit = () => {

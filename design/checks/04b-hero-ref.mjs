@@ -40,7 +40,7 @@ async function composition(page, ctx) {
     return { wmW: wm.width, boxW: box.width, lines, rb: rb && { top: rb.top, bottom: rb.bottom, cx: rb.left + rb.width / 2 }, wmBottom: wm.bottom, wmTop: wm.top, vw: innerWidth };
   });
   if (r.wmW < r.boxW * 0.9) fails.push(`wordmark не во всю ширину: ${r.wmW.toFixed(0)} из ${r.boxW.toFixed(0)} px`);
-  const want = ctx.vp.name === '390' ? 2 : 1;
+  const want = 1; // DEPLOY короткий — одна строка и на 390
   if (r.lines !== want) fails.push(`wordmark: строк ${r.lines}, нужно ${want}`);
   if (!r.rb) fails.push('нет ленты в сцене');
   else {
