@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createRateLimiter, isOwnRequest, sourceKey } from '@/server/track'
+import { createRateLimiter, isOwnRequest } from '@/server/track'
 import { trackOrderClick } from '@/lib/order-link'
 
 const h = (init: Record<string, string>) => new Headers(init)
@@ -27,16 +27,6 @@ describe('createRateLimiter', () => {
     for (let i = 0; i < 50; i++) rl.hit(`k${i}`, 0)
     rl.hit('fresh', 120_000)
     expect(rl.size()).toBe(1)
-  })
-})
-
-describe('sourceKey', () => {
-  it('берёт первый адрес из x-forwarded-for', () => {
-    expect(sourceKey(h({ 'x-forwarded-for': ' 1.2.3.4, 10.0.0.1' }))).toBe('1.2.3.4')
-  })
-  it('запасной x-real-ip, затем общий ключ', () => {
-    expect(sourceKey(h({ 'x-real-ip': '5.6.7.8' }))).toBe('5.6.7.8')
-    expect(sourceKey(h({}))).toBe('shared')
   })
 })
 

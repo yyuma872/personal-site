@@ -20,12 +20,6 @@ export function createRateLimiter({ limit, windowMs, sweepAbove = 1000 }: { limi
   }
 }
 
-// Источник по заголовку прокси. Без заголовка все делят один общий ключ.
-export function sourceKey(headers: Headers): string {
-  const ip = headers.get('x-forwarded-for')?.split(',')[0].trim() || headers.get('x-real-ip')?.trim()
-  return ip || 'shared'
-}
-
 // Фильтр мусора, не защита: заголовки подделываются вне браузера.
 export function isOwnRequest(headers: Headers): boolean {
   const fetchSite = headers.get('sec-fetch-site')

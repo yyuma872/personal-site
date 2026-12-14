@@ -10,7 +10,8 @@ import { cookieHeader, enableTotp, totpCode } from '../setup/auth'
 const pool = new Pool({ connectionString: process.env.DATABASE_URL })
 const db = drizzle({ client: pool })
 const BASE = 'http://localhost:3000'
-const auth = createAuth(db, { secret: process.env.BETTER_AUTH_SECRET!, baseURL: BASE })
+// Тесты разводят лимиты по IP через X-Forwarded-For, как будто перед сервером стоит прокси на 127.0.0.1.
+const auth = createAuth(db, { secret: process.env.BETTER_AUTH_SECRET!, baseURL: BASE, trustedProxy: '127.0.0.1' })
 
 afterAll(() => pool.end())
 
@@ -118,6 +119,21 @@ describe('rate limit: не больше 5 попыток в минуту', () =>
       expect((await post('/two-factor/verify-totp', { code: wrong }, { ip, cookie })).status).toBe(401)
     }
     expect((await post('/two-factor/verify-totp', { code: totpCode(totpURI) }, { ip, cookie })).status).toBe(429)
+  })
+
+  it('без прокси (TRUSTED_PROXY пуст) подменённый X-Forwarded-For не обходит лимит', async () => {
+    const direct = createAuth(db, { secret: process.env.BETTER_AUTH_SECRET!, baseURL: BASE, trustedProxy: '' })
+    await pool.query(`delete from rate_limit where key like '127.0.0.1|%'`)
+    const signIn = (i: number) =>
+      direct.handler(
+        new Request(`${BASE}/api/auth/sign-in/email`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': `198.51.100.${i}` },
+          body: JSON.stringify({ email: 'nobody@test.local', password: `wrong password ${i}` }),
+        }),
+      )
+    for (let i = 1; i <= 5; i++) expect((await signIn(i)).status).toBe(401)
+    expect((await signIn(6)).status).toBe(429)
   })
 
   it('счётчики хранятся в БД, а не в памяти процесса', async () => {

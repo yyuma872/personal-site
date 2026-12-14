@@ -3,6 +3,7 @@ import { CATEGORIES, MAX_DOC_BYTES } from '@/lib/documents'
 import { checkUpload, sanitizeName, UploadError } from '@/server/docs/file'
 import { createDocument, listDocumentItems } from '@/server/docs/store'
 import { ownerErrorResponse, requireOwner } from '@/server/guard'
+import { clientIp } from '@/server/client-ip'
 import { createRateLimiter, isOwnRequest } from '@/server/track'
 
 // Тело с запасом на границы multipart и поле category. Больше — 413, не дочитывая.
@@ -53,7 +54,7 @@ const fields = z.object({ category: z.enum(CATEGORIES), file: z.instanceof(File)
 export async function POST(request: Request) {
   return guarded(async () => {
     if (!isOwnRequest(request.headers)) return error(403, 'forbidden')
-    if (!limiter.hit('owner')) return new Response(null, { status: 429, headers: { 'Retry-After': '60' } })
+    if (!limiter.hit(clientIp(request))) return new Response(null, { status: 429, headers: { 'Retry-After': '60' } })
     const body = await readLimited(request)
     const form = await new Response(new Uint8Array(body), { headers: { 'content-type': request.headers.get('content-type') ?? '' } })
       .formData()

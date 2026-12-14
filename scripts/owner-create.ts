@@ -51,6 +51,8 @@ try {
   const auth = createAuth(drizzle({ client: pool }), {
     secret: BETTER_AUTH_SECRET,
     baseURL: BETTER_AUTH_URL ?? 'http://localhost:3000',
+    // Скрипт не принимает HTTP-запросов: источник IP ему не нужен.
+    trustedProxy: '',
   })
   // Проверка до вопроса о пароле: повторный запуск ничего не спрашивает и не меняет.
   const found = await (await auth.$context).internalAdapter.findUserByEmail(email, { includeAccounts: true })

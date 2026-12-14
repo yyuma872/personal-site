@@ -10,7 +10,7 @@ import { cookieHeader, enableTotp, totpCode } from '../setup/auth'
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL })
 const db = drizzle({ client: pool })
-const auth = createAuth(db, { secret: process.env.BETTER_AUTH_SECRET!, baseURL: 'http://localhost:3000' })
+const auth = createAuth(db, { secret: process.env.BETTER_AUTH_SECRET!, baseURL: 'http://localhost:3000', trustedProxy: '127.0.0.1' })
 const PASSWORD = 'correct horse battery'
 
 afterAll(() => pool.end())

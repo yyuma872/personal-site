@@ -9,5 +9,5 @@ let auth: Auth | undefined
 export function getAuth(): Auth {
   if (auth) return auth
   const env = getEnv()
-  return (auth = createAuth(getDb(), { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL }))
+  return (auth = createAuth(getDb(), { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL, trustedProxy: env.TRUSTED_PROXY }))
 }

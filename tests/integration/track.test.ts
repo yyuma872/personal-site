@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDb, getPool } from '@/server/db/client'
 import { orderClicks } from '@/server/db/schema'
 import { almatyDay } from '@/lib/dashboard/clicks'
@@ -7,6 +7,7 @@ const { POST, resetLimiter } = await import('@/app/api/track/order/route')
 
 const db = getDb()
 afterAll(() => getPool().end())
+afterEach(() => vi.unstubAllEnvs())
 beforeEach(async () => {
   resetLimiter()
   await db.delete(orderClicks)
@@ -33,11 +34,17 @@ describe('POST /api/track/order', () => {
     expect(res.status).toBe(403)
     expect(await db.select().from(orderClicks)).toHaveLength(0)
   })
-  it('31-й запрос за минуту с одного IP даёт 429 и не считается', async () => {
-    const headers = { 'sec-fetch-site': 'same-origin', 'x-forwarded-for': '9.9.9.9' }
+  it('за nginx: 31-й запрос за минуту с одного IP даёт 429 и не считается', async () => {
+    vi.stubEnv('TRUSTED_PROXY', 'nginx')
+    const headers = { 'sec-fetch-site': 'same-origin', 'x-real-ip': '9.9.9.9' }
     for (let i = 0; i < 30; i++) expect((await POST(req(headers))).status).toBe(204)
     expect((await POST(req(headers))).status).toBe(429)
     expect((await db.select().from(orderClicks))[0].count).toBe(30)
-    expect((await POST(req({ ...headers, 'x-forwarded-for': '8.8.8.8' }))).status).toBe(204)
+    expect((await POST(req({ ...headers, 'x-real-ip': '8.8.8.8' }))).status).toBe(204)
+  })
+  it('без прокси (TRUSTED_PROXY пуст) подменённый X-Forwarded-For не обходит лимит', async () => {
+    vi.stubEnv('TRUSTED_PROXY', '')
+    for (let i = 0; i < 30; i++) expect((await POST(req({ 'sec-fetch-site': 'same-origin', 'x-forwarded-for': `198.51.100.${i}` }))).status).toBe(204)
+    expect((await POST(req({ 'sec-fetch-site': 'same-origin', 'x-forwarded-for': '198.51.100.250' }))).status).toBe(429)
   })
 })

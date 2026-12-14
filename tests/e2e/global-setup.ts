@@ -17,7 +17,7 @@ export default async function globalSetup() {
   try {
     // Работы портфолио из заглушек: тесты 2a по портфолио идут на данных из БД.
     await seedWorks(pool)
-    const auth = createAuth(drizzle({ client: pool }), { secret: E2E_AUTH_SECRET, baseURL: E2E_BASE_URL })
+    const auth = createAuth(drizzle({ client: pool }), { secret: E2E_AUTH_SECRET, baseURL: E2E_BASE_URL, trustedProxy: '' })
     for (const email of Object.values(E2E_USERS)) await createOwner(auth, { email, password: E2E_PASSWORD })
     for (const kind of FAILING_KINDS) {
       for (const side of FAILING_SIDES) await createOwner(auth, { email: `${kind}-${side}@e2e.test`, password: E2E_PASSWORD })

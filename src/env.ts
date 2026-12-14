@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { decodeKek } from '@/server/crypto/kek'
+import { parseTrustedProxy } from '@/server/client-ip'
 
 // Только серверные переменные. Полный список и назначение: docs/project/env.md.
 const common = z.object({
@@ -25,6 +26,11 @@ const common = z.object({
     .trim()
     .toLowerCase()
     .pipe(z.email({ error: 'нужна почта вида name@example.com' })),
+  // Откуда брать IP клиента для лимитов (src/server/client-ip.ts). Пусто: прокси нет, заголовкам не верим.
+  TRUSTED_PROXY: z
+    .string()
+    .default('')
+    .refine((v) => parseTrustedProxy(v) !== null, 'нужно пусто, nginx, vercel, cloudflare или список IP/CIDR через запятую'),
 })
 
 const required = (name: string) => z.string({ error: `обязателен при STORAGE_DRIVER=s3` }).min(1, `${name} пуст`)

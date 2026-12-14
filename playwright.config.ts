@@ -16,6 +16,8 @@ const serverEnv = {
   BETTER_AUTH_SECRET: E2E_AUTH_SECRET,
   BETTER_AUTH_URL: E2E_BASE_URL,
   OWNER_EMAIL: E2E_USERS.owner,
+  // Тесты разводят лимиты по IP заголовком X-Forwarded-For: сервер считает себя за прокси на loopback.
+  TRUSTED_PROXY: '127.0.0.1,::1',
 }
 
 const worksAdmin = /portfolio-admin\.spec\.ts/
