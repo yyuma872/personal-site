@@ -47,11 +47,9 @@ test.describe('главная панель', () => {
     await expect(page.locator('[data-widget="recentNotes"]')).toContainText('Заметок пока нет')
     await expect(page.locator('[data-widget="recentNotes"]')).toContainText('Появятся в этапе базы знаний')
     await expect(page.locator('[data-widget="botStatus"]')).toContainText('Статус появится в этапе бота')
-    for (const id of ['quickUpload', 'recentDocs']) {
-      const w = page.locator(`[data-widget="${id}"]`)
-      await expect(w).toContainText('Документов пока нет')
-      await expect(w.getByRole('link', { name: /Документы|Все документы/ }).first()).toHaveAttribute('href', '/dashboard/documents')
-    }
+    // Содержимое этих двух блоков (настоящие документы) проверяет documents.spec.ts: он идёт параллельно и меняет таблицу.
+    await expect(page.locator('[data-widget="recentDocs"]').getByRole('link', { name: 'Все документы' })).toHaveAttribute('href', '/dashboard/documents')
+    await expect(page.locator('[data-widget="quickUpload"] [data-quick-upload]')).toBeVisible()
   })
 
   test('виджет кликов: данные из order_clicks за 7 и 30 дней, пустые дни нулями', async ({ page }) => {
@@ -112,7 +110,7 @@ test.describe('главная панель', () => {
 })
 
 test('разделы без страницы показывают «Скоро» внутри оболочки, а не 404', async ({ page }) => {
-  for (const path of ['documents', 'knowledge', 'portfolio']) {
+  for (const path of ['knowledge', 'portfolio']) {
     const res = await page.goto(`/dashboard/${path}`)
     expect(res?.status()).toBe(200)
     await expect(page.getByText('Скоро', { exact: true })).toBeVisible()

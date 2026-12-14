@@ -38,8 +38,8 @@ test.describe('экран входа', () => {
     await step.locator('[data-code-digit]').first().fill(ownerCode())
     await page.waitForURL('/dashboard')
     await expect(page.locator('[data-dashboard]')).toContainText(E2E_USERS.owner)
-    // Охрана пропускает владельца; сам API документов появится в задаче 6.
-    expect((await page.request.get('/api/documents')).status()).toBe(501)
+    // Охрана пропускает владельца: список документов.
+    expect((await page.request.get('/api/documents')).status()).toBe(200)
   })
 
   test('неверный код показывает ошибку и очищает поля', async ({ page }) => {

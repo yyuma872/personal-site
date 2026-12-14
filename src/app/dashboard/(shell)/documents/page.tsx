@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
-import { ComingSoon } from '@/components/dashboard/ComingSoon'
+import { DocumentsView } from '@/components/dashboard/documents/DocumentsView'
+import { listDocuments } from '@/server/documents'
 import { requireOwnerPage } from '@/server/guard'
+import '@/styles/documents.css'
 
 export const metadata: Metadata = { title: 'Документы' }
 
 export default async function Page() {
   await requireOwnerPage()
-  return <ComingSoon title="Мои" hl="документы" note="Раздел откроется в следующей задаче этапа: зашифрованное хранилище документов." />
+  return <DocumentsView initial={await listDocuments()} />
 }

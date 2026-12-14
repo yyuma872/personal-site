@@ -8,6 +8,7 @@ export const STACK = [
   ['ops', ['linux', 'nginx', 'git']],
 ] as const
 
-// PDF один для обеих локалей, язык файла показывается рядом. Файл кладёт владелец в public/files.
-// В 2b адрес придёт из «Документов» кабинета по пометке «на сайте».
-export const RESUME_PDF = { href: '/files/resume-ru.pdf', file: 'resume-ru.pdf', lang: 'RU' } as const
+// PDF отдаёт /files/resume-{locale}.pdf из «Документов» кабинета по пометке «на сайте» (задача 6 этапа 2b).
+// Для en без английской версии сервер отдаёт русскую; подпись языка — в messages (resume.fileMeta).
+export const resumePdf = (locale: string) => ({ href: `/files/resume-${locale}.pdf`, file: `resume-${locale}.pdf` })
+export const RESUME_PDF = { lang: 'RU' } as const

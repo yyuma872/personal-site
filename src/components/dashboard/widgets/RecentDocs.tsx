@@ -1,7 +1,8 @@
 import Link from 'next/link'
+import { EXT_LABEL, fmtDate, fmtSize, type DocItem } from '@/lib/documents'
 import { Arrow, WidgetHead } from './parts'
 
-export function RecentDocs() {
+export function RecentDocs({ docs }: { docs: DocItem[] }) {
   return (
     <>
       <WidgetHead id="recentDocs">
@@ -16,12 +17,32 @@ export function RecentDocs() {
         </svg>
         Хранятся зашифрованными
       </span>
-      <div className="w-empty">
-        <b>Документов пока нет</b>
-        <span className="small">
-          Они появятся в <Link href="/dashboard/documents">разделе «Документы»</Link>
-        </span>
-      </div>
+      {docs.length ? (
+        <ul className="w-list" data-recent-docs="">
+          {docs.map((d) => (
+            <li key={d.id}>
+              <Link className="w-row" href="/dashboard/documents">
+                <span className="ft" aria-hidden="true">
+                  {EXT_LABEL[d.mime]}
+                </span>
+                <span>
+                  <span className="t">{d.name}</span>
+                  <span className="m">
+                    {fmtSize(d.size)} · {fmtDate(d.createdAt)}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="w-empty">
+          <b>Документов пока нет</b>
+          <span className="small">
+            Они появятся в <Link href="/dashboard/documents">разделе «Документы»</Link>
+          </span>
+        </div>
+      )}
     </>
   )
 }

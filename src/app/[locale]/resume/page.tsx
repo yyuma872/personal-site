@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { pageMetadata } from '@/lib/page-metadata'
 import { getTranslations } from 'next-intl/server'
 import { OrderButton } from '@/components/shell/OrderButton'
-import { RESUME_PDF, STACK } from '@/content/resume'
+import { RESUME_PDF, resumePdf, STACK } from '@/content/resume'
 import '@/styles/doc.css'
 import '@/styles/resume.css'
 
@@ -24,7 +24,9 @@ function Section({ id, label, children }: { id: string; label: string; children:
   )
 }
 
-export default async function ResumePage() {
+export default async function ResumePage({ params }: Props) {
+  const { locale } = await params
+  const pdf = resumePdf(locale)
   const t = await getTranslations('resume')
   const hl = { hl: (c: ReactNode) => <em className="hl">{c}</em> }
   const stub = <span className="stub" data-stub="">[{t('stub')}]</span>
@@ -48,13 +50,13 @@ export default async function ResumePage() {
           <div className="file-row">
             <span className="file-ic" aria-hidden="true">PDF</span>
             <span>
-              <span className="file-name" data-pdf-name="">{RESUME_PDF.file}</span>
+              <span className="file-name" data-pdf-name="">{pdf.file}</span>
               <br />
               <span className="file-meta" data-pdf-lang="">{t('fileMeta')}</span>
             </span>
           </div>
           {fileNote && <p className="small">{fileNote}</p>}
-          <a className="btn btn-primary" href={RESUME_PDF.href} download={RESUME_PDF.file} data-pdf="" type="application/pdf">
+          <a className="btn btn-primary" href={pdf.href} download={pdf.file} data-pdf="" type="application/pdf">
             {t('pdf')}
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M8 2.5v9M4 8l4 4 4-4M3 14h10" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />

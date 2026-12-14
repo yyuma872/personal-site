@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, useTransition } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import type { ClicksData } from '@/lib/dashboard/clicks'
+import type { DocItem } from '@/lib/documents'
 import { WIDGET_IDS, type WidgetId } from '@/lib/dashboard/layout'
 import { saveLayout } from '@/server/dashboard'
 import { EASE_OUT } from '@/components/shell/motion'
@@ -10,11 +11,11 @@ import { EditLayout } from './EditLayout'
 import { WidgetPicker } from './WidgetPicker'
 import { Widget } from './widgets/Widget'
 
-type Props = { initial: WidgetId[]; clicks: ClicksData; dateLabel: string; greeting: { lead: string; word: string } }
+type Props = { initial: WidgetId[]; clicks: ClicksData; docs: DocItem[]; dateLabel: string; greeting: { lead: string; word: string } }
 
 const exit = { opacity: 0, transition: { duration: 0.15 } }
 
-export function DashboardView({ initial, clicks, dateLabel, greeting }: Props) {
+export function DashboardView({ initial, clicks, docs, dateLabel, greeting }: Props) {
   const [order, setOrder] = useState(initial)
   const [editing, setEditing] = useState(false)
   const [picker, setPicker] = useState(false)
@@ -90,7 +91,7 @@ export function DashboardView({ initial, clicks, dateLabel, greeting }: Props) {
             <motion.div key="grid" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={exit} transition={{ duration: 0.3, ease: EASE_OUT }}>
               <div className="dash-grid" data-dash-grid="">
                 {order.map((id) => (
-                  <Widget key={id} id={id} clicks={clicks} />
+                  <Widget key={id} id={id} clicks={clicks} docs={docs} />
                 ))}
               </div>
             </motion.div>

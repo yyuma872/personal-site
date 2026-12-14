@@ -10,6 +10,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import { user } from './auth-schema'
@@ -54,6 +55,9 @@ export const documents = pgTable(
   (t) => [
     check('documents_size_check', sql`${t.size} between 0 and 4194304`),
     check('documents_locale_check', sql`${t.locale} in ('ru', 'en')`),
+    // «На сайте» только резюме с языком, и не больше одного на язык (задача 6).
+    check('documents_show_on_site_check', sql`not ${t.showOnSite} or (${t.category} = 'resume' and ${t.locale} is not null)`),
+    uniqueIndex('documents_site_locale_uq').on(t.locale).where(sql`${t.showOnSite}`),
   ],
 )
 
