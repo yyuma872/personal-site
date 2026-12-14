@@ -12,6 +12,8 @@ export const authOptions = {
   appName: 'personal-site',
   // Регистрации нет: владелец создаётся командой npm run owner:create (src/server/owner.ts).
   emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: MIN_PASSWORD_LENGTH },
+  // Кабинет с личными документами: украденная cookie живёт не больше 3 дней, продление не чаще раза в сутки (env.md).
+  session: { expiresIn: 3 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
   plugins: [
     // Резервных кодов 10 (значение по умолчанию). Блокировка аккаунта после 10 неверных кодов
     // на 15 минут тоже по умолчанию: она считает ошибки на аккаунт, rate limit ниже — на IP.
