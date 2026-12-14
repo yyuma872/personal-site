@@ -20,6 +20,8 @@ export const E2E_USERS = {
 
 // Секрет TOTP и резервные коды владельца пишет проект setup (auth.setup.ts) после первой настройки через экран.
 export const OWNER_STATE = 'tests/e2e/.auth/owner.json'
+// Сессия владельца после первого входа: остальные спецификации кабинета берут её через storageState.
+export const OWNER_SESSION = 'tests/e2e/.auth/owner-session.json'
 export type OwnerState = { secret: string; backupCodes: string[] }
 
 // Global setup передаёт otpauth-URI вспомогательных пользователей воркерам через окружение.
