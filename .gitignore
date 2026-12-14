@@ -13,5 +13,7 @@ out/
 !.env.example
 playwright-report/
 test-results/
+# Локальное fs-хранилище документов (STORAGE_FS_DIR по умолчанию)
+.data/
 *.tsbuildinfo
 next-env.d.ts

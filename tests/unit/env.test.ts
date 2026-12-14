@@ -1,23 +1,100 @@
+import { randomBytes } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { parseEnv } from '@/env'
 
+const KEK = randomBytes(32).toString('base64')
+const base = { DATABASE_URL: 'postgres://u:p@localhost:5432/db', DOCS_KEK: KEK, STORAGE_DRIVER: 'fs' }
+const s3 = {
+  S3_ENDPOINT: 'https://acc.r2.cloudflarestorage.com',
+  S3_BUCKET: 'docs',
+  S3_ACCESS_KEY_ID: 'id',
+  S3_SECRET_ACCESS_KEY: 'secret',
+}
+
 describe('parseEnv', () => {
   it('без DATABASE_URL падает с понятной ошибкой, где названа переменная', () => {
-    expect(() => parseEnv({})).toThrow(/DATABASE_URL/)
+    expect(() => parseEnv({ ...base, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/)
   })
 
   it('отклоняет DATABASE_URL не в формате postgres URL', () => {
-    expect(() => parseEnv({ DATABASE_URL: 'localhost:5432/db' })).toThrow(/DATABASE_URL/)
+    expect(() => parseEnv({ ...base, DATABASE_URL: 'localhost:5432/db' })).toThrow(/DATABASE_URL/)
   })
 
   it('не печатает значение переменной в ошибке', () => {
-    expect(() => parseEnv({ DATABASE_URL: 'mysql://u:secret-pass@h/db' })).toThrow(
+    expect(() => parseEnv({ ...base, DATABASE_URL: 'mysql://u:secret-pass@h/db' })).toThrow(
       expect.not.objectContaining({ message: expect.stringContaining('secret-pass') }),
     )
   })
 
   it('принимает корректный postgres URL', () => {
-    const url = 'postgres://u:p@localhost:5432/db'
-    expect(parseEnv({ DATABASE_URL: url }).DATABASE_URL).toBe(url)
+    expect(parseEnv(base).DATABASE_URL).toBe(base.DATABASE_URL)
+  })
+})
+
+describe('parseEnv: DOCS_KEK', () => {
+  it('отдаёт KEK как Buffer из 32 байт', () => {
+    const kek = parseEnv(base).DOCS_KEK
+    expect(Buffer.isBuffer(kek)).toBe(true)
+    expect(kek.equals(Buffer.from(KEK, 'base64'))).toBe(true)
+  })
+
+  it('без DOCS_KEK падает', () => {
+    expect(() => parseEnv({ ...base, DOCS_KEK: undefined })).toThrow(/DOCS_KEK/)
+  })
+
+  it.each([
+    ['31 байт', randomBytes(31).toString('base64')],
+    ['33 байта', randomBytes(33).toString('base64')],
+    ['16 байт', randomBytes(16).toString('base64')],
+    ['пустая строка', ''],
+    ['не base64', '!'.repeat(44)],
+    ['base64 с мусором внутри', KEK.slice(0, 20) + '*' + KEK.slice(21)],
+    ['hex вместо base64', randomBytes(32).toString('hex')],
+  ])('отклоняет KEK: %s', (_, value) => {
+    expect(() => parseEnv({ ...base, DOCS_KEK: value })).toThrow(/DOCS_KEK/)
+  })
+
+  it('не печатает KEK в ошибке', () => {
+    const bad = randomBytes(31).toString('base64')
+    expect(() => parseEnv({ ...base, DOCS_KEK: bad })).toThrow(
+      expect.not.objectContaining({ message: expect.stringContaining(bad) }),
+    )
+  })
+})
+
+describe('parseEnv: хранилище', () => {
+  it('для fs по умолчанию берёт каталог .data/storage', () => {
+    const env = parseEnv(base)
+    expect(env.STORAGE_DRIVER === 'fs' && env.STORAGE_FS_DIR).toBe('.data/storage')
+  })
+
+  it('для fs берёт STORAGE_FS_DIR, если задан', () => {
+    const env = parseEnv({ ...base, STORAGE_FS_DIR: '/srv/docs' })
+    expect(env.STORAGE_DRIVER === 'fs' && env.STORAGE_FS_DIR).toBe('/srv/docs')
+  })
+
+  it('без STORAGE_DRIVER падает', () => {
+    expect(() => parseEnv({ ...base, STORAGE_DRIVER: undefined })).toThrow(/STORAGE_DRIVER/)
+  })
+
+  it('отклоняет неизвестный STORAGE_DRIVER', () => {
+    expect(() => parseEnv({ ...base, STORAGE_DRIVER: 'blob' })).toThrow(/STORAGE_DRIVER/)
+  })
+
+  it('для fs не требует S3_*', () => {
+    expect(() => parseEnv(base)).not.toThrow()
+  })
+
+  it('для s3 требует все S3_* и называет недостающую', () => {
+    expect(() => parseEnv({ ...base, STORAGE_DRIVER: 's3', ...s3, S3_BUCKET: undefined })).toThrow(/S3_BUCKET/)
+  })
+
+  it('для s3 по умолчанию region = auto', () => {
+    const env = parseEnv({ ...base, STORAGE_DRIVER: 's3', ...s3 })
+    expect(env.STORAGE_DRIVER === 's3' && env.S3_REGION).toBe('auto')
+  })
+
+  it('для s3 отклоняет S3_ENDPOINT не URL', () => {
+    expect(() => parseEnv({ ...base, STORAGE_DRIVER: 's3', ...s3, S3_ENDPOINT: 'not a url' })).toThrow(/S3_ENDPOINT/)
   })
 })

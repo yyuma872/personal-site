@@ -38,4 +38,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - name: e2e
+        run: |
+          # instrumentation.ts не даёт серверу стартовать без DOCS_KEK: ключ одноразовый на прогон.
+          DOCS_KEK="$(openssl rand -base64 32)"
+          echo "::add-mask::$DOCS_KEK"
+          DOCS_KEK="$DOCS_KEK" npm run e2e
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
+          STORAGE_DRIVER: fs

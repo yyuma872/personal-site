@@ -6,6 +6,8 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 
 Серверные переменные проверяет `src/env.ts` (zod). Модуль помечен `server-only`, в клиентский код его не импортировать. При ошибке выводятся имя переменной и требование к ней, значение не печатается.
 
+Проверка при старте: `src/instrumentation.ts` (`register`, node runtime) вызывает `getEnv()` и при ошибке завершает процесс с кодом 1. Без этого Next 16 продолжает слушать порт и отвечает 500 на каждый запрос. Значит, `npm start` и `npm run e2e` требуют `DATABASE_URL`, `DOCS_KEK` и `STORAGE_DRIVER`. `next build` переменных не требует.
+
 ## Список
 
 | Переменная | Обязательна | С какой задачи проверяется в `src/env.ts` | Формат и назначение |
@@ -13,14 +15,14 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `DATABASE_URL` | да (рантайм, миграции) | 1 | `postgres://user:password@host:5432/db` или `postgresql://…`. Для Neon в конце `?sslmode=require` |
 | `BETTER_AUTH_SECRET` | да | 3 | случайная строка не короче 32 символов: `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | да | 3 | базовый URL сайта, например `http://localhost:3000` |
-| `DOCS_KEK` | да | 2 | главный ключ документов: ровно 32 байта в base64, `openssl rand -base64 32`. **Потеря = потеря всех документов**, хранить копию отдельно (architecture.md §2.3) |
-| `STORAGE_DRIVER` | да | 2 | `fs` (локально и в тестах) или `s3` (R2 или сервер) |
-| `STORAGE_FS_DIR` | при `fs` | 2 | каталог для зашифрованных файлов, вне `public/` |
-| `S3_ENDPOINT` | при `s3` | 2 | endpoint S3-совместимого хранилища |
+| `DOCS_KEK` | да (рантайм) | 2 | главный ключ документов: ровно 32 байта в base64 (44 символа с `=` в конце), `openssl rand -base64 32`. Проверка строгая: символы вне base64 и другая длина отклоняются. **Потеря = потеря всех документов**, хранить копию отдельно (architecture.md §2.3) |
+| `STORAGE_DRIVER` | да (рантайм) | 2 | `fs` (локально и в тестах) или `s3` (R2 или сервер). Значения по умолчанию нет намеренно: на Vercel диск временный, и `fs` молча терял бы файлы |
+| `STORAGE_FS_DIR` | нет | 2 | каталог для зашифрованных файлов при `fs`, по умолчанию `.data/storage` (в `.gitignore`). Вне `public/` |
+| `S3_ENDPOINT` | при `s3` | 2 | URL S3-совместимого хранилища, `https://<account>.r2.cloudflarestorage.com` для R2 |
 | `S3_BUCKET` | при `s3` | 2 | имя бакета |
 | `S3_ACCESS_KEY_ID` | при `s3` | 2 | ключ доступа, ограниченный одним бакетом |
 | `S3_SECRET_ACCESS_KEY` | при `s3` | 2 | секрет ключа |
-| `S3_REGION` | при `s3` | 2 | для R2 `auto` |
+| `S3_REGION` | нет | 2 | по умолчанию `auto` (R2). Для MinIO обычно `us-east-1` |
 
 Только для тестов:
 
@@ -57,13 +59,15 @@ npm run test:unit      # без БД
 
 ```dotenv
 DATABASE_URL=postgres://personal_site:dev@localhost:5432/personal_site
+STORAGE_DRIVER=fs
+# DOCS_KEK= сгенерировать своё: openssl rand -base64 32
 ```
 
 Если тестовая БД недоступна, `npm test` падает с сообщением «Тестовая БД недоступна… запустите scripts/db-local.sh». Тесты не пропускаются молча.
 
 ## CI
 
-`.github/workflows/ci.yml` поднимает service container `postgres:16` (пользователь `personal_site`, пароль `dev`, БД `personal_site_test`; это одноразовая БД раннера, а не секрет) и задаёт `DATABASE_URL_TEST`. Шаги: миграции на пустую БД, затем проверка, что схема не требует новой миграции, затем `npm test`. Для `next build` переменные не нужны: публичные страницы БД не используют.
+`.github/workflows/ci.yml` поднимает service container `postgres:16` (пользователь `personal_site`, пароль `dev`, БД `personal_site_test`; это одноразовая БД раннера, а не секрет) и задаёт `DATABASE_URL_TEST`. Шаги: миграции на пустую БД, затем проверка, что схема не требует новой миграции, затем `npm test`. Для `next build` переменные не нужны: публичные страницы БД не используют. Для e2e (`npm start` внутри Playwright) CI генерирует одноразовый `DOCS_KEK` (`openssl rand -base64 32`, маскируется в логе) и задаёт `STORAGE_DRIVER=fs` и `DATABASE_URL`. Интеграционные тесты берут одноразовый KEK из `vitest.config.ts`.
 
 ## Продакшен
 
