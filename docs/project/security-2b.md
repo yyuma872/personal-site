@@ -306,6 +306,28 @@
 - Драйвер S3 вживую (только код и юнит-тесты), поведение `X-Forwarded-For` на Vercel, конфигурация будущего прокси на VPS.
 - Атаки на внешние системы не проводились. Все запросы шли к локальному серверу с тестовой БД.
 
+## Исправления
+
+Дата: 2026-12-14. Вердикт выше не менялся, его выставит повторная проверка. Приняты как остаточный риск и не трогались: L1, L2, L3, L6 и I1 (`npm audit`, цепочка drizzle-kit).
+
+| Находка | Что сделано | Коммит | Тест |
+|---|---|---|---|
+| M1 (a) | Хук `after` на `/two-factor/verify-totp` (`src/server/auth-guard.ts`): при первом подтверждении кода пишет `auth_guard.two_factor_enabled_at` = `created_at` новой сессии и удаляет все остальные сессии пользователя. `/two-factor/disable` сбрасывает отметку. `requireOwner` (`src/server/guard.ts`, `issuedAfterTotp`) даёт 403 сессии, созданной раньше отметки, или если отметки нет. Миграция `0004_owner_totp_enabled_at` добавляет колонку и для уже включённого TOTP ставит время миграции: старые сессии перестают открывать кабинет | `d35b5f1` | `tests/integration/owner-sessions.test.ts`: сессия по паролю, полученная до включения TOTP в другой сессии, получает 401/403 на `GET /api/documents` и в server action `listDocuments` (без клиентского `revokeOtherSessions`); сессия старше отметки не проходит, даже если её не удалили; новая сессия проходит |
+| M1 (b) | `npm run owner:create` сразу настраивает TOTP: QR в терминале (`qrcode`, `type: 'terminal'`), ключ и `otpauth`-URI, ввод кода (до 5 попыток), резервные коды. Путь тот же, что у Better Auth (`enableTwoFactor` → `verifyTOTP`, `src/server/owner.ts`, `beginOwnerTotp`). Сессия скрипта закрывается. Владельца без TOTP (старая версия скрипта) повторный запуск доводит до TOTP. Экран первой настройки в браузере остался для этого случая | `f4b8b53` | `tests/integration/owner-create.test.ts` (неверный код отклонён, верный включает TOTP, отметка есть, сессий не осталось, вход паролем требует код; повторная настройка отклоняется), `tests/unit/totp-qr.test.ts` (`totpQrTerminal`). Прогон скрипта в псевдотерминале на тестовой БД: QR, неверный и верный код, резервные коды |
+| M2 | `advanced.ipAddress` из `TRUSTED_PROXY` (`src/server/client-ip.ts`): пусто — заголовкам не верим; `nginx` — `X-Real-IP`; `vercel` — `X-Vercel-Forwarded-For`; `cloudflare` — `CF-Connecting-IP`; список IP/CIDR — `X-Forwarded-For` с `trustedProxies`. Значение проверяется в `src/env.ts`. `clientIp(req)` из того же модуля используют лимитеры `/api/track/order` и `/api/documents`. Описание и пример nginx, который перезаписывает заголовки: `docs/project/env.md`, раздел «IP клиента» | `003f061`, документация `f4b8b53` | `tests/unit/client-ip.test.ts` (при пустом `TRUSTED_PROXY` подменённый `X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP` не меняют ключ; пресеты и цепочка), `tests/integration/auth.test.ts` (Better Auth с пустым `TRUSTED_PROXY`: 5 входов с разными XFF, шестой 429), `tests/integration/track.test.ts` (то же для счётчика) |
+| L4 | Обложки работ перекодируются `sharp` (0.35.6, прямая зависимость, та же версия, что у Next) в WebP шириной до 2400, `rotate()`, без метаданных (`src/server/works-image.ts`). Файл с верной сигнатурой, который не декодируется, отклоняется | `25697ef` (код `works.ts` вошёл в `735f4d6`) | `tests/integration/works.test.ts`: JPEG 3000 px с EXIF и GPS сохраняется как WebP 2400 px без EXIF и XMP, маркеров EXIF в байтах нет; поддельный PNG отклонён; e2e `portfolio-admin.spec.ts` ждёт `.webp` и `image/webp` |
+| L5 | `session: { expiresIn: 3 дня, updateAge: 1 сутки }` в `src/server/auth-options.ts`, описано в `env.md` («Сессия кабинета») | `b541009` | `tests/unit/auth-options.test.ts` |
+| L7 | `restore.sh`: `pg_restore --exit-on-error --single-transaction`, `backup.md` поправлен | `f844ff1` | `tests/integration/backup.test.ts`: байт в середине файла (> 192 КиБ) испорчен, восстановление падает, в БД 0 таблиц (до исправления было 14) |
+| L8 | `backup.sh` разбирает `DATABASE_URL` в `PG*` (или берёт готовые `PG*`/`PGPASSFILE`), `pg_dump` без строки подключения в аргументах. `BACKUP_KEEP_DAYS` проверяется до бэкапа. `backups/` в `.gitignore` | `f844ff1`, `ed58b0f` | `tests/integration/backup.test.ts`: обёртка `pg_dump` записывает аргументы, в них нет пароля и `postgres://`; `BACKUP_KEEP_DAYS=7d` отклонён до бэкапа |
+| L9 | `Storage.list(prefix)` для fs и s3 (`ListObjectsV2` с пагинацией). `deleteWork` сначала удаляет все объекты `public/works/<id>/`, затем запись. При сбое хранилища ключ пишется в лог, запись остаётся, удаление можно повторить | `735f4d6` | `tests/integration/works.test.ts` (удаляются все объекты под префиксом, соседние не трогаются; сбой `delete` → лог с префиксом, запись на месте, повтор удаляет), `tests/unit/storage-fs.test.ts`, `tests/unit/storage-s3.test.ts` |
+
+Проверка после исправлений: `npm run lint` и `npm run typecheck` без ошибок; `npm run test:unit` 253 из 253; `npm run test:integration` 79 из 79; `npm run build` успешно; `npm run e2e` 256 прошли, 17 пропущены по условиям самих тестов (`test.skip` для другой ширины экрана).
+
+Что учесть при повторной проверке:
+- При пустом `TRUSTED_PROXY` все запросы делят один ключ лимита (Next не передаёт в `Request` адрес сокета). Подмену заголовка это закрывает, но 5 неверных входов в минуту от постороннего закрывают вход и владельцу. Для продакшена нужен прокси и `TRUSTED_PROXY`.
+- e2e-сервер запускается с `TRUSTED_PROXY=127.0.0.1,::1`: тесты разводят лимиты заголовком `X-Forwarded-For`.
+- После миграции `0004` владелец с уже включённым TOTP должен войти заново.
+
 ## Вердикт
 
 **Нельзя, пока не исправлено:**
