@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3'
 import { describe, expect, it, vi } from 'vitest'
 import { createS3Storage } from '@/server/storage/s3'
 
@@ -11,6 +11,20 @@ function mockClient(reply: (cmd: unknown) => unknown = () => ({})) {
 const BODY = Buffer.from([9, 8, 7, 0, 255])
 
 describe('s3-хранилище', () => {
+  it('list отправляет ListObjectsV2Command с префиксом и проходит все страницы', async () => {
+    const pages = [
+      { Contents: [{ Key: 'public/works/w1/a.webp' }], IsTruncated: true, NextContinuationToken: 't1' },
+      { Contents: [{ Key: 'public/works/w1/b.webp' }], IsTruncated: false },
+    ]
+    const client = mockClient(() => pages.shift())
+    const keys = await createS3Storage({ client, bucket: 'docs' }).list('public/works/w1/')
+    expect(keys).toEqual(['public/works/w1/a.webp', 'public/works/w1/b.webp'])
+    const [first, second] = client.send.mock.calls.map((c) => c[0] as ListObjectsV2Command)
+    expect(first).toBeInstanceOf(ListObjectsV2Command)
+    expect(first.input).toEqual({ Bucket: 'docs', Prefix: 'public/works/w1/', ContinuationToken: undefined })
+    expect(second.input.ContinuationToken).toBe('t1')
+  })
+
   it('put отправляет PutObjectCommand с бакетом, ключом, телом и типом', async () => {
     const client = mockClient()
     await createS3Storage({ client, bucket: 'docs' }).put('documents/a', BODY, 'application/octet-stream')

@@ -1,5 +1,6 @@
 import { readFile, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
+import sharp from 'sharp'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDb, getPool } from '@/server/db/client'
 import { works } from '@/server/db/schema'
@@ -22,6 +23,7 @@ const { listAllWorks } = await import('@/server/works-store')
 const { seedWorks } = await import('@/server/works-seed')
 const { SEED_WORKS } = await import('@/content/works-seed')
 const media = await import('@/app/media/works/[...path]/route')
+const { getStorage } = await import('@/server/storage')
 
 const db = getDb()
 const ROOT = path.resolve(process.env.STORAGE_FS_DIR!)
@@ -46,7 +48,10 @@ const input = (over: Record<string, unknown> = {}) => ({
   showOnSite: true,
   ...over,
 })
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('png-body')])
+const PNG = await sharp({ create: { width: 8, height: 6, channels: 3, background: '#c33' } }).png().toBuffer()
+// Сигнатура PNG верная, но это не картинка: без перекодирования такой файл ушёл бы в публичную отдачу как есть.
+const FAKE_PNG = Buffer.concat([PNG.subarray(0, 8), Buffer.from('<html><script>alert(1)</script></html>')])
+const isWebp = (b: Buffer) => b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP'
 const upload = (id: string, bytes: Buffer, name = 'cover.png', type = 'image/png') => {
   const f = new FormData()
   f.set('id', id)
@@ -93,6 +98,35 @@ describe('createWork / updateWork / setShowOnSite / deleteWork', () => {
     await expect(actions.setShowOnSite(a.id, 'yes' as never)).rejects.toThrow()
   })
 
+  it('deleteWork удаляет все объекты public/works/<id>/, а не только текущую обложку', async () => {
+    const a = await actions.createWork(input())
+    await upload(a.id, PNG)
+    const stray = `public/works/${a.id}/0d6a5b8e-0000-4000-8000-000000000000.webp`
+    await getStorage().put(stray, PNG, 'image/webp')
+    await getStorage().put(`public/works/other/keep.webp`, PNG, 'image/webp')
+    await actions.deleteWork(a.id)
+    expect(await getStorage().list(`public/works/${a.id}/`)).toEqual([])
+    expect(await getStorage().list('public/works/other/')).toEqual(['public/works/other/keep.webp'])
+  })
+
+  it('если файл удалить не удалось: ошибка в лог, запись остаётся, повтор удаляет', async () => {
+    const a = await actions.createWork(input())
+    await upload(a.id, PNG)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const del = vi.spyOn(getStorage(), 'delete').mockRejectedValueOnce(new Error('s3 down'))
+    try {
+      await expect(actions.deleteWork(a.id)).rejects.toThrow()
+      expect(await ids()).toEqual([a.id])
+      expect(log).toHaveBeenCalled()
+      expect(String(log.mock.calls[0])).toContain(`public/works/${a.id}/`)
+    } finally {
+      del.mockRestore()
+      log.mockRestore()
+    }
+    await actions.deleteWork(a.id)
+    expect(await ids()).toEqual([])
+  })
+
   it('deleteWork удаляет запись и загруженную обложку', async () => {
     const a = await actions.createWork(input())
     const { cover } = await upload(a.id, PNG)
@@ -123,15 +157,40 @@ describe('reorderWorks', () => {
 })
 
 describe('uploadWorkImage', () => {
-  it('кладёт файл в public/works/<id>/<uuid>.png без шифрования и меняет обложку', async () => {
+  it('перекодирует в WebP и кладёт в public/works/<id>/<uuid>.webp без шифрования, меняет обложку', async () => {
     const a = await actions.createWork(input())
     revalidate.mockClear()
     const r = await upload(a.id, PNG)
-    expect(r.cover).toMatch(new RegExp(`^/media/works/${a.id}/[0-9a-f-]{36}\\.png$`))
+    expect(r.cover).toMatch(new RegExp(`^/media/works/${a.id}/[0-9a-f-]{36}\\.webp$`))
     const bytes = await readFile(path.join(ROOT, r.cover.replace('/media/', 'public/')))
-    expect(bytes.equals(PNG)).toBe(true)
+    expect(isWebp(bytes)).toBe(true)
+    expect(await sharp(bytes).metadata()).toMatchObject({ format: 'webp', width: 8, height: 6 })
     expect((await listAllWorks())[0].cover).toBe(r.cover)
     expect(revalidate).toHaveBeenCalledWith('works', { expire: 0 })
+  })
+
+  it('JPEG с EXIF и GPS после сохранения без метаданных, ширина не больше 2400', async () => {
+    const a = await actions.createWork(input())
+    const jpeg = await sharp({ create: { width: 3000, height: 20, channels: 3, background: '#39c' } })
+      .jpeg()
+      .withExif({ IFD0: { Make: 'PhoneMaker', Copyright: 'EXIF-MARKER-42' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '43/1 15/1 0/1' } })
+      .toBuffer()
+    expect((await sharp(jpeg).metadata()).exif).toBeDefined()
+    const r = await upload(a.id, jpeg, 'photo.jpg', 'image/jpeg')
+    const bytes = await readFile(path.join(ROOT, r.cover.replace('/media/', 'public/')))
+    const meta = await sharp(bytes).metadata()
+    expect(meta.format).toBe('webp')
+    expect(meta.exif).toBeUndefined()
+    expect(meta.xmp).toBeUndefined()
+    expect(meta.width).toBe(2400)
+    expect(bytes.includes('EXIF-MARKER-42')).toBe(false)
+    expect(bytes.includes('PhoneMaker')).toBe(false)
+  })
+
+  it('файл с верной сигнатурой, но не картинка, отклоняется', async () => {
+    const a = await actions.createWork(input())
+    await expect(upload(a.id, FAKE_PNG)).rejects.toThrow()
+    expect(await getStorage().list(`public/works/${a.id}/`)).toEqual([])
   })
 
   it('новая загрузка заменяет и удаляет прежний файл', async () => {
@@ -179,10 +238,10 @@ describe('GET /media/works/[...path]', () => {
     const { cover } = await upload(a.id, PNG)
     const res = await get(...cover.replace('/media/works/', '').split('/'))
     expect(res.status).toBe(200)
-    expect(res.headers.get('content-type')).toBe('image/png')
+    expect(res.headers.get('content-type')).toBe('image/webp')
     expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
     expect(res.headers.get('x-content-type-options')).toBe('nosniff')
-    expect(Buffer.from(await res.arrayBuffer()).equals(PNG)).toBe(true)
+    expect(isWebp(Buffer.from(await res.arrayBuffer()))).toBe(true)
   })
 
   it('не читает ничего вне public/works/: .., чужие префиксы, закодированные слэши, отсутствующий файл', async () => {

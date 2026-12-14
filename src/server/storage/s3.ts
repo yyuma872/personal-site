@@ -1,6 +1,6 @@
 import 'server-only'
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3'
-import { assertStorageKey, type Storage } from './types'
+import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3'
+import { assertStorageKey, assertStoragePrefix, type Storage } from './types'
 
 // Достаточно метода send: в тестах подставляется мок, сеть не нужна.
 type S3Like = { send: (command: never) => Promise<unknown> }
@@ -27,6 +27,21 @@ export function createS3Storage({ client, bucket }: { client: Sender; bucket: st
     async delete(key) {
       assertStorageKey(key)
       await send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
+    },
+    async list(prefix) {
+      assertStoragePrefix(prefix)
+      const keys: string[] = []
+      let token: string | undefined
+      do {
+        const res = (await send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }))) as {
+          Contents?: { Key?: string }[]
+          IsTruncated?: boolean
+          NextContinuationToken?: string
+        }
+        for (const o of res.Contents ?? []) if (o.Key) keys.push(o.Key)
+        token = res.IsTruncated ? res.NextContinuationToken : undefined
+      } while (token)
+      return keys
     },
   }
 }

@@ -14,6 +14,16 @@ afterEach(() => rm(root, { recursive: true, force: true }))
 const BODY = Buffer.from([0, 1, 2, 250, 251, 252])
 
 describe('fs-хранилище', () => {
+  it('list возвращает ключи под префиксом, для отсутствующего префикса пусто', async () => {
+    const s = createFsStorage(root)
+    await s.put('public/works/w1/a.webp', BODY, 'image/webp')
+    await s.put('public/works/w1/b.webp', BODY, 'image/webp')
+    await s.put('public/works/w2/c.webp', BODY, 'image/webp')
+    expect((await s.list('public/works/w1/')).sort()).toEqual(['public/works/w1/a.webp', 'public/works/w1/b.webp'])
+    expect(await s.list('public/works/none/')).toEqual([])
+    await expect(s.list('../')).rejects.toThrow()
+  })
+
   it('put, затем get возвращает те же байты', async () => {
     const s = createFsStorage(root)
     await s.put('documents/a1b2/file', BODY, 'application/octet-stream')
