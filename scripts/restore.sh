@@ -23,7 +23,9 @@ for bin in pg_restore psql age; do
 done
 
 tables=$(psql --dbname="$target" -Atq -c "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')")
-restore_args=(--no-owner --no-acl --exit-on-error)
+# --single-transaction: age проверяет файл блоками по 64 КиБ, и при порче в середине начало уже ушло бы в БД.
+# В одной транзакции любой сбой откатывает всё, БД остаётся как была (и при RESTORE_FORCE=1 тоже).
+restore_args=(--no-owner --no-acl --exit-on-error --single-transaction)
 if [ "$tables" != "0" ]; then
   if [ "${RESTORE_FORCE:-}" != "1" ]; then
     echo "Целевая БД не пуста ($tables таблиц). Создайте пустую (createdb) или задайте RESTORE_FORCE=1, чтобы перезаписать." >&2
@@ -32,6 +34,6 @@ if [ "$tables" != "0" ]; then
   restore_args+=(--clean --if-exists)
 fi
 
-# pipefail: если age не расшифровал (чужой ключ, повреждённый файл), pg_restore ничего не применит.
+# pipefail: если age не расшифровал (чужой ключ, повреждённый файл), скрипт завершится с ошибкой, а транзакция откатится.
 age -d -i "$BACKUP_AGE_IDENTITY" "$file" | pg_restore "${restore_args[@]}" --dbname="$target"
 echo "Восстановлено из $file"
