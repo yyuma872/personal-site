@@ -4,6 +4,8 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getEnv } from '@/env'
 import { getAuth } from './auth'
+import { issuedAfterTotp } from './auth-guard'
+import { getDb } from './db/client'
 import type { Session } from './create-auth'
 import { OwnerError, ownerStatus } from './guard-core'
 
@@ -22,6 +24,8 @@ export async function requireOwner(): Promise<Session> {
   const session = await getSession()
   const status = ownerStatus(session, getEnv().OWNER_EMAIL)
   if (status) throw new OwnerError(status)
+  // Флаг twoFactorEnabled стоит на пользователе, а не на сессии: сессия, выданная одним паролем до включения TOTP, не годится.
+  if (!(await issuedAfterTotp(getDb() as unknown as Parameters<typeof issuedAfterTotp>[0], session!.session.token))) throw new OwnerError(403)
   return session!
 }
 

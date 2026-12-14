@@ -118,17 +118,49 @@ export function createAuthHooks(db: Db) {
     }
   })
 
+  // Включение TOTP (первое подтверждение кода): запоминаем момент = created_at новой сессии и удаляем все остальные
+  // сессии пользователя. Условие «ещё не включён» делает это ровно один раз; обычный вход с кодом ничего не трогает.
+  async function markTotpEnabled(userId: string, token: string) {
+    const r = await rows<{ user_id: string }>(sql`
+      insert into auth_guard (user_id, two_factor_enabled_at)
+      select user_id, created_at from session where token = ${token} and user_id = ${userId}
+      on conflict (user_id) do update set two_factor_enabled_at = excluded.two_factor_enabled_at, updated_at = now()
+      where auth_guard.two_factor_enabled_at is null
+      returning user_id`)
+    if (r.length === 1) await db.execute(sql`delete from session where user_id = ${userId} and token <> ${token}`)
+  }
+
   const after = createAuthMiddleware(async (ctx) => {
+    const returned = ctx.context.returned
+    if (ctx.path === '/two-factor/verify-totp') {
+      const created = ctx.context.newSession
+      if (!isAPIError(returned) && created) await markTotpEnabled(created.user.id, created.session.token)
+      return
+    }
+    if (ctx.path === '/two-factor/disable') {
+      const session = ctx.context.session ?? (await getSessionFromCtx(ctx))
+      if (!isAPIError(returned) && session) {
+        await db.execute(sql`update auth_guard set two_factor_enabled_at = null, updated_at = now() where user_id = ${session.user.id}`)
+      }
+      return
+    }
     if (ctx.path !== '/sign-in/email') return
     const email = normEmail((ctx.body as { email?: unknown } | undefined)?.email)
     if (!email) return
-    const returned = ctx.context.returned
     if (!isAPIError(returned)) return recordSuccess(email)
     // Только неверные учётные данные; ошибки разбора запроса (400) и лимита (429) не считаются.
     if (returned.statusCode === 401) return recordFailure(email)
   })
 
   return { before, after }
+}
+
+// Сессия выдана не раньше включения TOTP (M1 аудита 2b). Нет отметки о включении — не пускаем.
+export async function issuedAfterTotp(db: Db, token: string): Promise<boolean> {
+  const r = (await db.execute(sql`
+    select 1 from session s join auth_guard g on g.user_id = s.user_id
+    where s.token = ${token} and g.two_factor_enabled_at is not null and s.created_at >= g.two_factor_enabled_at`)) as unknown as Rows<unknown>
+  return r.rows.length === 1
 }
 
 // Пользователь, чей код проверяется: по сессии (первая настройка) или по cookie two_factor (вход после пароля).

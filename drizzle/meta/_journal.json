@@ -29,6 +29,13 @@
       "when": 1797267221757,
       "tag": "0003_auth_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797269563190,
+      "tag": "0004_owner_totp_enabled_at",
+      "breakpoints": true
     }
   ]
 }

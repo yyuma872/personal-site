@@ -99,6 +99,9 @@ export const authGuard = pgTable('auth_guard', {
   failedLogins: integer('failed_logins').notNull().default(0),
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
   totpLastStep: bigint('totp_last_step', { mode: 'number' }),
+  // Момент включения TOTP = created_at сессии, выданной после подтверждения кода. Сессии старше не пускаются в кабинет.
+  // Без часового пояса, как session.created_at (UTC): сравнение идёт в SQL без приведения типов.
+  twoFactorEnabledAt: timestamp('two_factor_enabled_at'),
   updatedAt: timestamps.updatedAt,
 })
 
