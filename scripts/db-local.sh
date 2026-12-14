@@ -27,10 +27,12 @@ as_postgres psql -p "$port" -v ON_ERROR_STOP=1 -q <<SQL
 DO \$\$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$ROLE') THEN
-    CREATE ROLE $ROLE LOGIN PASSWORD '$PASSWORD';
+    CREATE ROLE $ROLE LOGIN CREATEDB PASSWORD '$PASSWORD';
   END IF;
 END
 \$\$;
+-- CREATEDB: репетиция восстановления бэкапа (tests/integration/backup.test.ts) создаёт временную БД.
+ALTER ROLE $ROLE CREATEDB;
 SELECT 'CREATE DATABASE personal_site OWNER $ROLE'
   WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'personal_site') \gexec
 SELECT 'CREATE DATABASE personal_site_test OWNER $ROLE'

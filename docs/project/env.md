@@ -25,6 +25,17 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `S3_SECRET_ACCESS_KEY` | при `s3` | 2 | секрет ключа |
 | `S3_REGION` | нет | 2 | по умолчанию `auto` (R2). Для MinIO обычно `us-east-1` |
 
+Только для скриптов бэкапа (`scripts/backup.sh`, `scripts/restore.sh`, см. `docs/project/backup.md`); приложение их не читает:
+
+| Переменная | Где нужна | Назначение |
+|---|---|---|
+| `BACKUP_AGE_RECIPIENT` | `backup.sh` | публичный ключ age (`age1...`), на него шифруется бэкап. Можно вместо него `BACKUP_AGE_RECIPIENTS_FILE` (файл с ключами) |
+| `BACKUP_DIR` | `backup.sh` | каталог бэкапов, по умолчанию `./backups` |
+| `BACKUP_KEEP_DAYS` | `backup.sh` | необязательно: удалять свои бэкапы старше N дней |
+| `BACKUP_AGE_IDENTITY` | `restore.sh` | путь к файлу с приватным ключом age. На сервере с БД его не должно быть |
+| `TARGET_DATABASE_URL` | `restore.sh` | необязательно: целевая БД, если не передана вторым аргументом |
+| `RESTORE_FORCE` | `restore.sh` | `1` разрешает восстановление в непустую БД (`--clean --if-exists`) |
+
 Только для тестов:
 
 | Переменная | Значение по умолчанию | Назначение |
