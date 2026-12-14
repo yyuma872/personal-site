@@ -1,10 +1,24 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
+import { commonHeaders, publicCsp } from './src/config/security-headers'
+
+const isProd = process.env.NODE_ENV === 'production'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // app/global-not-found.tsx: 404 для путей вне [locale] (/de). В Next 16 включается флагом.
   // serverActions.bodySizeLimit: загрузка обложки работы (до 4 МБ) идёт через server action, по умолчанию лимит 1 МБ.
+  // Общие заголовки на всё. CSP публичной части только на страницах сайта: кабинет получает свой CSP с nonce в proxy.ts,
+  // а /api/documents/[id] держит собственный `Content-Security-Policy: sandbox` (его нельзя перезаписывать), /files и /media отдают файлы.
+  async headers() {
+    return [
+      { source: '/:path*', headers: commonHeaders(isProd) },
+      {
+        source: '/((?!dashboard|api|files|media|_next).*)',
+        headers: [{ key: 'Content-Security-Policy', value: publicCsp(!isProd) }],
+      },
+    ]
+  },
   experimental: { globalNotFound: true, serverActions: { bodySizeLimit: '5mb' } },
 }
 

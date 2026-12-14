@@ -68,6 +68,14 @@ test.describe('документы', () => {
   })
 
   test('поиск, фильтр, предпросмотр, скачивание, переименование', async ({ page }) => {
+    // CSP кабинета (frame-src 'self') не мешает предпросмотру, а sandbox ответа остаётся единственным CSP документа.
+    const violations: string[] = []
+    await page.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`))
+    })
+    page.on('console', (m) => {
+      if (m.text().startsWith('CSP ') || /Content Security Policy|Refused to/.test(m.text())) violations.push(m.text())
+    })
     await page.goto('/dashboard/documents')
     await page.locator('[data-upload-category]').selectOption('certificate')
     await page.locator('[data-upload-input]').setInputFiles({ name: 'Сертификат React.png', mimeType: 'image/png', buffer: PNG })
@@ -98,6 +106,7 @@ test.describe('документы', () => {
     await pv.getByLabel('Новое название').fill('Договор аренды, 2026.pdf')
     await pv.locator('[data-rename-save]').click()
     await expect(pv.locator('[data-doc-title]')).toHaveText('Договор аренды, 2026.pdf')
+    expect(violations).toEqual([])
     await page.reload()
     await expect(page.locator('[data-doc]', { hasText: 'Договор аренды, 2026.pdf' })).toBeVisible()
   })

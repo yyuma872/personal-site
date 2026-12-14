@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { headers } from 'next/headers'
 import type { Metadata, Viewport } from 'next'
 import { ThemeScript } from '@/components/theme/ThemeScript'
 import { THEME_BG } from '@/components/theme/theme'
@@ -17,13 +18,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  // Nonce выдаёт proxy.ts; чтение заголовка делает кабинет динамическим, что и нужно: nonce на каждый запрос.
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang="ru" className={fontVariables} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content={THEME_BG.dark} />
         <meta name="color-scheme" content="dark light" />
-        <ThemeScript />
+        <ThemeScript nonce={nonce} />
       </head>
       <body>{children}</body>
     </html>

@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { NextRequest } from 'next/server'
+import proxy from '@/proxy'
+import { commonHeaders, dashboardCsp, publicCsp } from '@/config/security-headers'
+
+const directive = (csp: string, name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `))
+
+describe('CSP публичной части (статические страницы, без nonce)', () => {
+  const csp = publicCsp(false)
+
+  it.each([
+    ['default-src', "'self'"],
+    ['img-src', "'self' data: blob:"],
+    ['font-src', "'self'"],
+    ['connect-src', "'self'"],
+    ['frame-ancestors', "'none'"],
+    ['base-uri', "'self'"],
+    ['form-action', "'self'"],
+    ['object-src', "'none'"],
+  ])('%s %s', (name, value) => {
+    expect(directive(csp, name)).toBe(`${name} ${value}`)
+  })
+
+  it('скрипты: только свои и inline-бутстрап Next, без eval и чужих источников', () => {
+    expect(directive(csp, 'script-src')).toBe("script-src 'self' 'unsafe-inline'")
+    expect(csp).not.toContain('unsafe-eval')
+    expect(csp).not.toMatch(/https?:/)
+  })
+
+  it('unsafe-eval нужен только dev-режиму React', () => {
+    expect(directive(publicCsp(true), 'script-src')).toBe("script-src 'self' 'unsafe-inline' 'unsafe-eval'")
+  })
+})
+
+describe('CSP кабинета (nonce)', () => {
+  const csp = dashboardCsp('abc123', false)
+
+  it('скрипты только с nonce и strict-dynamic, без unsafe-inline', () => {
+    expect(directive(csp, 'script-src')).toBe("script-src 'self' 'nonce-abc123' 'strict-dynamic'")
+  })
+
+  it('PDF во фрейме того же origin, картинки с blob: для предпросмотра', () => {
+    expect(directive(csp, 'frame-src')).toBe("frame-src 'self'")
+    expect(directive(csp, 'img-src')).toBe("img-src 'self' data: blob:")
+    expect(directive(csp, 'frame-ancestors')).toBe("frame-ancestors 'none'")
+    expect(directive(csp, 'object-src')).toBe("object-src 'none'")
+  })
+})
+
+describe('остальные заголовки', () => {
+  const h = (prod: boolean) => Object.fromEntries(commonHeaders(prod).map(({ key, value }) => [key, value]))
+
+  it('политики без HSTS', () => {
+    expect(h(false)).toMatchObject({
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'X-Content-Type-Options': 'nosniff',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+    })
+    expect(h(false)['Strict-Transport-Security']).toBeUndefined()
+  })
+
+  it('HSTS только в production', () => {
+    expect(h(true)['Strict-Transport-Security']).toBe('max-age=63072000; includeSubDomains')
+  })
+})
+
+describe('proxy: CSP кабинета', () => {
+  const run = (path: string) => proxy(new NextRequest(`http://localhost:3000${path}`, { headers: { cookie: 'better-auth.session_token=t' } }))
+  const nonceOf = (res: Response) => /'nonce-([^']+)'/.exec(res.headers.get('content-security-policy') ?? '')?.[1]
+
+  it('ставит CSP с nonce на ответ и передаёт тот же nonce странице в x-nonce', () => {
+    const res = run('/dashboard')
+    const nonce = nonceOf(res)
+    expect(nonce).toMatch(/^[A-Za-z0-9+/=]{16,}$/)
+    expect(res.headers.get('x-middleware-request-x-nonce')).toBe(nonce)
+    expect(res.headers.get('x-middleware-request-content-security-policy')).toBe(res.headers.get('content-security-policy'))
+  })
+
+  it('nonce новый на каждый запрос', () => {
+    expect(nonceOf(run('/dashboard'))).not.toBe(nonceOf(run('/dashboard')))
+  })
+
+  it('страница входа (без cookie) тоже получает CSP', () => {
+    const res = proxy(new NextRequest('http://localhost:3000/dashboard/login'))
+    expect(nonceOf(res)).toBeTruthy()
+  })
+
+  it('публичные страницы nonce не получают (статические, CSP в next.config)', () => {
+    expect(run('/ru').headers.get('content-security-policy')).toBeNull()
+  })
+})
