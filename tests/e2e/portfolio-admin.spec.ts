@@ -133,14 +133,15 @@ test.describe('портфолио в кабинете', () => {
     await expect(page.locator('[data-toast]')).toContainText('Изменения сохранены')
 
     const src = await row(page, A).locator('.work-cover img').getAttribute('src')
-    expect(src).toMatch(/^\/media\/works\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.png$/)
+    expect(src).toMatch(/^\/media\/works\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/)
     const anon = await pwRequest.newContext({ baseURL: E2E_BASE_URL, storageState: { cookies: [], origins: [] } })
     const res = await anon.get(src!)
     expect(res.status()).toBe(200)
-    expect(res.headers()['content-type']).toBe('image/png')
+    // Сервер перекодирует обложку в WebP без метаданных (аудит 2b, L4).
+    expect(res.headers()['content-type']).toBe('image/webp')
     expect(res.headers()['cache-control']).toBe('public, max-age=31536000, immutable')
     expect(res.headers()['x-content-type-options']).toBe('nosniff')
-    expect(Buffer.from(await res.body()).equals(PNG)).toBe(true)
+    expect(Buffer.from(await res.body()).subarray(8, 12).toString()).toBe('WEBP')
     for (const bad of ['/media/works/..%2F..%2Fpackage.json', '/media/works/documents/x.png', '/media/works/x/y/z.png']) {
       expect((await anon.get(bad)).status(), bad).toBe(404)
     }
