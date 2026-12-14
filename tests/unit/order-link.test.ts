@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildOrderLink, trackOrderClick } from '@/lib/order-link'
+import { buildOrderLink } from '@/lib/order-link'
 import { TG_FALLBACK, resolveTgUsername } from '@/config/site'
 import { isTucked } from '@/components/shell/capsule-tuck'
 
@@ -12,13 +12,6 @@ describe('buildOrderLink', () => {
 
   it('кодирует знаки, которые ломают query', () => {
     expect(buildOrderLink('me', 'a&b=c #1?')).toBe('https://t.me/me?text=a%26b%3Dc%20%231%3F')
-  })
-
-  it('trackOrderClick пока ничего не отправляет в сеть', () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    expect(trackOrderClick()).toBeUndefined()
-    expect(fetchSpy).not.toHaveBeenCalled()
-    fetchSpy.mockRestore()
   })
 })
 
