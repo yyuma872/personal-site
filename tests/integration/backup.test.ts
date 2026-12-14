@@ -73,7 +73,7 @@ describe.skipIf(!tools)('бэкап и восстановление БД', () =>
     writeFileSync(path.join(bin, 'pg_dump'), `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > ${JSON.stringify(argsFile)}\nexec ${JSON.stringify(real)} "$@"\n`)
     chmodSync(path.join(bin, 'pg_dump'), 0o755)
     const r = spawnSync('bash', [path.resolve('scripts', 'backup.sh')], {
-      env: { PATH: `${bin}:${process.env.PATH}`, DATABASE_URL: SOURCE, BACKUP_AGE_RECIPIENT: recipient, BACKUP_DIR: path.join(dir, 'argv') },
+      env: { PATH: `${bin}:${process.env.PATH}`, DATABASE_URL: SOURCE, BACKUP_AGE_RECIPIENT: recipient, BACKUP_DIR: path.join(dir, 'argv') } as unknown as NodeJS.ProcessEnv,
       encoding: 'utf8',
     })
     expect(r.status, r.stderr).toBe(0)
