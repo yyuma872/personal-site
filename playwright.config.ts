@@ -18,6 +18,7 @@ const serverEnv = {
   OWNER_EMAIL: E2E_USERS.owner,
 }
 
+const worksAdmin = /portfolio-admin\.spec\.ts/
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
 
 export default defineConfig({
@@ -35,15 +36,18 @@ export default defineConfig({
   projects: [
     // Первый вход владельца через экран (настройка TOTP); остальные проекты берут его секрет.
     { name: 'setup', testMatch: /auth\.setup\.ts/, use: desktop },
-    { name: 'desktop-1440', use: desktop, dependencies: ['setup'] },
+    { name: 'desktop-1440', use: desktop, dependencies: ['setup'], testIgnore: worksAdmin },
     {
       name: 'mobile-390',
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
       dependencies: ['setup'],
+      testIgnore: worksAdmin,
     },
+    // Меняет общую таблицу works, которую читают тесты портфолио и главной: идёт после них, а не рядом.
+    { name: 'works-admin', testMatch: worksAdmin, use: desktop, dependencies: ['desktop-1440', 'mobile-390'] },
   ],
   webServer: {
-    command: `npm run build && npm start -- --port ${E2E_PORT}`,
+    command: `npm run e2e:prepare && npm run build && npm start -- --port ${E2E_PORT}`,
     url: E2E_BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

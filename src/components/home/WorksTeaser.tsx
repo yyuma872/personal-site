@@ -8,7 +8,7 @@ const TEASER_SIZE = 3
 export async function WorksTeaser() {
   const t = await getTranslations('home')
   const locale = (await getLocale()) as Locale
-  const works = getWorks(locale).slice(0, TEASER_SIZE)
+  const works = (await getWorks(locale)).slice(0, TEASER_SIZE)
   return (
     <section className="sec works" data-section="portfolio-teaser" id="works" data-scene-anchor="works">
       <div className="wrap">

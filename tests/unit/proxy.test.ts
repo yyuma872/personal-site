@@ -34,6 +34,11 @@ describe('proxy: кабинет', () => {
     expect(new URL(run('/dashboardx').headers.get('location')!).pathname).toBe('/ru/dashboardx')
   })
 
+  it('matcher не трогает /media (картинки работ без языка)', () => {
+    expect(matches('/media/works/w1/a.png')).toBe(false)
+    expect(matches('/media/works/w1')).toBe(false)
+  })
+
   it('matcher покрывает кабинет', () => {
     expect(matches('/dashboard')).toBe(true)
     expect(matches('/dashboard/login')).toBe(true)

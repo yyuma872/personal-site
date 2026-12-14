@@ -110,7 +110,8 @@ test.describe('главная панель', () => {
 })
 
 test('разделы без страницы показывают «Скоро» внутри оболочки, а не 404', async ({ page }) => {
-  for (const path of ['knowledge', 'portfolio']) {
+  // «Портфолио» стало настоящим разделом в задаче 7: его проверяет portfolio-admin.spec.ts.
+  for (const path of ['knowledge']) {
     const res = await page.goto(`/dashboard/${path}`)
     expect(res?.status()).toBe(200)
     await expect(page.getByText('Скоро', { exact: true })).toBeVisible()

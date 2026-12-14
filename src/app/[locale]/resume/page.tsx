@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { pageMetadata } from '@/lib/page-metadata'
 import { getTranslations } from 'next-intl/server'
 import { OrderButton } from '@/components/shell/OrderButton'
-import { RESUME_PDF, resumePdf, STACK } from '@/content/resume'
+import { resumePdf, STACK } from '@/content/resume'
 import '@/styles/doc.css'
 import '@/styles/resume.css'
 
@@ -40,7 +40,7 @@ export default async function ResumePage({ params }: Props) {
     <main id="main" className="doc-main wrap">
       <div className="cv-run" aria-hidden="true">
         <span>
-          <b>{t('run')}</b> · {RESUME_PDF.lang.toLowerCase()} · pdf
+          <b>{t('run')}</b> · pdf
         </span>
       </div>
       <header className="doc-grid cv-head">

@@ -25,7 +25,7 @@ for (const [locale, h1, draft] of [
       await expect(page.locator('h1')).toHaveText(h1)
       const pdf = page.locator('a[data-pdf]')
       await expect(pdf).toHaveAttribute('href', `/files/resume-${locale}.pdf`)
-      await expect(page.locator('[data-pdf-lang]')).toContainText('PDF · RU')
+      await expect(page.locator('[data-pdf-lang]')).toHaveText('PDF')
       const order = page.locator('main a[data-order]')
       await expect(order).toHaveAttribute('href', /^https:\/\/t\.me\/[^?]+\?text=/)
       if (locale === 'ru') await expect(order).toHaveAttribute('href', /\?text=%D0/)

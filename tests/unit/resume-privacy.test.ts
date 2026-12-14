@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { RESUME_PDF, resumePdf, STACK } from '@/content/resume'
+import * as resumeModule from '@/content/resume'
+import { resumePdf, STACK } from '@/content/resume'
 import { PRIVACY_SECTION_COUNT } from '@/content/privacy'
 import ru from '../../messages/ru.json'
 import en from '../../messages/en.json'
@@ -14,17 +15,18 @@ describe('резюме', () => {
     ])
   })
 
-  it('PDF по локали из «Документов» (en без своей версии отдаёт ru) и помечен языком файла', () => {
+  it('PDF по локали из «Документов»; язык файла не заявляется: версию выбирает кабинет', () => {
     expect(resumePdf('ru')).toEqual({ href: '/files/resume-ru.pdf', file: 'resume-ru.pdf' })
     expect(resumePdf('en')).toEqual({ href: '/files/resume-en.pdf', file: 'resume-en.pdf' })
-    expect(RESUME_PDF.lang).toBe('RU')
+    expect(resumeModule).not.toHaveProperty('RESUME_PDF')
   })
 
   it('в сообщениях нет строки про макет и стек не дублируется', () => {
     for (const m of [ru, en]) {
       expect(m.resume).not.toHaveProperty('noFile')
       expect(m.resume).not.toHaveProperty('stack')
-      expect(m.resume.fileMeta).toBe('PDF · RU')
+      expect(m.resume.fileMeta).toBe('PDF')
+      expect(m.resume.fileNote).toBe('')
     }
   })
 })

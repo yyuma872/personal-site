@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
-import { ComingSoon } from '@/components/dashboard/ComingSoon'
+import { PortfolioView } from '@/components/dashboard/portfolio/PortfolioView'
 import { requireOwnerPage } from '@/server/guard'
+import { listAllWorks } from '@/server/works-store'
+import '@/styles/portfolio-admin.css'
 
 export const metadata: Metadata = { title: 'Портфолио' }
 
 export default async function Page() {
   await requireOwnerPage()
-  return <ComingSoon title="Управление" hl="портфолио" note="Раздел откроется в одной из следующих задач этапа." />
+  return <PortfolioView initial={await listAllWorks()} />
 }

@@ -187,9 +187,15 @@ type Props = { id: string; kind: string; radius?: number; className?: string } &
 export function WorkCover({ id, kind, radius = 22, className = '', ...rest }: Props) {
   return (
     <motion.div layoutId={`cv-${id}`} className={`cover ${className}`} style={{ borderRadius: radius }} transition={{ type: 'spring', duration: 0.6, bounce: 0.1 }} {...rest}>
-      <div className="cover-art" aria-hidden="true">
-        <Art kind={kind} />
-      </div>
+      {kind.startsWith('/media/works/') ? (
+        // Загруженная обложка (кабинет): на весь блок, без полей рисованной.
+        // eslint-disable-next-line @next/next/no-img-element -- отдаёт наш /media, оптимизатор изображений не нужен
+        <img className="cover-img" src={kind} alt="" decoding="async" />
+      ) : (
+        <div className="cover-art" aria-hidden="true">
+          <Art kind={kind} />
+        </div>
+      )}
     </motion.div>
   )
 }

@@ -2,6 +2,7 @@ import { Pool } from 'pg'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { createAuth } from '../../src/server/create-auth.ts'
 import { createOwner } from '../../src/server/owner.ts'
+import { seedWorks } from '../../src/server/works-seed.ts'
 import { migrateDatabase, resetDatabase, TEST_DATABASE_URL } from '../setup/db.ts'
 import { enableTotp } from '../setup/auth.ts'
 import { E2E_AUTH_SECRET, E2E_BASE_URL, E2E_PASSWORD, E2E_USERS, totpEnv } from './support/env.ts'
@@ -14,6 +15,8 @@ export default async function globalSetup() {
 
   const pool = new Pool({ connectionString: TEST_DATABASE_URL })
   try {
+    // Работы портфолио из заглушек: тесты 2a по портфолио идут на данных из БД.
+    await seedWorks(pool)
     const auth = createAuth(drizzle({ client: pool }), { secret: E2E_AUTH_SECRET, baseURL: E2E_BASE_URL })
     for (const email of Object.values(E2E_USERS)) await createOwner(auth, { email, password: E2E_PASSWORD })
     for (const user of ['stranger', 'wrong', 'flood'] as const) {

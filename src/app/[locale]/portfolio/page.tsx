@@ -20,7 +20,7 @@ export default async function PortfolioPage() {
   const common = await getTranslations('common')
   const locale = (await getLocale()) as Locale
   const hl = { hl: (c: ReactNode) => <em className="hl">{c}</em> }
-  const works: ShownWork[] = getWorks(locale).map((w) => ({ id: w.id, type: w.type, cover: w.cover, year: w.year, stack: w.stack, link: w.link, title: w.title[locale], summary: w.summary[locale] }))
+  const works: ShownWork[] = (await getWorks(locale)).map((w) => ({ id: w.id, type: w.type, cover: w.cover, year: w.year, stack: w.stack, link: w.link, title: w.title[locale], summary: w.summary[locale] }))
 
   return (
     <main id="main" className="doc-main wrap" data-page="portfolio">
