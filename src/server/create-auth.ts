@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { authOptions } from './auth-options.ts'
+import { createAuthHooks } from './auth-guard.ts'
 import * as authSchema from './db/auth-schema.ts'
 
 // Фабрика без 'server-only' и без чтения окружения: её используют приложение (auth.ts),
@@ -12,6 +13,8 @@ export function createAuth<S extends Record<string, unknown>>(db: NodePgDatabase
     secret,
     baseURL,
     database: drizzleAdapter(db, { provider: 'pg', schema: authSchema }),
+    // Блокировка по аккаунту и одноразовость кода TOTP: в БД, не зависят от IP (auth-guard.ts).
+    hooks: createAuthHooks(db as NodePgDatabase<Record<string, unknown>>),
   })
 }
 

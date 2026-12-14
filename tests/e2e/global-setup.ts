@@ -5,7 +5,7 @@ import { createOwner } from '../../src/server/owner.ts'
 import { seedWorks } from '../../src/server/works-seed.ts'
 import { migrateDatabase, resetDatabase, TEST_DATABASE_URL } from '../setup/db.ts'
 import { enableTotp } from '../setup/auth.ts'
-import { E2E_AUTH_SECRET, E2E_BASE_URL, E2E_PASSWORD, E2E_USERS, totpEnv } from './support/env.ts'
+import { E2E_AUTH_SECRET, E2E_BASE_URL, E2E_PASSWORD, E2E_USERS, FAILING_KINDS, FAILING_SIDES, totpEnv } from './support/env.ts'
 
 // Чистая тестовая БД и пользователи для auth-тестов. Владелец создаётся без TOTP: его настраивает проект setup через экран.
 export default async function globalSetup() {
@@ -19,6 +19,9 @@ export default async function globalSetup() {
     await seedWorks(pool)
     const auth = createAuth(drizzle({ client: pool }), { secret: E2E_AUTH_SECRET, baseURL: E2E_BASE_URL })
     for (const email of Object.values(E2E_USERS)) await createOwner(auth, { email, password: E2E_PASSWORD })
+    for (const kind of FAILING_KINDS) {
+      for (const side of FAILING_SIDES) await createOwner(auth, { email: `${kind}-${side}@e2e.test`, password: E2E_PASSWORD })
+    }
     for (const user of ['stranger', 'wrong', 'flood'] as const) {
       process.env[totpEnv(user)] = await enableTotp(auth, E2E_USERS[user], E2E_PASSWORD)
     }

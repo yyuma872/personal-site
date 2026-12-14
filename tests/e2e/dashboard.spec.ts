@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { Pool } from 'pg'
-import { TOTP, Secret } from 'otpauth'
 import { TEST_DATABASE_URL } from '../setup/db'
 import { almatyDay, lastDays } from '../../src/lib/dashboard/clicks'
 import { E2E_PASSWORD, E2E_USERS, OWNER_SESSION, OWNER_STATE, ipFor, type OwnerState } from './support/env'
@@ -139,8 +138,11 @@ test.describe('настройки', () => {
     await page.getByLabel('Почта').fill(E2E_USERS.owner)
     await page.getByLabel('Пароль', { exact: true }).fill(E2E_PASSWORD)
     await page.getByRole('button', { name: 'Войти' }).click()
-    const { secret } = JSON.parse(readFileSync(OWNER_STATE, 'utf8')) as OwnerState
-    await page.locator('[data-step="totp"] [data-code-digit]').first().fill(new TOTP({ secret: Secret.fromBase32(secret) }).generate())
+    // Код TOTP одноразовый и им пользуется auth.spec: здесь вход резервным кодом (по одному на тест: 0 и 1 заняты auth.spec).
+    const { backupCodes } = JSON.parse(readFileSync(OWNER_STATE, 'utf8')) as OwnerState
+    await page.getByRole('button', { name: 'Ввести резервный код' }).click()
+    await page.getByLabel('Код', { exact: true }).fill(backupCodes[2])
+    await page.locator('[data-step="totp"]').getByRole('button', { name: 'Войти' }).click()
     await page.waitForURL('/dashboard')
 
     await page.getByRole('link', { name: 'Настройки' }).click()

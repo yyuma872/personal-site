@@ -19,6 +19,7 @@ export async function enableTotp(auth: Auth, email: string, password: string): P
   const res = await auth.api.enableTwoFactor({ body: { password, method: 'totp' }, headers })
   if (res.method !== 'totp') throw new Error('expected totp')
   const { totpURI } = res
-  await auth.api.verifyTOTP({ body: { code: totpCode(totpURI) }, headers })
+  // Код предыдущего шага (окно принимает): шаг текущего остаётся свободным для первого входа в тестах, ведь код принимается один раз.
+  await auth.api.verifyTOTP({ body: { code: totpCode(totpURI, Date.now() - 30_000) }, headers })
   return totpURI
 }

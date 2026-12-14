@@ -58,7 +58,10 @@ async function call<T>(run: (onError: (ctx: { response: Response }) => void) => 
 }
 
 function tooMany(f: Failure) {
-  return f.retryAfter ? `Слишком много попыток. Повторите через ${f.retryAfter} с.` : 'Слишком много попыток. Повторите через минуту.'
+  if (!f.retryAfter) return 'Слишком много попыток. Повторите через минуту.'
+  // Блокировка аккаунта длится 15 минут: секундами это нечитаемо.
+  const wait = f.retryAfter > 120 ? `${Math.ceil(f.retryAfter / 60)} мин.` : `${f.retryAfter} с.`
+  return `Слишком много попыток. Повторите через ${wait}`
 }
 
 function PasswordStep({ onTotp, onSetup }: { onTotp: () => void; onSetup: (password: string) => void }) {

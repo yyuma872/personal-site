@@ -28,6 +28,7 @@ describe('миграции на пустой БД', () => {
     )
     expect(rows.map((r) => r.table_name)).toEqual([
       'account',
+      'auth_guard',
       'dashboard_layout',
       'documents',
       'order_clicks',

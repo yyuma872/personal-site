@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -86,6 +87,18 @@ export const dashboardLayout = pgTable('dashboard_layout', {
     .primaryKey()
     .references(() => user.id, { onDelete: 'cascade' }),
   widgets: jsonb('widgets').$type<string[]>().notNull(),
+  updatedAt: timestamps.updatedAt,
+})
+
+// Защита входа по аккаунту (не по IP): счётчик неудачных паролей и последний принятый шаг TOTP.
+// Строка появляется у существующего пользователя при первой неудаче или первом принятом коде. Персональных данных не содержит.
+export const authGuard = pgTable('auth_guard', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  failedLogins: integer('failed_logins').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
+  totpLastStep: bigint('totp_last_step', { mode: 'number' }),
   updatedAt: timestamps.updatedAt,
 })
 

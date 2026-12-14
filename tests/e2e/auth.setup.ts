@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test as setup } from '@playwright/test'
 import { TOTP, Secret } from 'otpauth'
-import { E2E_PASSWORD, E2E_USERS, OWNER_SESSION, OWNER_STATE, ipFor, type OwnerState } from './support/env'
+import { E2E_PASSWORD, E2E_USERS, OWNER_SESSION, OWNER_STATE, ipFor, totpStepNow, type OwnerState } from './support/env'
 
 // Первый вход владельца через экран: пароль → QR и резервные коды → код → кабинет.
 // Секрет берётся из «ключа для ручного ввода» на экране, дальше остальные тесты считают коды по нему.
@@ -32,12 +32,13 @@ setup('первый вход: пароль, настройка TOTP с резе�
   // Код не принимается, пока не отмечено, что резервные коды сохранены.
   await expect(step.locator('[data-code-digit]').first()).toBeDisabled()
   await step.getByLabel('Я сохранил коды').check()
-  await step.locator('[data-code-digit]').first().fill(new TOTP({ secret: Secret.fromBase32(secret) }).generate())
+  const totpStep = totpStepNow()
+  await step.locator('[data-code-digit]').first().fill(new TOTP({ secret: Secret.fromBase32(secret) }).generate({ timestamp: totpStep * 30_000 }))
 
   await page.waitForURL('/dashboard')
   await expect(page.locator('[data-dashboard]')).toContainText(E2E_USERS.owner)
 
   await mkdir(path.dirname(OWNER_STATE), { recursive: true })
-  await writeFile(OWNER_STATE, JSON.stringify({ secret, backupCodes } satisfies OwnerState))
+  await writeFile(OWNER_STATE, JSON.stringify({ secret, backupCodes, totpStep } satisfies OwnerState))
   await page.context().storageState({ path: OWNER_SESSION })
 })

@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { TOTP, Secret, URI } from 'otpauth'
-import { E2E_BASE_URL, E2E_PASSWORD, E2E_USERS, OWNER_STATE, ipFor, totpEnv, type OwnerState } from './support/env'
+import { E2E_BASE_URL, E2E_PASSWORD, E2E_USERS, OWNER_STATE, codeAfter, failingUser, ipFor, totpEnv, type OwnerState } from './support/env'
 
 // Вход владельца (задача 3): пароль → TOTP, охрана /dashboard и /api, rate limit, закрытая регистрация.
 // Владельца с настроенным TOTP готовит проект setup (auth.setup.ts), остальных пользователей — global-setup.ts.
 
 const owner = () => JSON.parse(readFileSync(OWNER_STATE, 'utf8')) as OwnerState
-const ownerCode = () => new TOTP({ secret: Secret.fromBase32(owner().secret) }).generate()
+// Код принимается один раз: шаг новее того, которым владелец подтвердил TOTP в setup.
+const ownerCode = () => codeAfter(new TOTP({ secret: Secret.fromBase32(owner().secret) }), owner().totpStep)
 const totpOf = (user: 'stranger' | 'wrong' | 'flood') => URI.parse(process.env[totpEnv(user)]!)
 // Гарантированно неверный код: верный со сдвигом.
 const wrongCode = (right: string) => String((Number(right) + 500_000) % 1_000_000).padStart(6, '0')
@@ -29,7 +30,9 @@ async function submitPassword(page: Page, email: string, password = E2E_PASSWORD
 }
 
 test.describe('экран входа', () => {
-  test('пароль ведёт на шаг кода, верный код открывает кабинет и API документов', async ({ page }) => {
+  test('пароль ведёт на шаг кода, верный код открывает кабинет и API документов', async ({ page }, info) => {
+    // Код TOTP одноразовый, а у владельца один секрет на оба проекта: код из приложения проверяем на десктопе, на мобильном вход покрыт резервным кодом.
+    test.skip(info.project.name !== 'desktop-1440')
     await submitPassword(page, E2E_USERS.owner)
     const step = page.locator('[data-step="totp"]')
     await expect(step.getByRole('heading', { name: 'Код из приложения' })).toBeVisible()
@@ -51,8 +54,8 @@ test.describe('экран входа', () => {
     await expect(page).toHaveURL(/\/dashboard\/login$/)
   })
 
-  test('неверный пароль показывает ошибку в форме', async ({ page }) => {
-    await submitPassword(page, E2E_USERS.owner, 'not-the-password')
+  test('неверный пароль показывает ошибку в форме', async ({ page }, info) => {
+    await submitPassword(page, failingUser('badpass', info), 'not-the-password')
     await expect(page.locator('[data-field-error]')).toHaveText('Неверная почта или пароль')
     await expect(page.locator('[data-step="password"]')).toBeVisible()
   })
@@ -94,20 +97,22 @@ test.describe('охрана кабинета', () => {
     await expect(page).toHaveURL(/\/dashboard\/login$/)
   })
 
-  test('не владелец даже с пройденным вторым фактором получает 403', async ({ page }) => {
+  test('не владелец даже с пройденным вторым фактором получает 403', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop-1440') // код TOTP stranger одноразовый
     await api(page.request, '/sign-in/email', { email: E2E_USERS.stranger, password: E2E_PASSWORD })
-    const verified = await api(page.request, '/two-factor/verify-totp', { code: totpOf('stranger').generate() })
+    const verified = await api(page.request, '/two-factor/verify-totp', { code: totpOf('stranger').generate({ timestamp: Date.now() }) })
     expect(verified.status()).toBe(200)
     expect((await page.request.get('/api/documents')).status()).toBe(403)
   })
 })
 
 test.describe('перебор и регистрация', () => {
-  test('после 5 неверных паролей подряд шестая попытка получает 429', async ({ request }) => {
+  test('после 5 неверных паролей подряд шестая попытка получает 429', async ({ request }, info) => {
+    const email = failingUser('brute', info)
     for (let i = 0; i < 5; i++) {
-      expect((await api(request, '/sign-in/email', { email: E2E_USERS.owner, password: `wrong-password-${i}` })).status()).toBe(401)
+      expect((await api(request, '/sign-in/email', { email, password: `wrong-password-${i}` })).status()).toBe(401)
     }
-    const blocked = await api(request, '/sign-in/email', { email: E2E_USERS.owner, password: E2E_PASSWORD })
+    const blocked = await api(request, '/sign-in/email', { email, password: E2E_PASSWORD })
     expect(blocked.status()).toBe(429)
     expect(Number(blocked.headers()['x-retry-after'])).toBeGreaterThan(0)
   })
@@ -121,9 +126,22 @@ test.describe('перебор и регистрация', () => {
     expect((await api(request, '/two-factor/verify-totp', { code: totpOf('flood').generate() })).status()).toBe(429)
   })
 
-  test('экран показывает 429 понятным сообщением', async ({ page, request }) => {
-    for (let i = 0; i < 5; i++) await api(request, '/sign-in/email', { email: E2E_USERS.owner, password: `wrong-password-${i}` })
-    await submitPassword(page, E2E_USERS.owner)
+  test('после 10 неверных паролей аккаунт закрыт на 15 минут, смена IP не помогает', async ({ request }, info) => {
+    const email = failingUser('lock', info)
+    const from = (ip: string, password: string) =>
+      request.post('/api/auth/sign-in/email', { data: { email, password }, headers: { origin: E2E_BASE_URL, 'x-forwarded-for': ip } })
+    // Лимит по IP (5 в минуту) обходят подменой X-Forwarded-For: десять попыток с двух адресов.
+    for (let i = 0; i < 5; i++) expect((await from(ip, `wrong-password-${i}`)).status()).toBe(401)
+    for (let i = 5; i < 10; i++) expect((await from(`172.16.${ip.split('.').slice(2).join('.')}`, `wrong-password-${i}`)).status()).toBe(401)
+    const blocked = await from('192.0.2.77', E2E_PASSWORD)
+    expect(blocked.status()).toBe(429)
+    expect(Number(blocked.headers()['x-retry-after'])).toBeGreaterThan(14 * 60)
+  })
+
+  test('экран показывает 429 понятным сообщением', async ({ page, request }, info) => {
+    const email = failingUser('screen', info)
+    for (let i = 0; i < 5; i++) await api(request, '/sign-in/email', { email, password: `wrong-password-${i}` })
+    await submitPassword(page, email)
     await expect(page.locator('[data-field-error]')).toContainText('Слишком много попыток')
   })
 
