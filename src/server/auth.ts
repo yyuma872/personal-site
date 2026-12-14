@@ -1,11 +1,13 @@
 import 'server-only'
-import { betterAuth } from 'better-auth'
-import { drizzleAdapter } from '@better-auth/drizzle-adapter'
-import { db } from './db/client'
-import * as schema from './db/schema'
-import { authOptions } from './auth-options'
+import { getEnv } from '@/env'
+import { getDb } from './db/client'
+import { createAuth, type Auth } from './create-auth'
 
-export const auth = betterAuth({
-  ...authOptions,
-  database: drizzleAdapter(db, { provider: 'pg', schema }),
-})
+let auth: Auth | undefined
+
+// Лениво, как и БД: при сборке переменных окружения нет, а модуль маршрута загружается.
+export function getAuth(): Auth {
+  if (auth) return auth
+  const env = getEnv()
+  return (auth = createAuth(getDb(), { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL }))
+}

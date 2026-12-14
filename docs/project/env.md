@@ -6,7 +6,7 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 
 Серверные переменные проверяет `src/env.ts` (zod). Модуль помечен `server-only`, в клиентский код его не импортировать. При ошибке выводятся имя переменной и требование к ней, значение не печатается.
 
-Проверка при старте: `src/instrumentation.ts` (`register`, node runtime) вызывает `getEnv()` и при ошибке завершает процесс с кодом 1. Без этого Next 16 продолжает слушать порт и отвечает 500 на каждый запрос. Значит, `npm start` и `npm run e2e` требуют `DATABASE_URL`, `DOCS_KEK` и `STORAGE_DRIVER`. `next build` переменных не требует.
+Проверка при старте: `src/instrumentation.ts` (`register`) на node runtime динамически импортирует `src/instrumentation-node.ts`, тот вызывает `getEnv()` и при ошибке завершает процесс с кодом 1. Без этого Next 16 продолжает слушать порт и отвечает 500 на каждый запрос. Значит, `npm start` требует `DATABASE_URL`, `DOCS_KEK`, `STORAGE_DRIVER`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` и `OWNER_EMAIL`. `next build` переменных не требует: БД и Better Auth создаются лениво (`getDb()`, `getAuth()`) при первом запросе.
 
 ## Список
 
@@ -14,7 +14,8 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 |---|---|---|---|
 | `DATABASE_URL` | да (рантайм, миграции) | 1 | `postgres://user:password@host:5432/db` или `postgresql://…`. Для Neon в конце `?sslmode=require` |
 | `BETTER_AUTH_SECRET` | да | 3 | случайная строка не короче 32 символов: `openssl rand -base64 32` |
-| `BETTER_AUTH_URL` | да | 3 | базовый URL сайта, например `http://localhost:3000` |
+| `BETTER_AUTH_URL` | да | 3 | базовый URL сайта, например `http://localhost:3000`. С него же Better Auth берёт доверенный origin для проверки CSRF |
+| `OWNER_EMAIL` | да | 3 | почта единственного владельца. `requireOwner` пускает в кабинет только сессию с этой почтой (сравнение без учёта регистра). `npm run owner:create` берёт её, если почта не передана аргументом |
 | `DOCS_KEK` | да (рантайм) | 2 | главный ключ документов: ровно 32 байта в base64 (44 символа с `=` в конце), `openssl rand -base64 32`. Проверка строгая: символы вне base64 и другая длина отклоняются. **Потеря = потеря всех документов**, хранить копию отдельно (architecture.md §2.3) |
 | `STORAGE_DRIVER` | да (рантайм) | 2 | `fs` (локально и в тестах) или `s3` (R2 или сервер). Значения по умолчанию нет намеренно: на Vercel диск временный, и `fs` молча терял бы файлы |
 | `STORAGE_FS_DIR` | нет | 2 | каталог для зашифрованных файлов при `fs`, по умолчанию `.data/storage` (в `.gitignore`). Вне `public/` |
@@ -28,7 +29,9 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 
 | Переменная | Значение по умолчанию | Назначение |
 |---|---|---|
-| `DATABASE_URL_TEST` | `postgres://personal_site:dev@localhost:5432/personal_site_test` (задано в `tests/setup/db.ts`) | БД интеграционных тестов. Каждый прогон её **полностью очищает** (`drop schema public cascade`) и применяет миграции. Не направлять на рабочую БД |
+| `DATABASE_URL_TEST` | `postgres://personal_site:dev@localhost:5432/personal_site_test` (задано в `tests/setup/db.ts`) | БД интеграционных тестов и e2e. Каждый прогон её **полностью очищает** (`drop schema public cascade`) и применяет миграции. Не направлять на рабочую БД: e2e откажется работать с базой без суффикса `_test` |
+
+Интеграционные тесты получают одноразовый `BETTER_AUTH_SECRET` и тестовые `BETTER_AUTH_URL`, `OWNER_EMAIL` из `vitest.config.ts`. E2E (`playwright.config.ts`, `webServer.env`) задаёт серверу всё сам: `DATABASE_URL` тестовой БД, `DOCS_KEK` (из окружения или одноразовый), `STORAGE_DRIVER=fs`, тестовые `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `OWNER_EMAIL` (`tests/e2e/support/env.ts`). Эти значения годятся только для тестовой БД.
 
 ## Шаблон для `.env.example`
 
@@ -36,6 +39,7 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 DATABASE_URL=
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=
+OWNER_EMAIL=
 DOCS_KEK=
 STORAGE_DRIVER=
 STORAGE_FS_DIR=
@@ -51,6 +55,7 @@ S3_REGION=
 ```bash
 npm run db:local       # scripts/db-local.sh: старт Postgres 16 (pg_ctlcluster), роль и базы; идемпотентен
 npm run db:migrate     # применить миграции к DATABASE_URL
+npm run owner:create   # создать владельца: почта из аргумента или OWNER_EMAIL, пароль вводится без эха дважды
 npm test               # unit и integration (integration требует БД)
 npm run test:unit      # без БД
 ```
@@ -60,7 +65,9 @@ npm run test:unit      # без БД
 ```dotenv
 DATABASE_URL=postgres://personal_site:dev@localhost:5432/personal_site
 STORAGE_DRIVER=fs
-# DOCS_KEK= сгенерировать своё: openssl rand -base64 32
+BETTER_AUTH_URL=http://localhost:3000
+OWNER_EMAIL=you@example.com
+# DOCS_KEK= и BETTER_AUTH_SECRET= сгенерировать свои: openssl rand -base64 32
 ```
 
 Если тестовая БД недоступна, `npm test` падает с сообщением «Тестовая БД недоступна… запустите scripts/db-local.sh». Тесты не пропускаются молча.
@@ -70,5 +77,9 @@ STORAGE_DRIVER=fs
 `.github/workflows/ci.yml` поднимает service container `postgres:16` (пользователь `personal_site`, пароль `dev`, БД `personal_site_test`; это одноразовая БД раннера, а не секрет) и задаёт `DATABASE_URL_TEST`. Шаги: миграции на пустую БД, затем проверка, что схема не требует новой миграции, затем `npm test`. Для `next build` переменные не нужны: публичные страницы БД не используют. Для e2e (`npm start` внутри Playwright) CI генерирует одноразовый `DOCS_KEK` (`openssl rand -base64 32`, маскируется в логе) и задаёт `STORAGE_DRIVER=fs` и `DATABASE_URL`. Интеграционные тесты берут одноразовый KEK из `vitest.config.ts`.
 
 ## Продакшен
+
+Порядок первого запуска: миграции → `npm run owner:create` → сразу войти на `/dashboard/login` и настроить код. До настройки любой, кто знает пароль, может привязать свой аутентификатор.
+
+**X-Forwarded-For.** Лимит попыток входа (5 в минуту) считается по IP из `X-Forwarded-For`, Better Auth доверяет этому заголовку, только если в нём один адрес. Поэтому перед приложением должен стоять прокси, который **перезаписывает** заголовок адресом клиента (Vercel делает это сам; nginx: `proxy_set_header X-Forwarded-For $remote_addr;`, Caddy: `header_up X-Forwarded-For {remote_host}`). Если порт Next открыт напрямую, клиент подставляет любой адрес и обходит лимит по IP. Тогда остаётся только блокировка аккаунта после 10 неверных кодов.
 
 Значения задаются только в настройках окружения хостинга (Vercel: sensitive variables) или в секретах сервера. В репозиторий значения не попадают.

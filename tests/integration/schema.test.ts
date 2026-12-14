@@ -1,7 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { db, pool } from '@/server/db/client'
+import { getDb, getPool } from '@/server/db/client'
 import { documents } from '@/server/db/schema'
 import { migrateDatabase, TEST_DATABASE_URL } from '../setup/db'
+
+const db = getDb()
+const pool = getPool()
 
 afterAll(() => pool.end())
 
@@ -28,6 +31,7 @@ describe('миграции на пустой БД', () => {
       'dashboard_layout',
       'documents',
       'order_clicks',
+      'rate_limit',
       'session',
       'site_settings',
       'two_factor',

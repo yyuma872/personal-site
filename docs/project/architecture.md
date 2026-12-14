@@ -434,7 +434,7 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 
 ### 9.2. Таблицы Better Auth 1.7.30
 
-Генерирует CLI (`npm run auth:generate`, пакет `auth@1.7.30`; `@better-auth/cli` заканчивается на 1.4.x). Опции: email и пароль, плагин two-factor. Сгенерированный файл `src/server/db/auth-schema.ts` руками не правится.
+Генерирует CLI (`npm run auth:generate`, пакет `auth@1.7.30`; `@better-auth/cli` заканчивается на 1.4.x). Опции (`src/server/auth-options.ts`): email и пароль, плагин two-factor, rate limit в БД (с задачи 3, миграция `0001_auth_rate_limit`). Сгенерированный файл `src/server/db/auth-schema.ts` руками не правится.
 
 | Таблица | Поля |
 |---|---|
@@ -443,11 +443,24 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 | `account` | `id`, `account_id`, `provider_id`, `user_id → user`, `password` (хэш), поля OAuth-токенов (не используются), `created_at`, `updated_at` |
 | `verification` | `id`, `identifier`, `value`, `expires_at`, `created_at`, `updated_at` |
 | `two_factor` | `id`, `secret` (TOTP-секрет, Better Auth шифрует его сам), `backup_codes` (шифруются им же), `user_id → user`, `verified`, `failed_verification_count`, `locked_until` |
+| `rate_limit` | `id`, `key unique` (IP клиента + путь, например `203.0.113.7/sign-in/email`), `count`, `last_request` (bigint, мс) |
 
 Временные метки Better Auth записаны как `timestamp` без часового пояса, так их генерирует CLI. В таблицах приложения используется `timestamptz`.
 
 ### 9.3. Какие персональные данные собираются (для юриста)
 
-- **Владелец (единственный пользователь):** имя, email, хэш пароля, TOTP-секрет и резервные коды (зашифрованы), а в сессиях IP-адрес и user-agent владельца. Последние два Better Auth пишет по умолчанию. Можно ли отключить запись, проверить в задаче 3.
+- **Владелец (единственный пользователь):** имя (по умолчанию «Владелец»), email, хэш пароля (scrypt), TOTP-секрет и резервные коды (зашифрованы), а в сессиях IP-адрес и user-agent владельца. Проверено в задаче 3: IP отключается только опцией `advanced.ipAddress.disableIpTracking`, но тогда Better Auth перестаёт ограничивать частоту попыток (без IP лимит пропускается), поэтому запись оставлена. Отдельной опции против user-agent в 1.7.30 нет. Сессия живёт 7 дней (значение Better Auth по умолчанию), при выходе удаляется.
+- **Любой, кто открывает форму входа:** IP-адрес попадает в ключ строки `rate_limit` вместе с путём и числом попыток. Строки старше окна (60 секунд) удаляются при следующих обращениях к лимиту, то есть хранятся минуты, а не дни.
 - **Документы владельца:** содержимое и названия зашифрованы. Открыто хранятся категория, MIME-тип, размер, язык, отметка «на сайте» и даты.
 - **Посетители сайта:** ничего, кроме суммарного числа кликов «Заказать» за день. Персональных данных посетителей в БД нет.
+
+### 9.4. Вход владельца (задача 3)
+
+- Код: `src/server/auth-options.ts` (опции, влияющие на схему), `src/server/create-auth.ts` (фабрика без `server-only`: приложение, скрипт и тесты), `src/server/auth.ts` (ленивый `getAuth()` для приложения), `src/app/api/auth/[...all]/route.ts`, `src/server/guard.ts`.
+- Регистрации нет (`disableSignUp`, `POST /api/auth/sign-up/email` → 400). Владелец создаётся `npm run owner:create` (`scripts/owner-create.ts` → `src/server/owner.ts`: хеш из `ctx.password`, аккаунт `credential`, как `createUser` в плагине admin). Пароль не короче 12 символов.
+- Первый вход: пароль → сессия без второго фактора → экран настройки (server action `startTotpSetup`: `enableTwoFactor`, QR в SVG на сервере пакетом `qrcode` 1.5.4, MIT; ключ для ручного ввода; 10 резервных кодов) → код → `twoFactorEnabled = true`, остальные сессии отзываются (`revokeOtherSessions`).
+- Следующие входы: пароль → Better Auth не создаёт сессию, а ставит cookie `two_factor` на 10 минут → код TOTP или резервный код → сессия.
+- `requireOwner()`: нет сессии — 401; `twoFactorEnabled` не true или почта не `OWNER_EMAIL` — 403. Страницы кабинета зовут `requireOwnerPage()` (редирект на `/dashboard/login`), route handlers и server actions — `requireOwner()`. `proxy.ts` только уводит без cookie сессии на вход.
+- Перебор: не больше 5 запросов в минуту с одного IP на `/sign-in/email` и на каждый `/two-factor/*` (429 и `X-Retry-After`), счётчики в таблице `rate_limit`. Плюс блокировка аккаунта Better Auth: 10 неверных кодов подряд — 15 минут (на аккаунт, не на IP).
+- Cookie: `httpOnly`, `SameSite=Lax`, в production `Secure` и префикс `__Secure-` (Better Auth по `NODE_ENV`).
+

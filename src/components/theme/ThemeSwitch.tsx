@@ -23,16 +23,27 @@ const ICONS: Record<ThemeMode, React.ReactNode> = {
 }
 const LABEL_KEY = { system: 'themeSystem', dark: 'themeDark', light: 'themeLight' } as const
 
+type Labels = { theme: string } & Record<(typeof LABEL_KEY)[ThemeMode], string>
+
 // Переключатель темы на три положения (DESIGN.md › Капсула меню, .sheet-prefs).
 export function ThemeSwitch() {
   const t = useTranslations('common')
+  return (
+    <ThemeSwitchView
+      labels={{ theme: t('theme'), themeSystem: t('themeSystem'), themeDark: t('themeDark'), themeLight: t('themeLight') }}
+    />
+  )
+}
+
+// Без next-intl: кабинет живёт вне [locale] и передаёт подписи сам.
+export function ThemeSwitchView({ labels }: { labels: Labels }) {
   const { mode, setMode } = useTheme()
   return (
-    <div className="seg seg-theme" role="group" aria-label={t('theme')} data-theme-switch="">
+    <div className="seg seg-theme" role="group" aria-label={labels.theme} data-theme-switch="">
       {THEME_MODES.map((m) => (
         <button key={m} type="button" data-theme-mode={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">{ICONS[m]}</svg>
-          {t(LABEL_KEY[m])}
+          {labels[LABEL_KEY[m]]}
         </button>
       ))}
     </div>

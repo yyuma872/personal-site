@@ -17,3 +17,6 @@ test-results/
 .data/
 *.tsbuildinfo
 next-env.d.ts
+
+# e2e: секрет TOTP тестового владельца (только тестовая БД)
+tests/e2e/.auth/

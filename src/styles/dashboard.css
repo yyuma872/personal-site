@@ -1,0 +1,100 @@
+/* Кабинет: общие элементы форм и экран входа (design/mockups/10-login.html, без ключа доступа). */
+
+/* ----- Поля ----- */
+.field { display: grid; gap: 8px; min-width: 0; border: 0; margin: 0; padding: 0; }
+.field > label, .field > legend, .field .f-label, .f-label { padding: 0; font-size: .875rem; font-weight: 600; color: var(--ink); }
+.input {
+  width: 100%; min-height: 48px; padding: 12px 14px; border-radius: var(--r-s); border: 1px solid var(--line-strong);
+  background: var(--bg); color: var(--ink); font: 400 1rem/1.4 var(--font-text);
+  transition: border-color var(--d-hover) var(--ease-out), box-shadow var(--d-hover) var(--ease-out);
+}
+.input.mono { font-family: var(--font-mono); letter-spacing: .04em; }
+.input:focus-visible { outline: none; border-color: var(--accent-text); box-shadow: 0 0 0 3px var(--accent-soft); }
+.input[aria-invalid="true"] { border-color: var(--danger); }
+.field-error { display: flex; gap: 6px; align-items: flex-start; font-size: .875rem; font-weight: 500; color: var(--danger); }
+.text-btn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--ink); font: 600 .9375rem/1.2 var(--font-text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px;
+  transition: text-decoration-color var(--d-hover) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) { .text-btn:hover { text-decoration-color: currentColor; } }
+.btn-block { width: 100%; }
+.page-title { font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; }
+
+/* ----- Вход ----- */
+.login {
+  position: relative; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  grid-template-rows: 1fr auto; column-gap: clamp(32px, 8vw, 144px); align-items: center;
+  width: min(1200px, 100% - 2 * var(--gutter)); margin-inline: auto; padding-block: 48px 32px;
+}
+.login::before {
+  content: ""; position: fixed; z-index: 0; right: -10vw; top: 50%; width: 60vw; height: 60vw; margin-top: -30vw; pointer-events: none;
+  background: radial-gradient(closest-side, var(--glow), transparent 70%);
+}
+.login > * { position: relative; z-index: 1; }
+.login-aside { display: grid; gap: 24px; align-content: center; }
+.login-aside .mark { width: 52px; height: 52px; font-size: .875rem; }
+.login-title { font-size: clamp(2.75rem, 6.4vw, 6rem); font-weight: 600; line-height: .98; letter-spacing: -0.04em; }
+.login-facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; font-size: .9375rem; color: var(--ink-2); }
+.login-facts li { display: inline-flex; align-items: center; gap: 8px; }
+.login-facts svg { color: var(--ink); }
+.card {
+  padding: clamp(24px, 3vw, 36px); border-radius: var(--r-l); border: 1px solid var(--line); background: var(--bg-raised);
+  box-shadow: var(--shadow-2); min-height: 520px; display: flex; flex-direction: column;
+}
+.step, .step-inner { display: flex; flex-direction: column; gap: 18px; flex: 1; }
+.step-title { font: 600 1.625rem/1.15 var(--font-display); letter-spacing: -0.02em; }
+.step p { font-size: .9375rem; color: var(--ink-2); }
+.step .field-error { color: var(--danger); }
+.pw-wrap { position: relative; }
+.pw-wrap .input { padding-right: 56px; }
+.pw-eye { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--ink-2); cursor: pointer; display: grid; place-items: center; }
+@media (hover: hover) and (pointer: fine) { .pw-eye:hover { color: var(--ink); } }
+.back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0 -6px -6px; padding: 0 8px 0 4px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font: 500 .9375rem/1 var(--font-text); cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .back:hover { color: var(--ink); background: var(--fill); } }
+.code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.digit {
+  width: 100%; min-width: 0; height: 64px; padding: 0; text-align: center; border-radius: var(--r-s); border: 1px solid var(--line-strong);
+  background: var(--bg); color: var(--ink); font: 600 1.75rem/1 var(--font-display); font-variant-numeric: tabular-nums; caret-color: var(--accent-text);
+  transition: border-color var(--d-hover) var(--ease-out), box-shadow var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out);
+}
+.digit:focus-visible { outline: none; border-color: var(--accent-text); box-shadow: 0 0 0 3px var(--accent-soft); }
+.digit:disabled { opacity: .45; }
+.code[data-invalid] .digit { border-color: var(--danger); }
+.code-ok { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink) !important; }
+.step-foot { margin-top: auto; font-size: .875rem; color: var(--ink-2); }
+.login-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 32px; }
+.login-foot a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+
+/* ----- Первая настройка: QR, ключ, резервные коды ----- */
+.setup-qr { display: flex; align-items: center; gap: 18px; }
+.setup-qr img { flex: none; border-radius: var(--r-s); background: #fff; }
+.setup-key { display: grid; gap: 6px; min-width: 0; }
+.setup-key code { font-size: .9375rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
+.backup-codes {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin: 0; padding: 12px 14px 12px 34px;
+  border-radius: var(--r-s); background: var(--bg); border: 1px solid var(--line); font-size: .9375rem; color: var(--ink);
+}
+.backup-codes li::marker { color: var(--ink-3); font-size: .8125rem; }
+.setup-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: .9375rem; font-weight: 500; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+
+/* ----- Заготовка главной кабинета (задача 4 заменит) ----- */
+.dash-stub { display: grid; gap: 16px; justify-items: start; padding-block: var(--s-10); }
+
+@media (max-width: 860px) {
+  .login { grid-template-columns: 1fr; grid-template-rows: auto auto auto; row-gap: 28px; padding-block: 28px 24px; }
+  .login-aside { gap: 16px; }
+  .login-title { font-size: clamp(2.5rem, 12vw, 3.5rem); }
+  .login-facts { display: none; }
+  .card { min-height: 0; border-radius: var(--r-m); padding: 22px 18px; }
+  .digit { height: 56px; font-size: 1.5rem; }
+  .code { gap: 6px; }
+  .login-foot { flex-direction: column-reverse; align-items: stretch; }
+  .login-foot .seg-theme { width: 100%; }
+  .login-foot .seg-theme button { flex: 1; min-width: 0; padding: 0 8px; }
+}
+@media (max-width: 420px) {
+  .setup-qr { flex-direction: column; align-items: flex-start; }
+}

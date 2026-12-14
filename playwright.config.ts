@@ -1,7 +1,24 @@
+import { randomBytes } from 'node:crypto'
 import { defineConfig, devices } from '@playwright/test'
+import { TEST_DATABASE_URL } from './tests/setup/db'
+import { E2E_AUTH_SECRET, E2E_BASE_URL, E2E_PORT, E2E_USERS } from './tests/e2e/support/env'
 
-const port = Number(process.env.PORT ?? 3000)
 const executablePath = process.env.PW_CHROMIUM_PATH
+
+// Сервер e2e работает с тестовой БД (global-setup.ts её очищает) и тестовыми секретами.
+// DOCS_KEK в CI приходит одноразовым из workflow, локально генерируется на прогон.
+const serverEnv = {
+  // Включает window.__particles для hero.spec.ts. В продакшен-сборке переменной нет.
+  NEXT_PUBLIC_E2E: '1',
+  DATABASE_URL: TEST_DATABASE_URL,
+  DOCS_KEK: process.env.DOCS_KEK ?? randomBytes(32).toString('base64'),
+  STORAGE_DRIVER: 'fs',
+  BETTER_AUTH_SECRET: E2E_AUTH_SECRET,
+  BETTER_AUTH_URL: E2E_BASE_URL,
+  OWNER_EMAIL: E2E_USERS.owner,
+}
+
+const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -9,21 +26,27 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
+  globalSetup: './tests/e2e/global-setup.ts',
   use: {
-    baseURL: `http://localhost:${port}`,
+    baseURL: E2E_BASE_URL,
     trace: 'off',
     launchOptions: executablePath ? { executablePath } : {},
   },
   projects: [
-    { name: 'desktop-1440', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'mobile-390', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    // Первый вход владельца через экран (настройка TOTP); остальные проекты берут его секрет.
+    { name: 'setup', testMatch: /auth\.setup\.ts/, use: desktop },
+    { name: 'desktop-1440', use: desktop, dependencies: ['setup'] },
+    {
+      name: 'mobile-390',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+      dependencies: ['setup'],
+    },
   ],
   webServer: {
-    command: `npm run build && npm start -- --port ${port}`,
-    url: `http://localhost:${port}`,
+    command: `npm run build && npm start -- --port ${E2E_PORT}`,
+    url: E2E_BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
-    // Включает window.__particles для hero.spec.ts. В продакшен-сборке переменной нет.
-    env: { NEXT_PUBLIC_E2E: '1' },
+    env: serverEnv,
   },
 })

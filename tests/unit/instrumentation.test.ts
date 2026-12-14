@@ -5,6 +5,9 @@ const good = {
   DATABASE_URL: 'postgres://u:p@localhost:5432/db',
   DOCS_KEK: randomBytes(32).toString('base64'),
   STORAGE_DRIVER: 'fs',
+  BETTER_AUTH_SECRET: 'x'.repeat(32),
+  BETTER_AUTH_URL: 'http://localhost:3000',
+  OWNER_EMAIL: 'owner@example.com',
 }
 
 // Next 16 при ошибке в register не завершает процесс, а отвечает 500 на каждый запрос.
@@ -17,7 +20,7 @@ function spyExit() {
   return { exit, error }
 }
 
-async function registerWith(env: Record<string, string>) {
+async function registerWith(env: Record<string, string | undefined>) {
   vi.resetModules()
   for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v)
   const { register } = await import('@/instrumentation')
@@ -30,6 +33,13 @@ afterEach(() => {
 })
 
 describe('instrumentation.register', () => {
+  it('на node runtime без OWNER_EMAIL завершает процесс', async () => {
+    const { exit } = spyExit()
+    vi.stubEnv('OWNER_EMAIL', undefined)
+    await expect(registerWith({ ...good, OWNER_EMAIL: undefined, NEXT_RUNTIME: 'nodejs' })).rejects.toThrow('process.exit')
+    expect(exit).toHaveBeenCalledWith(1)
+  })
+
   it('на node runtime с неверным DOCS_KEK завершает процесс с кодом 1 и называет переменную', async () => {
     const { exit, error } = spyExit()
     const bad = randomBytes(16).toString('base64')
@@ -42,8 +52,7 @@ describe('instrumentation.register', () => {
   it('на node runtime без DOCS_KEK завершает процесс', async () => {
     const { exit } = spyExit()
     vi.stubEnv('DOCS_KEK', undefined)
-    const { DATABASE_URL, STORAGE_DRIVER } = good
-    await expect(registerWith({ DATABASE_URL, STORAGE_DRIVER, NEXT_RUNTIME: 'nodejs' })).rejects.toThrow('process.exit')
+    await expect(registerWith({ ...good, DOCS_KEK: undefined, NEXT_RUNTIME: 'nodejs' })).rejects.toThrow('process.exit')
     expect(exit).toHaveBeenCalledWith(1)
   })
 

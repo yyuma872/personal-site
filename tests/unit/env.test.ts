@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { parseEnv } from '@/env'
 
 const KEK = randomBytes(32).toString('base64')
-const base = { DATABASE_URL: 'postgres://u:p@localhost:5432/db', DOCS_KEK: KEK, STORAGE_DRIVER: 'fs' }
+const base = {
+  DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+  DOCS_KEK: KEK,
+  STORAGE_DRIVER: 'fs',
+  BETTER_AUTH_SECRET: 'x'.repeat(32),
+  BETTER_AUTH_URL: 'http://localhost:3000',
+  OWNER_EMAIL: 'owner@example.com',
+}
 const s3 = {
   S3_ENDPOINT: 'https://acc.r2.cloudflarestorage.com',
   S3_BUCKET: 'docs',
@@ -96,5 +103,31 @@ describe('parseEnv: хранилище', () => {
 
   it('для s3 отклоняет S3_ENDPOINT не URL', () => {
     expect(() => parseEnv({ ...base, STORAGE_DRIVER: 's3', ...s3, S3_ENDPOINT: 'not a url' })).toThrow(/S3_ENDPOINT/)
+  })
+})
+
+describe('parseEnv: вход владельца', () => {
+  it.each(['BETTER_AUTH_SECRET', 'BETTER_AUTH_URL', 'OWNER_EMAIL'])('без %s падает и называет переменную', (name) => {
+    expect(() => parseEnv({ ...base, [name]: undefined })).toThrow(new RegExp(name))
+  })
+
+  it('отклоняет BETTER_AUTH_SECRET короче 32 символов и не печатает его', () => {
+    const short = 'short-secret-value'
+    expect(() => parseEnv({ ...base, BETTER_AUTH_SECRET: short })).toThrow(/BETTER_AUTH_SECRET/)
+    expect(() => parseEnv({ ...base, BETTER_AUTH_SECRET: short })).toThrow(
+      expect.not.objectContaining({ message: expect.stringContaining(short) }),
+    )
+  })
+
+  it('отклоняет BETTER_AUTH_URL не http(s)', () => {
+    expect(() => parseEnv({ ...base, BETTER_AUTH_URL: 'localhost:3000' })).toThrow(/BETTER_AUTH_URL/)
+  })
+
+  it('отклоняет OWNER_EMAIL не почту', () => {
+    expect(() => parseEnv({ ...base, OWNER_EMAIL: 'owner' })).toThrow(/OWNER_EMAIL/)
+  })
+
+  it('приводит OWNER_EMAIL к нижнему регистру: Better Auth хранит почту так же', () => {
+    expect(parseEnv({ ...base, OWNER_EMAIL: ' Owner@Example.COM ' }).OWNER_EMAIL).toBe('owner@example.com')
   })
 })

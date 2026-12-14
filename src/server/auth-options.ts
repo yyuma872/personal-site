@@ -1,10 +1,30 @@
 import type { BetterAuthOptions } from 'better-auth'
 import { twoFactor } from 'better-auth/plugins'
 
-// Общие опции для рабочего auth.ts и для CLI-генерации таблиц (auth.cli.ts).
-// Задача 3 добавит rate limit, cookie и прочее.
+export const MIN_PASSWORD_LENGTH = 12
+
+// Не больше 5 попыток в минуту с одного IP на вход паролем и на каждый шаг второго фактора.
+const ATTEMPTS = { window: 60, max: 5 }
+
+// Общие опции для рабочего auth (create-auth.ts) и для CLI-генерации таблиц (auth.cli.ts):
+// всё, что влияет на схему БД (плагины, rateLimit.storage), задаётся только здесь.
 export const authOptions = {
   appName: 'personal-site',
-  emailAndPassword: { enabled: true, disableSignUp: true },
-  plugins: [twoFactor()],
+  // Регистрации нет: владелец создаётся командой npm run owner:create (src/server/owner.ts).
+  emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: MIN_PASSWORD_LENGTH },
+  plugins: [
+    // Резервных кодов 10 (значение по умолчанию). Блокировка аккаунта после 10 неверных кодов
+    // на 15 минут тоже по умолчанию: она считает ошибки на аккаунт, rate limit ниже — на IP.
+    twoFactor({ issuer: 'Кабинет' }),
+  ],
+  rateLimit: {
+    // По умолчанию лимит включён только в production; здесь всегда, чтобы тесты проверяли то же поведение.
+    enabled: true,
+    // В БД, а не в памяти: переживает перезапуск и общий для нескольких экземпляров.
+    storage: 'database',
+    customRules: {
+      '/sign-in/email': ATTEMPTS,
+      '/two-factor/*': ATTEMPTS,
+    },
+  },
 } satisfies BetterAuthOptions

@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { decodeKek } from '@/server/crypto/kek'
 
 // Только серверные переменные. Полный список и назначение: docs/project/env.md.
-// Переменные следующих задач (BETTER_AUTH_*) добавляются сюда вместе с кодом, который их читает.
 const common = z.object({
   DATABASE_URL: z.url({
     protocol: /^postgres(ql)?$/,
@@ -15,6 +14,17 @@ const common = z.object({
     ctx.addIssue({ code: 'custom', message: 'нужно ровно 32 байта в base64 (openssl rand -base64 32)' })
     return z.NEVER
   }),
+  // Better Auth читает эти две переменные и сам; здесь проверка при старте и явная передача в createAuth.
+  BETTER_AUTH_SECRET: z
+    .string({ error: 'обязателен: openssl rand -base64 32' })
+    .min(32, 'нужно не меньше 32 символов (openssl rand -base64 32)'),
+  BETTER_AUTH_URL: z.url({ protocol: /^https?$/, error: 'нужен базовый URL сайта, например http://localhost:3000' }),
+  // Единственный пользователь кабинета: requireOwner сверяет почту сессии с этой.
+  OWNER_EMAIL: z
+    .string({ error: 'обязателен: почта владельца' })
+    .trim()
+    .toLowerCase()
+    .pipe(z.email({ error: 'нужна почта вида name@example.com' })),
 })
 
 const required = (name: string) => z.string({ error: `обязателен при STORAGE_DRIVER=s3` }).min(1, `${name} пуст`)
