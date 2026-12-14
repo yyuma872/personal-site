@@ -3,6 +3,23 @@ on: [push, pull_request]
 jobs:
   ci:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        # Одноразовая БД раннера, пароль не секрет.
+        env:
+          POSTGRES_USER: personal_site
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: personal_site_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U personal_site"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgres://personal_site:dev@localhost:5432/personal_site_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -12,6 +29,12 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - name: Migrations apply to an empty database
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
+      - name: Schema has no ungenerated migrations
+        run: npm run db:generate && test -z "$(git status --porcelain drizzle)"
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium

@@ -396,3 +396,39 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 - Telegram: https://core.telegram.org/bots/webapps, https://core.telegram.org/bots/api#setwebhook
 - npm registry: https://registry.npmjs.org/<пакет>/latest (версии в 1.7)
 - Закон РК: обзор Roedl https://www.roedl.com/en/insights/kazakhstan-personal-data-regulation/ (2026-08-27, норма о локализации не подтверждена)
+
+---
+
+## 9. Данные
+
+Добавлено на этапе 2b, задача 1 (2026-12-14, backend). Источник истины — `src/server/db/schema.ts` и миграции в `drizzle/`. Postgres 16, Drizzle 0.45.4 и драйвер `pg`, подключение в одном файле `src/server/db/client.ts`. Миграции: `npm run db:generate` (из схемы), `npm run db:migrate` (применить). Переменные окружения описаны в `docs/project/env.md`.
+
+### 9.1. Таблицы приложения
+
+| Таблица | Поля | Заметки |
+|---|---|---|
+| `documents` | `id uuid pk default gen_random_uuid()`, `category document_category` (`certificate`, `contract`, `resume`, `other`), `name_enc bytea`, `name_iv bytea`, `mime text`, `size int`, `storage_key text unique`, `dek_wrapped bytea`, `dek_iv bytea`, `iv bytea`, `tag bytea`, `show_on_site bool default false`, `locale text null`, `created_at`, `updated_at` (timestamptz) | Конвертное шифрование по §2.3. Название файла хранится только зашифрованным (`name_enc` и `name_iv`). Файл лежит в хранилище под `storage_key`, только шифртекст. Ограничения в БД: `size` от 0 до 4 194 304, `locale` равен `ru` или `en` либо null. `bytea` сделан через `customType`, потому что в drizzle-orm 0.45 его нет |
+| `works` | `id text pk default gen_random_uuid()::text`, `type work_type` (`web`, `bot`, `app`, `panel`), `title jsonb {ru,en}`, `summary jsonb {ru,en}`, `cover text`, `year int`, `stack text[]`, `link text null`, `show_on_site bool default false`, `position int default 0`, `created_at`, `updated_at` | Повторяет тип `Work` из `src/content/works.ts`. `id` текстовый, чтобы seed перенёс заглушки `w1…w10` из 2a без смены ссылок. Публичные данные, не шифруются |
+| `dashboard_layout` | `user_id text pk → user.id on delete cascade`, `widgets jsonb` (массив `WidgetId` по порядку), `updated_at` | Одна строка на пользователя |
+| `order_clicks` | `day date pk`, `count int default 0` | Только дата и число. IP, user-agent и идентификаторов нет |
+| `site_settings` | `key text pk`, `value jsonb` | Настройки сайта по ключу |
+
+### 9.2. Таблицы Better Auth 1.7.30
+
+Генерирует CLI (`npm run auth:generate`, пакет `auth@1.7.30`; `@better-auth/cli` заканчивается на 1.4.x). Опции: email и пароль, плагин two-factor. Сгенерированный файл `src/server/db/auth-schema.ts` руками не правится.
+
+| Таблица | Поля |
+|---|---|
+| `user` | `id`, `name`, `email unique`, `email_verified`, `image`, `two_factor_enabled`, `created_at`, `updated_at` |
+| `session` | `id`, `token unique`, `expires_at`, `ip_address`, `user_agent`, `user_id → user`, `created_at`, `updated_at` |
+| `account` | `id`, `account_id`, `provider_id`, `user_id → user`, `password` (хэш), поля OAuth-токенов (не используются), `created_at`, `updated_at` |
+| `verification` | `id`, `identifier`, `value`, `expires_at`, `created_at`, `updated_at` |
+| `two_factor` | `id`, `secret` (TOTP-секрет, Better Auth шифрует его сам), `backup_codes` (шифруются им же), `user_id → user`, `verified`, `failed_verification_count`, `locked_until` |
+
+Временные метки Better Auth записаны как `timestamp` без часового пояса, так их генерирует CLI. В таблицах приложения используется `timestamptz`.
+
+### 9.3. Какие персональные данные собираются (для юриста)
+
+- **Владелец (единственный пользователь):** имя, email, хэш пароля, TOTP-секрет и резервные коды (зашифрованы), а в сессиях IP-адрес и user-agent владельца. Последние два Better Auth пишет по умолчанию. Можно ли отключить запись, проверить в задаче 3.
+- **Документы владельца:** содержимое и названия зашифрованы. Открыто хранятся категория, MIME-тип, размер, язык, отметка «на сайте» и даты.
+- **Посетители сайта:** ничего, кроме суммарного числа кликов «Заказать» за день. Персональных данных посетителей в БД нет.
