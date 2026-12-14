@@ -87,13 +87,27 @@ test('390: капсула уступает кнопке заказа в нижн
   await expect(layer).toHaveCSS('visibility', 'visible')
   await page.locator('[data-section=cta] a[data-order]').scrollIntoViewIfNeeded()
 
+  // Состояние, а не таймаут: после прокрутки ждём, пока хук поставит или снимет data-tucked (rAF + рендер React),
+  // затем пока завершатся CSS-переходы слоя (opacity, translate, visibility). Под нагрузкой они идут дольше любого фиксированного ожидания.
+  const settle = async (tucked: boolean) => {
+    if (tucked) await expect(layer).toHaveAttribute('data-tucked', '')
+    else await expect(layer).not.toHaveAttribute('data-tucked', '')
+    await layer.evaluate(async (el) => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined)))
+    })
+  }
+
   let sawTucked = false
   for (let off = 0; off <= 140; off += 4) {
-    await page.evaluate((off) => {
+    // Ждёт ли капсула уступить: низ CTA заходит в нижние 88px экрана (граница из capsule-tuck.ts).
+    const inZone = await page.evaluate((off) => {
       const r = document.querySelector('[data-section=cta] a[data-order]')!.getBoundingClientRect()
       window.scrollBy(0, r.bottom - (window.innerHeight - off))
+      const a = document.querySelector('[data-section=cta] a[data-order]')!.getBoundingClientRect()
+      return a.bottom > window.innerHeight - 88 && a.top < window.innerHeight
     }, off)
-    await page.waitForTimeout(off % 20 === 0 ? 260 : 40)
+    await settle(inZone)
     const hit = await page.evaluate(() => {
       const a = document.querySelector('[data-section=cta] a[data-order]')!.getBoundingClientRect()
       const nav = document.querySelector('nav[data-menu-capsule]')!
@@ -103,7 +117,7 @@ test('390: капсула уступает кнопке заказа в нижн
       return Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top))
     })
     expect(hit, `низ CTA в ${off}px от низа экрана`).toBe(0)
-    if (off === 40) sawTucked = (await layer.getAttribute('data-tucked')) === ''
+    if (off === 40) sawTucked = inZone && (await layer.getAttribute('data-tucked')) === ''
   }
   expect(sawTucked, 'CTA в нижних 88px: капсула ушла').toBe(true)
 

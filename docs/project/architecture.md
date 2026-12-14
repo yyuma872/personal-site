@@ -412,6 +412,7 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 | `dashboard_layout` | `user_id text pk → user.id on delete cascade`, `widgets jsonb` (массив `WidgetId` по порядку), `updated_at` | Одна строка на пользователя |
 | `order_clicks` | `day date pk`, `count int default 0` | Только дата и число. IP, user-agent и идентификаторов нет |
 | `site_settings` | `key text pk`, `value jsonb` | Настройки сайта по ключу |
+| `auth_guard` | `user_id text pk → user.id on delete cascade`, `failed_logins int default 0`, `locked_until timestamptz null`, `totp_last_step bigint null` (номер 30-секундного шага последнего принятого кода TOTP), `updated_at` | Защита входа по аккаунту, не по IP (задача 8, миграция `0003_auth_guard`). Строка появляется у существующего пользователя при первой неудаче или первом принятом коде; для несуществующей почты не создаётся. Персональных данных сверх `user_id` нет |
 
 ### 9.1a. Формат шифрования документов (задача 2)
 
@@ -472,6 +473,8 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 - Следующие входы: пароль → Better Auth не создаёт сессию, а ставит cookie `two_factor` на 10 минут → код TOTP или резервный код → сессия.
 - `requireOwner()`: нет сессии — 401; `twoFactorEnabled` не true или почта не `OWNER_EMAIL` — 403. Страницы кабинета зовут `requireOwnerPage()` (редирект на `/dashboard/login`), route handlers и server actions — `requireOwner()`. `proxy.ts` только уводит без cookie сессии на вход.
 - Перебор: не больше 5 запросов в минуту с одного IP на `/sign-in/email` и на каждый `/two-factor/*` (429 и `X-Retry-After`), счётчики в таблице `rate_limit`. Плюс блокировка аккаунта Better Auth: 10 неверных кодов подряд — 15 минут (на аккаунт, не на IP).
+- Перебор пароля по аккаунту (задача 8, `src/server/auth-guard.ts`, хуки `before`/`after` Better Auth на `/sign-in/email`): после 10 неверных паролей подряд вход паролем закрыт на 15 минут (429, `X-Retry-After`) независимо от IP, даже верный пароль не пускает; успешный вход обнуляет счётчик; после окончания блокировки счёт идёт заново. Закрывает обход лимита по IP подменой `X-Forwarded-For`. Счётчик в `auth_guard`, обновляется одним SQL-оператором.
+- Повтор кода TOTP (задача 8, хук `before` на `/two-factor/verify-totp`): код принимается один раз. Сервер находит шаг, которому соответствует код (окно ±1 шаг, как у Better Auth), и атомарно занимает его в `auth_guard.totp_last_step` (условный upsert: шаг должен быть новее последнего принятого). Тот же код и коды более ранних шагов получают 401. Резервные коды и так одноразовые.
 - Cookie: `httpOnly`, `SameSite=Lax`, в production `Secure` и префикс `__Secure-` (Better Auth по `NODE_ENV`).
 
 ### 9.5. Документы: API и порядок операций (задача 6)
@@ -482,4 +485,16 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 - Удаление: сначала объект в хранилище, потом запись. «Нет такого объекта» (fs `force`, S3 `DeleteObject` идемпотентен, плюс `ENOENT`/`NoSuchKey`) не мешает удалить запись. Любая другая ошибка хранилища оставляет запись на месте: удаление можно повторить, DEK не теряется раньше файла. Обратный порядок оставил бы в хранилище шифртекст без ключа (неопасный, но мусор без учёта).
 - Отдача владельцу: `GET /api/documents/<uuid>` (не uuid — 404), расшифровка, настоящий MIME, `Content-Disposition` inline или attachment (`?download=1`) с `filename*=UTF-8''…`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`, для inline `Content-Security-Policy: sandbox`. Ошибка расшифровки (подмена `storage_key`, шифртекста, IV, тега) — 500 без подробностей.
 - Публичное резюме: `GET /files/resume-ru.pdf` и `/files/resume-en.pdf` (`src/app/files/[file]/route.ts`, белый список: App Router не поддерживает динамический сегмент внутри имени). Берётся `category = 'resume' and show_on_site and locale = … and mime = 'application/pdf'`, для en без своей версии — ru, иначе 404. `Cache-Control: public, max-age=300`. Отметка новой версии снимает старую на том же языке в одной транзакции (`select … for update`).
+
+### 9.6. Заголовки безопасности (задача 8)
+
+- Код: `src/config/security-headers.ts` (значения), `next.config.ts` (`headers()` для сайта), `src/proxy.ts` (CSP кабинета с nonce), `src/components/theme/ThemeScript.tsx` (nonce для inline-скрипта темы).
+- Все ответы: `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`; `Strict-Transport-Security: max-age=63072000; includeSubDomains` только в production-сборке.
+- Публичные страницы (статические, SSG): CSP без nonce. Бутстрап Next кладёт в HTML inline-скрипты `self.__next_f.push(...)`, их содержимое зависит от страницы и сборки, а заголовок из `next.config` читается до сборки HTML, поэтому хэши недоступны, а nonce сделал бы все страницы динамическими. Итог: `script-src 'self' 'unsafe-inline'` (остальное строго): `default-src 'self'`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob:`, `font-src 'self'`, `connect-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`. Без `unsafe-eval` (three.js его не использует), без чужих хостов; в dev добавляется `unsafe-eval` для React.
+- Кабинет (динамический): `proxy.ts` выдаёт nonce на запрос, CSP `script-src 'self' 'nonce-…' 'strict-dynamic'` (без `unsafe-inline`), плюс `frame-src 'self'` для предпросмотра PDF. Nonce уходит страницам заголовком запроса `x-nonce`, Next ставит его на свои скрипты сам. Страница входа тоже динамическая из-за этого.
+- `/api/*`, `/files`, `/media`: без CSP страницы. У `/api/documents/[id]` остаётся собственный `Content-Security-Policy: sandbox`.
+
+### 9.7. Бэкап БД (задача 8)
+
+Скрипты `scripts/backup.sh` и `scripts/restore.sh`, инструкция и расписание в `docs/project/backup.md`. `pg_dump --format=custom`, шифрование `age` публичным ключом (приватный ключ на сервере с БД не хранится), файл `backup-YYYYMMDD-HHMM.dump.enc`. Файлы документов (хранилище) и `DOCS_KEK` в дамп не входят. Проверка восстановления автоматизирована в `tests/integration/backup.test.ts`.
 
