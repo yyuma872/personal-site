@@ -1,3 +1,4 @@
+import { isAPIError } from 'better-auth/api'
 import { MIN_PASSWORD_LENGTH } from './auth-options.ts'
 import type { Auth } from './create-auth.ts'
 
@@ -25,4 +26,39 @@ export async function createOwner(
   const user = found?.user ?? (await ctx.internalAdapter.createUser({ email: normalized, name, emailVerified: true }, { method: 'admin' }))
   await ctx.internalAdapter.linkAccount({ providerId: 'credential', accountId: user.id, userId: user.id, password: hash })
   return 'created'
+}
+
+const cookieOf = (h: Headers) => new Headers({ cookie: h.getSetCookie().map((c) => c.split(';')[0]).join('; ') })
+
+export type OwnerTotpSetup = {
+  totpURI: string
+  backupCodes: string[]
+  // true: код верный, TOTP включён, сессия скрипта закрыта. false: код неверный, можно ввести ещё раз.
+  confirm(code: string): Promise<boolean>
+}
+
+// Настройка TOTP из npm run owner:create (M1 аудита 2b): тот же путь Better Auth, что у экрана первой настройки
+// (enableTwoFactor → verifyTOTP, секрет и резервные коды шифруются и пишутся в БД им самим), но без браузера.
+// Временная сессия скрипта живёт до подтверждения кода; после него хук auth-guard удаляет остальные сессии,
+// а новую скрипт закрывает сам.
+export async function beginOwnerTotp(auth: Auth, { email, password }: { email: string; password: string }): Promise<OwnerTotpSetup> {
+  const signIn = await auth.api.signInEmail({ body: { email: email.trim().toLowerCase(), password }, returnHeaders: true })
+  if ('twoFactorRedirect' in signIn.response) throw new Error('TOTP уже включён')
+  const headers = cookieOf(signIn.headers)
+  const res = await auth.api.enableTwoFactor({ body: { password, method: 'totp' }, headers })
+  if (res.method !== 'totp') throw new Error('expected totp')
+  return {
+    totpURI: res.totpURI,
+    backupCodes: res.backupCodes,
+    async confirm(code) {
+      try {
+        const verified = await auth.api.verifyTOTP({ body: { code: code.replace(/\s/g, '') }, headers, returnHeaders: true })
+        await auth.api.signOut({ headers: cookieOf(verified.headers) })
+        return true
+      } catch (e) {
+        if (isAPIError(e) && e.statusCode === 401) return false
+        throw e
+      }
+    },
+  }
 }

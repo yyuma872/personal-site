@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { totpQrSvg, totpSecret } from '@/server/totp-qr'
+import { totpQrSvg, totpQrTerminal, totpSecret } from '@/server/totp-qr'
 
 const URI = 'otpauth://totp/%D0%9A%D0%B0%D0%B1%D0%B8%D0%BD%D0%B5%D1%82:owner%40test.local?secret=JBSWY3DPEHPK3PXP&issuer=%D0%9A%D0%B0%D0%B1%D0%B8%D0%BD%D0%B5%D1%82&digits=6&period=30'
 
@@ -9,6 +9,15 @@ describe('totpQrSvg', () => {
     expect(svg.startsWith('<svg')).toBe(true)
     expect(svg).toContain('<path')
     expect(svg).not.toMatch(/<script|href=/i)
+  })
+})
+
+describe('totpQrTerminal', () => {
+  it('рисует QR для терминала: несколько строк из блочных символов, без самого URI', async () => {
+    const qr = await totpQrTerminal(URI)
+    expect(qr.split('\n').length).toBeGreaterThan(10)
+    expect(qr).toMatch(/[█▀▄]/)
+    expect(qr).not.toContain('JBSWY3DPEHPK3PXP')
   })
 })
 
