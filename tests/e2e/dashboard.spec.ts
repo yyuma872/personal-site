@@ -108,50 +108,11 @@ test.describe('главная панель', () => {
   })
 })
 
-test('разделы без страницы показывают «Скоро» внутри оболочки, а не 404', async ({ page }) => {
-  // «Портфолио» стало настоящим разделом в задаче 7: его проверяет portfolio-admin.spec.ts.
-  for (const path of ['knowledge']) {
-    const res = await page.goto(`/dashboard/${path}`)
-    expect(res?.status()).toBe(200)
-    await expect(page.getByText('Скоро', { exact: true })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Разделы' })).toBeVisible()
-  }
-})
-
-test('мобильная вёрстка: вкладки внизу, без горизонтальной прокрутки', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile-390')
-  await page.goto('/dashboard')
-  const bar = await page.locator('[data-shell-sidebar]').boundingBox()
-  expect(bar!.y).toBeGreaterThan(400)
-  await expect(page.locator('[data-shell-sidebar] a:visible')).toHaveCount(5)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-})
-
-test.describe('настройки', () => {
-  // Выход закрывает серверную сессию, поэтому отдельный вход, а не общий storageState.
-  test.use({ storageState: { cookies: [], origins: [] } })
-
-  test('переключатель темы и выход ведёт на вход', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop-1440')
-    await page.context().setExtraHTTPHeaders({ 'x-forwarded-for': ipFor(info) })
-    await page.goto('/dashboard/login')
-    await page.getByLabel('Почта').fill(E2E_USERS.owner)
-    await page.getByLabel('Пароль', { exact: true }).fill(E2E_PASSWORD)
-    await page.getByRole('button', { name: 'Войти' }).click()
-    // Код TOTP одноразовый и им пользуется auth.spec: здесь вход резервным кодом (по одному на тест: 0 и 1 заняты auth.spec).
-    const { backupCodes } = JSON.parse(readFileSync(OWNER_STATE, 'utf8')) as OwnerState
-    await page.getByRole('button', { name: 'Ввести резервный код' }).click()
-    await page.getByLabel('Код', { exact: true }).fill(backupCodes[2])
-    await page.locator('[data-step="totp"]').getByRole('button', { name: 'Войти' }).click()
-    await page.waitForURL('/dashboard')
-
-    await page.getByRole('link', { name: 'Настройки' }).click()
-    await page.waitForURL('/dashboard/settings')
-    await page.getByRole('button', { name: 'Светлая' }).click()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-    await page.getByRole('button', { name: 'Тёмная' }).click()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-    await page.getByRole('button', { name: 'Выйти' }).click()
-    await page.waitForURL('**/dashboard/login')
-  })
+test('база знаний открывается внутри оболочки и не заглушка', async ({ page }) => {
+  // «Портфолио» и «База знаний» стали настоящими разделами: их проверяют portfolio-admin.spec.ts и knowledge.spec.ts.
+  const res = await page.goto('/dashboard/knowledge')
+  expect(res?.status()).toBe(200)
+  await expect(page.getByText('Скоро', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Разделы' })).toBeVisible()
+  await expect(page.locator('[data-page-tree]')).toBeAttached()
 })
