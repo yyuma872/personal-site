@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useParams } from 'next/navigation'
-import { IconPanel, IconPlus } from './icons'
+import { IconPanel, IconPlus, IconSearch } from './icons'
+import { SearchDialog } from './SearchDialog'
 import { DEFAULT_TITLE, KbProvider, useKb, type KbNode } from './kb-context'
 import { SaveStatus } from './SaveStatus'
 import { Tree, useNewPage } from './Tree'
@@ -39,11 +40,29 @@ function Frame({ children }: { children: ReactNode }) {
   const narrow = useNarrow()
   const [wide, setWide] = useState(true)
   const [drawer, setDrawer] = useState(false)
+  const [search, setSearch] = useState(false)
+  const mac = useSyncExternalStore(() => () => {}, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false)
+  const searchBtn = useRef<HTMLButtonElement>(null)
   const treeId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
   const newPage = useNewPage()
   const shown = narrow ? drawer : wide
   const close = () => setDrawer(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearch(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const closeSearch = () => {
+    setSearch(false)
+    requestAnimationFrame(() => searchBtn.current?.focus())
+  }
 
   // Esc закрывает шторку, фокус возвращается на кнопку.
   useEffect(() => {
@@ -76,9 +95,15 @@ function Frame({ children }: { children: ReactNode }) {
           </button>
           <Crumbs />
           <SaveStatus />
+          <button ref={searchBtn} type="button" className="search-btn" data-search-open="" aria-label="Поиск" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'} onClick={() => setSearch(true)}>
+            <IconSearch />
+            <span className="t">Поиск</span>
+            <kbd>{mac ? '⌘K' : 'Ctrl K'}</kbd>
+          </button>
         </div>
         {children}
       </div>
+      {search && <SearchDialog onClose={closeSearch} />}
     </div>
   )
 }

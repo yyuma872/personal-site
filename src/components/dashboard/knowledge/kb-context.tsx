@@ -1,5 +1,6 @@
 'use client'
 
+import { listTree } from '@/server/kb'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
 export type KbNode = { id: string; parentId: string | null; title: string; icon: string | null; position: number }
@@ -11,6 +12,8 @@ type Ctx = {
   setStatus: (s: SaveState) => void
   addNode: (n: KbNode) => void
   renameNode: (id: string, title: string) => void
+  patchNode: (id: string, patch: Partial<KbNode>) => void
+  reload: () => Promise<void>
   removeSubtree: (id: string) => void
   descendants: (id: string) => KbNode[]
 }
@@ -29,6 +32,8 @@ export function KbProvider({ initial, children }: { initial: KbNode[]; children:
   const [status, setStatus] = useState<SaveState>({ kind: 'idle' })
   const addNode = useCallback((n: KbNode) => setNodes((ns) => (ns.some((x) => x.id === n.id) ? ns : [...ns, n])), [])
   const renameNode = useCallback((id: string, title: string) => setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, title } : n))), [])
+  const patchNode = useCallback((id: string, patch: Partial<KbNode>) => setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, ...patch } : n))), [])
+  const reload = useCallback(async () => setNodes(await listTree()), [])
   const descendants = useCallback(
     (id: string) => {
       const out: KbNode[] = []
@@ -45,7 +50,7 @@ export function KbProvider({ initial, children }: { initial: KbNode[]; children:
     },
     [descendants],
   )
-  const value = useMemo(() => ({ nodes, status, setStatus, addNode, renameNode, removeSubtree, descendants }), [nodes, status, addNode, renameNode, removeSubtree, descendants])
+  const value = useMemo(() => ({ nodes, status, setStatus, addNode, renameNode, patchNode, reload, removeSubtree, descendants }), [nodes, status, addNode, renameNode, patchNode, reload, removeSubtree, descendants])
   return <KbContext.Provider value={value}>{children}</KbContext.Provider>
 }
 

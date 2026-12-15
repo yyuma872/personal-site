@@ -66,13 +66,14 @@ export async function createPage(input: unknown) {
   return row
 }
 
+// updated_at ставит БД (now()), а не $onUpdate с JS-временем: часы Node и Postgres не расходятся, порядок «свежие первыми» стабилен.
 // Условие version в UPDATE: более старое автосохранение не затирает новое. Ни одной строки: { conflict: true }.
 export async function savePage(input: unknown): Promise<{ version: number; updatedAt: Date } | { conflict: true }> {
   await requireOwner()
   const { id, version, title: t, icon, cover, content } = saveInput.parse(input)
   const [row] = await getDb()
     .update(pages)
-    .set({ title: t, icon, cover, content, plain: extractPlain(content), version: sql`${pages.version} + 1` })
+    .set({ title: t, icon, cover, content, plain: extractPlain(content), version: sql`${pages.version} + 1`, updatedAt: sql`now()` })
     .where(and(eq(pages.id, id), eq(pages.version, version)))
     .returning({ version: pages.version, updatedAt: pages.updatedAt })
   return row ?? { conflict: true }

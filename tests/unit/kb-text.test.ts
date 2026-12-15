@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractPlain } from '@/server/kb-text'
+import { extractPlain, fileSlug } from '@/server/kb-text'
 
 describe('extractPlain', () => {
   it('собирает текст из paragraph, heading, checkListItem, codeBlock и вложенных children', () => {
@@ -26,5 +26,16 @@ describe('extractPlain', () => {
     expect(extractPlain([])).toBe('')
     expect(extractPlain(null)).toBe('')
     expect(extractPlain([{ content: 'строка' }, 5, null, { children: 'x' }])).toBe('')
+  })
+})
+
+describe('fileSlug', () => {
+  it('буквы любого алфавита, остальное в дефис', () => {
+    expect(fileSlug('Чек-лист запуска!')).toBe('чек-лист-запуска')
+    expect(fileSlug('  Hello,  World  ')).toBe('hello-world')
+  })
+  it('пустое и длинное', () => {
+    expect(fileSlug('???')).toBe('page')
+    expect(fileSlug('а'.repeat(200))).toHaveLength(80)
   })
 })

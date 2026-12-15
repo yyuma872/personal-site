@@ -4,6 +4,7 @@ import { almatyDay, CLICKS_TZ } from '@/lib/dashboard/clicks'
 import { getClicks } from '@/server/clicks'
 import { getLayout } from '@/server/dashboard'
 import { listDocuments } from '@/server/documents'
+import { recentPages } from '@/server/kb'
 import { requireOwnerPage } from '@/server/guard'
 
 export const metadata: Metadata = { title: 'Главная' }
@@ -19,7 +20,8 @@ function greeting(now: Date) {
 export default async function DashboardPage() {
   await requireOwnerPage()
   const now = new Date()
-  const [initial, clicks, docs] = await Promise.all([getLayout(), getClicks(now), listDocuments()])
+  const [initial, clicks, docs, recent] = await Promise.all([getLayout(), getClicks(now), listDocuments(), recentPages(5)])
+  const notes = recent.map((p) => ({ id: p.id, title: p.title, icon: p.icon, updatedAt: p.updatedAt.toISOString() }))
   const dateLabel = new Date(`${almatyDay(now)}T00:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-  return <DashboardView initial={initial} clicks={clicks} docs={docs.slice(0, 4)} dateLabel={dateLabel} greeting={greeting(now)} />
+  return <DashboardView initial={initial} clicks={clicks} docs={docs.slice(0, 4)} notes={notes} dateLabel={dateLabel} greeting={greeting(now)} />
 }

@@ -43,8 +43,8 @@ test.describe('главная панель', () => {
     await expect(page.getByRole('link', { name: 'Настройки' })).toHaveAttribute('href', '/dashboard/settings')
     expect(await order(page)).toEqual(DEFAULT)
 
-    await expect(page.locator('[data-widget="recentNotes"]')).toContainText('Заметок пока нет')
-    await expect(page.locator('[data-widget="recentNotes"]')).toContainText('Появятся в этапе базы знаний')
+    // Страницы базы знаний общие для спеков: виджет показывает либо список, либо пустое состояние.
+    await expect(page.locator('[data-widget="recentNotes"]').getByRole('link', { name: 'База знаний' }).first()).toHaveAttribute('href', '/dashboard/knowledge')
     await expect(page.locator('[data-widget="botStatus"]')).toContainText('Статус появится в этапе бота')
     // Содержимое этих двух блоков (настоящие документы) проверяет documents.spec.ts: он идёт параллельно и меняет таблицу.
     await expect(page.locator('[data-widget="recentDocs"]').getByRole('link', { name: 'Все документы' })).toHaveAttribute('href', '/dashboard/documents')

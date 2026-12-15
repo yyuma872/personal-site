@@ -60,6 +60,10 @@ function createSaver(init: Init, setStatus: (s: SaveState) => void) {
       v.title = title
       touch()
     },
+    setIcon(icon: string | null) {
+      v.icon = icon
+      touch()
+    },
     setContent(content: unknown[]) {
       v.content = content
       touch()

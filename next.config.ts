@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  // Экспорт Markdown (@blocknote/server-util) тянет @blocknote/react, которому нужен обычный react, а не его react-server сборка из route handler.
+  serverExternalPackages: ['@blocknote/server-util', '@blocknote/core', '@blocknote/react'],
   experimental: { globalNotFound: true, serverActions: { bodySizeLimit: '5mb' } },
 }
 

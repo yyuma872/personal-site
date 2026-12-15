@@ -14,8 +14,9 @@ const plural = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'вложенн�
 
 export function PageView({ page }: { page: PageData }) {
   const router = useRouter()
-  const { renameNode, removeSubtree, descendants, status } = useKb()
+  const { renameNode, patchNode, removeSubtree, descendants, status } = useKb()
   const [title, setTitle] = useState(page.title)
+  const [icon, setIcon] = useState(page.icon)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -55,7 +56,14 @@ export function PageView({ page }: { page: PageData }) {
         </div>
       )}
       <PageHeader
+        id={page.id}
         title={title}
+        icon={icon}
+        onIcon={(i) => {
+          setIcon(i)
+          patchNode(page.id, { icon: i })
+          save.setIcon(i)
+        }}
         onTitle={(t) => {
           setTitle(t)
           renameNode(page.id, t || DEFAULT_TITLE)

@@ -16,3 +16,12 @@ export const IconDoc = ({ size = 16 }: { size?: number }) => (
 export const IconTrash = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} {...props}><path d="M4 6h12M8 6V4h4v2M5.5 6l.7 10h7.6l.7-10M8.5 9v4.5M11.5 9v4.5" /></svg>
 )
+export const IconSearch = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} {...props}><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></svg>
+)
+export const IconMore = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.4" /><circle cx="10" cy="10" r="1.4" /><circle cx="15.5" cy="10" r="1.4" /></svg>
+)
+export const IconDownload = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} {...props}><path d="M10 3.5v9M6.5 9.5 10 13l3.5-3.5M4 16h12" /></svg>
+)

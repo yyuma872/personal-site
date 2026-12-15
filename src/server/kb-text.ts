@@ -26,3 +26,9 @@ export function extractPlain(blocks: unknown): string {
   collect(blocks, out)
   return out.join('\n')
 }
+
+// Имя файла экспорта: буквы и цифры любого алфавита, остальное в «-»; пустой заголовок даёт «page».
+export function fileSlug(title: string): string {
+  const s = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '')
+  return s || 'page'
+}
