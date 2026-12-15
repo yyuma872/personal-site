@@ -32,6 +32,7 @@ describe('миграции на пустой БД', () => {
       'dashboard_layout',
       'documents',
       'order_clicks',
+      'pages',
       'rate_limit',
       'session',
       'site_settings',

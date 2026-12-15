@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  index,
   customType,
   date,
   integer,
@@ -13,6 +14,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { user } from './auth-schema'
 
@@ -115,3 +117,27 @@ export const siteSettings = pgTable('site_settings', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
 })
+
+const tsvector = customType<{ data: string }>({
+  dataType: () => 'tsvector',
+})
+
+// База знаний (этап 2c). content: блоки BlockNote; plain: их текст (extractPlain) для поиска.
+// Конкурентность: version в условии UPDATE (savePage). Картинки лежат в хранилище под private/kb/<id>/.
+export const pages = pgTable(
+  'pages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    parentId: uuid('parent_id').references((): AnyPgColumn => pages.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    title: text('title').notNull(),
+    icon: text('icon'),
+    cover: text('cover'),
+    content: jsonb('content').$type<unknown[]>().notNull().default(sql`'[]'::jsonb`),
+    plain: text('plain').notNull().default(''),
+    search: tsvector('search').generatedAlwaysAs(sql`to_tsvector('russian', coalesce(title, '') || ' ' || coalesce(plain, ''))`),
+    version: integer('version').notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [index('pages_search_idx').using('gin', t.search), index('pages_parent_idx').on(t.parentId, t.position)],
+)
