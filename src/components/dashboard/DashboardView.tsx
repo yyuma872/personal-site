@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, useTransition } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import type { BotStatusView } from '@/server/bot/status'
 import type { ClicksData } from '@/lib/dashboard/clicks'
 import type { DocItem } from '@/lib/documents'
 import { WIDGET_IDS, type WidgetId } from '@/lib/dashboard/layout'
@@ -12,11 +13,11 @@ import { WidgetPicker } from './WidgetPicker'
 import type { NoteItem } from './widgets/RecentNotes'
 import { Widget } from './widgets/Widget'
 
-type Props = { initial: WidgetId[]; clicks: ClicksData; docs: DocItem[]; notes: NoteItem[]; dateLabel: string; greeting: { lead: string; word: string } }
+type Props = { initial: WidgetId[]; clicks: ClicksData; docs: DocItem[]; notes: NoteItem[]; bot: BotStatusView; dateLabel: string; greeting: { lead: string; word: string } }
 
 const exit = { opacity: 0, transition: { duration: 0.15 } }
 
-export function DashboardView({ initial, clicks, docs, notes, dateLabel, greeting }: Props) {
+export function DashboardView({ initial, clicks, docs, notes, bot, dateLabel, greeting }: Props) {
   const [order, setOrder] = useState(initial)
   const [editing, setEditing] = useState(false)
   const [picker, setPicker] = useState(false)
@@ -92,7 +93,7 @@ export function DashboardView({ initial, clicks, docs, notes, dateLabel, greetin
             <motion.div key="grid" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={exit} transition={{ duration: 0.3, ease: EASE_OUT }}>
               <div className="dash-grid" data-dash-grid="">
                 {order.map((id) => (
-                  <Widget key={id} id={id} clicks={clicks} docs={docs} notes={notes} />
+                  <Widget key={id} id={id} clicks={clicks} docs={docs} notes={notes} bot={bot} />
                 ))}
               </div>
             </motion.div>

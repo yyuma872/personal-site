@@ -25,6 +25,10 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `S3_SECRET_ACCESS_KEY` | при `s3` | 2 | секрет ключа |
 | `S3_REGION` | нет | 2 | по умолчанию `auto` (R2). Для MinIO обычно `us-east-1` |
 | `TRUSTED_PROXY` | нет (на сервере за прокси — да) | 2b | откуда брать IP клиента для лимитов: пусто, `nginx`, `vercel`, `cloudflare` или список IP/CIDR прокси через запятую. Подробно в разделе «Продакшен → IP клиента» |
+| `TELEGRAM_BOT_TOKEN` | нет (для бота и Mini App) | 2d | токен от @BotFather, `123456:ABC...`. Только в переменных окружения: не логируется и не попадает в ответы. Без него `/api/bot` и `/api/cron/daily` отвечают 503, виджет «Бот» показывает «Не подключён» |
+| `TELEGRAM_WEBHOOK_SECRET` | нет (для бота) | 2d | секрет webhook, 1–256 символов `A-Z a-z 0-9 _ -` (`openssl rand -hex 32`). Тот же уходит в `setWebhook` (`npm run bot:set-webhook`); Telegram шлёт его в `X-Telegram-Bot-Api-Secret-Token`, без совпадения `/api/bot` отвечает 401 |
+| `OWNER_TG_ID` | нет (для бота) | 2d | числовой id владельца в Telegram (узнать у @userinfobot). Бот отвечает только ему; имя пользователя не годится |
+| `CRON_SECRET` | нет (для cron) | 2d | не короче 16 символов (`openssl rand -base64 32`). `/api/cron/daily` принимает только `Authorization: Bearer <CRON_SECRET>`; Vercel Cron подставляет заголовок сам, если переменная задана. `vercel.json`: запуск в 02:00 UTC (07:00 Алматы). На VPS: системный cron с `curl -H "Authorization: Bearer $CRON_SECRET"` |
 
 Только для скриптов бэкапа (`scripts/backup.sh`, `scripts/restore.sh`, см. `docs/project/backup.md`); приложение их не читает:
 
@@ -128,3 +132,9 @@ location / {
 Задаётся в коде (`src/server/auth-options.ts`, блок `session`), переменных нет: сессия живёт **3 дня** (`expiresIn`), срок продлевается не чаще раза в **сутки** при заходе (`updateAge`). Значит, без заходов сессия кончается через 3 дня после последнего продления, а украденная cookie живёт не дольше этого. Сессии, выданные до включения второго фактора, кабинет не пускает (`auth_guard.two_factor_enabled_at`, architecture.md).
 
 Значения задаются только в настройках окружения хостинга (Vercel: sensitive variables) или в секретах сервера. В репозиторий значения не попадают.
+
+### Бот: подключение
+
+1. Задать четыре переменные выше в окружении сервера.
+2. `npm run bot:set-webhook` (адрес берётся из `BETTER_AUTH_URL`, нужен https; или `npm run bot:set-webhook -- https://site.example`). Скрипт ставит webhook с `secret_token` и `allowed_updates=["message"]` и кнопку меню Mini App `/tma` в личном чате владельца.
+3. Написать боту: заметка, ссылка или фото попадут на страницу «Входящие» базы знаний. PDF и файлы больше 4 МБ бот не принимает: документы только через кабинет.

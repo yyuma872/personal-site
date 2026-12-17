@@ -502,3 +502,16 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 
 Скрипты `scripts/backup.sh` и `scripts/restore.sh`, инструкция и расписание в `docs/project/backup.md`. `pg_dump --format=custom`, шифрование `age` публичным ключом (приватный ключ на сервере с БД не хранится), файл `backup-YYYYMMDD-HHMM.dump.enc`. Файлы документов (хранилище) и `DOCS_KEK` в дамп не входят. Проверка восстановления автоматизирована в `tests/integration/backup.test.ts`.
 
+
+## Бот
+
+Личный бот владельца (этап 2d, задача 1). grammY 1.48.0, только webhook `/api/bot` (`webhookCallback(bot, 'std/http', { secretToken })`).
+
+- **Включение.** Нужны `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `OWNER_TG_ID` (см. `env.md`). Без них `/api/bot` отвечает 503, сайт и кабинет работают. Подключение: `npm run bot:set-webhook`.
+- **Порядок обработки** (`src/server/bot/handlers.ts`): 1) секрет заголовка (адаптер, иначе 401); 2) `INSERT INTO processed_updates ... ON CONFLICT DO NOTHING RETURNING`, повтор `update_id` пропускается (при ошибке обработки отметка снимается, повтор Telegram сработает); 3) только `ctx.from.id === OWNER_TG_ID`: чужим в личном чате один ответ «Это личный бот», в группах и от анонимных админов и каналов молчание, данные не пишутся; 4) обработчик. Ответ в Telegram идёт после записи и не бросает ошибку (иначе повтор дублировал бы заметку).
+- **Сценарии владельца:** `/start` (подсказка); текст сохраняется абзацем со временем Алматы, URL внутри текста становятся ссылками (только http/https); фото (самый большой размер, `getFile`, скачивание, WebP через sharp) становится блоком image в `private/kb/<pageId>/`; документ до 4 МБ не PDF сохраняется в `private/inbox/<uuid>.<ext>`, во «Входящих» имя и ключ; PDF и файлы больше 4 МБ: «Документы загружайте через кабинет». Остальное: «Пришлите текст, ссылку или фото». Ответ на успех: «Сохранено во Входящие».
+- **«Входящие»:** страница в корне базы знаний, id в `bot_status` (`inbox_page_id`), создаётся заново, если удалена (advisory lock). Запись через `UPDATE ... WHERE version = N`, до 3 попыток.
+- **Уведомления:** `notifyOwner(kind, text)` пишет в `notifications` и шлёт `sendMessage`; сбой отправки логируется (токен из сообщения вырезается) и не роняет вызывающего.
+- **Cron `/api/cron/daily`** (`vercel.json`, 02:00 UTC): только `Authorization: Bearer $CRON_SECRET` (`timingSafeEqual` по хэшам), иначе 401, без секрета 503. Шлёт «Вчера: N кликов по «Заказать»» и удаляет `processed_updates` старше 7 дней.
+- **Виджет `botStatus`:** «Подключён» (токен есть, update моложе 7 дней), «Нет связи» (токен есть, update старше или не было), «Не подключён» (нет токена). Время последнего update в `bot_status` (`last_update`).
+- **Таблицы:** `processed_updates`, `notifications`, `bot_status` (миграция `0006`).

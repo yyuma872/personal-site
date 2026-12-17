@@ -29,10 +29,13 @@ describe('миграции на пустой БД', () => {
     expect(rows.map((r) => r.table_name)).toEqual([
       'account',
       'auth_guard',
+      'bot_status',
       'dashboard_layout',
       'documents',
+      'notifications',
       'order_clicks',
       'pages',
+      'processed_updates',
       'rate_limit',
       'session',
       'site_settings',

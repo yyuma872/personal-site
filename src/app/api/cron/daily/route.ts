@@ -1,0 +1,29 @@
+import { eq, lt, sql } from 'drizzle-orm'
+import { getEnv } from '@/env'
+import { almatyDay, lastDays } from '@/lib/dashboard/clicks'
+import { clicksText } from '@/lib/bot'
+import { notifyOwner } from '@/server/bot/notify'
+import { secretEquals } from '@/server/bot/secret'
+import { getDb } from '@/server/db/client'
+import { orderClicks, processedUpdates } from '@/server/db/schema'
+
+// Ежедневная задача (Vercel Cron шлёт GET с Authorization: Bearer $CRON_SECRET; на VPS то же делает системный cron).
+export const dynamic = 'force-dynamic'
+const KEEP_UPDATES_DAYS = 7
+
+export async function GET(request: Request): Promise<Response> {
+  const secret = getEnv().CRON_SECRET
+  if (!secret) return new Response(null, { status: 503 })
+  const auth = request.headers.get('authorization') ?? ''
+  if (!auth.startsWith('Bearer ') || !secretEquals(auth.slice(7), secret)) return new Response(null, { status: 401 })
+
+  const db = getDb()
+  const yesterday = lastDays(almatyDay(new Date()), 2)[0]
+  const [row] = await db.select({ count: orderClicks.count }).from(orderClicks).where(eq(orderClicks.day, yesterday))
+  const purged = await db
+    .delete(processedUpdates)
+    .where(lt(processedUpdates.at, sql`now() - make_interval(days => ${KEEP_UPDATES_DAYS})`))
+    .returning({ id: processedUpdates.updateId })
+  await notifyOwner('daily', clicksText(row?.count ?? 0))
+  return Response.json({ ok: true, purged: purged.length })
+}

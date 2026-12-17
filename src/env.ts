@@ -3,6 +3,9 @@ import { z } from 'zod'
 import { decodeKek } from '@/server/crypto/kek'
 import { parseTrustedProxy } from '@/server/client-ip'
 
+// Пустая строка в .env = переменная не задана.
+const optional = <T extends z.ZodType>(t: T) => z.preprocess((v) => (v === '' ? undefined : v), t.optional())
+
 // Только серверные переменные. Полный список и назначение: docs/project/env.md.
 const common = z.object({
   DATABASE_URL: z.url({
@@ -31,6 +34,11 @@ const common = z.object({
     .string()
     .default('')
     .refine((v) => parseTrustedProxy(v) !== null, 'нужно пусто, nginx, vercel, cloudflare или список IP/CIDR через запятую'),
+  // Бот и Mini App (этап 2d). Без них сайт и кабинет работают, а /api/bot и /api/cron/daily отвечают 503.
+  TELEGRAM_BOT_TOKEN: optional(z.string().regex(/^\d+:[\w-]{8,}$/, 'нужен токен от @BotFather вида 123456:ABC...')),
+  TELEGRAM_WEBHOOK_SECRET: optional(z.string().regex(/^[\w-]{1,256}$/, 'только A-Z a-z 0-9 _ -, до 256 символов')),
+  OWNER_TG_ID: optional(z.coerce.number().int().positive('нужно положительное целое: числовой id владельца в Telegram')),
+  CRON_SECRET: optional(z.string().min(16, 'нужно не меньше 16 символов (openssl rand -base64 32)')),
 })
 
 const required = (name: string) => z.string({ error: `обязателен при STORAGE_DRIVER=s3` }).min(1, `${name} пуст`)

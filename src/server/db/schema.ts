@@ -141,3 +141,24 @@ export const pages = pgTable(
   },
   (t) => [index('pages_search_idx').using('gin', t.search), index('pages_parent_idx').on(t.parentId, t.position)],
 )
+
+// Бот (этап 2d). processed_updates: идемпотентность webhook (update_id от Telegram), старше 7 дней чистит daily cron.
+export const processedUpdates = pgTable('processed_updates', {
+  updateId: bigint('update_id', { mode: 'number' }).primaryKey(),
+  at: timestamp('at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+// Уведомления владельцу: журнал всего, что отправлял notifyOwner (в том числе при сбое доставки).
+export const notifications = pgTable('notifications', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind').notNull(),
+  text: text('text').notNull(),
+  createdAt: timestamps.createdAt,
+  readAt: timestamp('read_at', { withTimezone: true }),
+})
+
+// Служебное состояние бота: inbox_page_id (страница «Входящие»), last_update (время последнего update).
+export const botStatus = pgTable('bot_status', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+})

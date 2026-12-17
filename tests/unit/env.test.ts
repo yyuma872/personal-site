@@ -131,3 +131,22 @@ describe('parseEnv: вход владельца', () => {
     expect(parseEnv({ ...base, OWNER_EMAIL: ' Owner@Example.COM ' }).OWNER_EMAIL).toBe('owner@example.com')
   })
 })
+
+describe('переменные бота', () => {
+  it('необязательны, пустая строка = не задано', () => {
+    const e = parseEnv({ ...base, TELEGRAM_BOT_TOKEN: '', OWNER_TG_ID: '' })
+    expect(e.TELEGRAM_BOT_TOKEN).toBeUndefined()
+    expect(e.OWNER_TG_ID).toBeUndefined()
+  })
+  it('принимает корректные значения и приводит OWNER_TG_ID к числу', () => {
+    const e = parseEnv({ ...base, TELEGRAM_BOT_TOKEN: '123456:ABCdef_ghijklmnopqrstu', TELEGRAM_WEBHOOK_SECRET: 'a-b_C1', OWNER_TG_ID: '4200', CRON_SECRET: 'x'.repeat(16) })
+    expect(e.OWNER_TG_ID).toBe(4200)
+  })
+  it('отклоняет плохие значения и не печатает токен', () => {
+    expect(() => parseEnv({ ...base, TELEGRAM_BOT_TOKEN: 'not-a-token-secret' })).toThrow(/TELEGRAM_BOT_TOKEN/)
+    expect(() => parseEnv({ ...base, TELEGRAM_BOT_TOKEN: 'not-a-token-secret' })).toThrow(expect.not.objectContaining({ message: expect.stringContaining('not-a-token-secret') }))
+    expect(() => parseEnv({ ...base, TELEGRAM_WEBHOOK_SECRET: 'bad secret!' })).toThrow(/TELEGRAM_WEBHOOK_SECRET/)
+    expect(() => parseEnv({ ...base, OWNER_TG_ID: 'abc' })).toThrow(/OWNER_TG_ID/)
+    expect(() => parseEnv({ ...base, CRON_SECRET: 'short' })).toThrow(/CRON_SECRET/)
+  })
+})
