@@ -120,6 +120,8 @@ export function TmaApp() {
       return
     }
     const click = () => void saveRef.current()
+    const css = getComputedStyle(document.documentElement)
+    mb.setParams?.({ color: css.getPropertyValue('--accent').trim(), text_color: css.getPropertyValue('--accent-ink').trim() })
     mb.setText('Сохранить')
     mb.show()
     if (canSave) mb.enable()

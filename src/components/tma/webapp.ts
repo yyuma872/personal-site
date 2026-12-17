@@ -13,6 +13,7 @@ export type TgButton = {
   hideProgress(): void
   onClick(cb: () => void): void
   offClick(cb: () => void): void
+  setParams?(p: { color?: string; text_color?: string }): void
 }
 
 export type TgBackButton = {

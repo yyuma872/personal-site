@@ -8,10 +8,11 @@
   --app-ink-2: var(--tg-theme-subtitle-text-color, var(--ink-2));
   --app-hint: var(--tg-theme-hint-color, var(--ink-3));
   --app-line: var(--tg-theme-section-separator-color, var(--line));
-  --app-button: var(--tg-theme-button-color, var(--accent));
-  --app-button-ink: var(--tg-theme-button-text-color, var(--accent-ink));
-  --app-accent-text: var(--tg-theme-accent-text-color, var(--accent-text));
-  --app-link: var(--tg-theme-link-color, var(--accent-text));
+  /* Акцент — фирменный лайм сайта, а не синий Telegram (решение владельца 2026-12-17). */
+  --app-button: var(--accent);
+  --app-button-ink: var(--accent-ink);
+  --app-accent-text: var(--accent-text);
+  --app-link: var(--accent-text);
   --app-danger: var(--tg-theme-destructive-text-color, var(--danger));
 }
 html {

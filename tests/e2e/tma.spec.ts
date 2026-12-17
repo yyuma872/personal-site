@@ -145,13 +145,13 @@ test('тема: цвета из themeParams, смена по themeChanged', asyn
   const bg = () => page.locator('.tg-app').evaluate((el) => getComputedStyle(el).backgroundColor)
   const accent = () => page.locator('.tg-h1 .hl').first().evaluate((el) => getComputedStyle(el).color)
   expect(await bg()).toBe('rgb(0, 0, 0)')
-  expect(await accent()).toBe('rgb(106, 179, 243)')
+  expect(await accent()).toBe('rgb(200, 255, 46)') // фирменный лайм, не синий Telegram
   expect(await page.locator('html').getAttribute('data-theme')).toBe('dark')
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--tg-theme-button-color'))).toBe(DARK.button_color)
 
   await page.evaluate((p) => window.__tgTheme(p, 'light'), LIGHT)
   await expect.poll(bg).toBe('rgb(255, 255, 255)')
-  expect(await accent()).toBe('rgb(36, 129, 204)')
+  expect(await accent()).toBe('rgb(72, 100, 0)') // тёмный лайм в светлой теме
   expect(await page.locator('html').getAttribute('data-theme')).toBe('light')
 })
 
