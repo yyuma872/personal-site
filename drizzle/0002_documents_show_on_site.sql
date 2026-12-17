@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX "documents_site_locale_uq" ON "documents" USING btree ("locale") WHERE "documents"."show_on_site";--> statement-breakpoint
+ALTER TABLE "documents" ADD CONSTRAINT "documents_show_on_site_check" CHECK (not "documents"."show_on_site" or ("documents"."category" = 'resume' and "documents"."locale" is not null));

@@ -1,0 +1,26 @@
+/* Редактор базы знаний: вид блоков из макета 13 поверх BlockNote. Тема (цвета) задаётся в Editor.tsx из наших токенов; здесь размеры, шрифты и то, что тема не покрывает.
+   Файл импортируется только компонентом Editor, поэтому в публичный бандл не попадает. */
+.kb-editor { position: relative; padding-left: var(--gut, 0px); }
+.kb-editor .bn-container { background: transparent; }
+.kb-editor .bn-editor { padding-inline: 0; font-family: var(--font-text); color: var(--ink); }
+.kb-editor .bn-block-content[data-content-type="heading"] { font-family: var(--font-text); }
+.kb-editor .bn-block-content { font-size: 1rem; line-height: 1.65; }
+.kb-editor .bn-block-content[data-content-type="heading"] { font-weight: 650; letter-spacing: -0.015em; }
+.kb-editor .bn-block-content[data-content-type="heading"][data-level="1"] { font-size: 1.75rem; }
+.kb-editor .bn-block-content[data-content-type="heading"][data-level="2"] { font-size: 1.4375rem; }
+.kb-editor .bn-block-content[data-content-type="heading"][data-level="3"] { font-size: 1.1875rem; }
+.kb-editor .bn-inline-content { caret-color: var(--accent-text); }
+.kb-editor .bn-inline-content a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.kb-editor [data-content-type="quote"] blockquote { margin: 0; padding-left: 16px; border-left: 3px solid var(--ink); font-size: 1.0625rem; color: var(--ink); }
+.kb-editor [data-content-type="codeBlock"] { border-radius: var(--r-s); background: var(--bg-raised); border: 1px solid var(--line); color: var(--ink); }
+.kb-editor [data-content-type="codeBlock"] pre { font: 400 .875rem/1.65 ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+.kb-editor [data-content-type="image"] img { border-radius: var(--r-s); border: 1px solid var(--line); background: var(--bg-raised); }
+.kb-editor [data-content-type="checkListItem"] input[type="checkbox"] { accent-color: var(--ink); width: 18px; height: 18px; }
+.kb-editor [data-content-type="checkListItem"][data-checked="true"] .bn-inline-content { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.kb-editor .bn-side-menu button { color: var(--ink-2); }
+.kb-editor .bn-file-panel, .kb-editor .bn-add-file-button { color: var(--ink-2); border-color: var(--line-strong); }
+/* Всплывающие меню (slash, тулбар) выносятся в портал вне .kb-editor, поэтому берём общий класс BlockNote. */
+.bn-mantine .mantine-Menu-dropdown, .bn-mantine .bn-suggestion-menu, .bn-mantine .bn-toolbar, .bn-mantine .mantine-Popover-dropdown {
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
+}
+@media (prefers-reduced-motion: reduce) { .bn-mantine * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }

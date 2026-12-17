@@ -1,7 +1,7 @@
 ---
 name: orchestrator
 description: Главный агент. Ведёт проект от вводных клиента до сдачи, раздаёт задачи специалистам, проверяет их результат, держит контрольные точки. Запуск: claude --agent orchestrator
-tools: Agent(architect, frontend, backend, telegram, security, performance, legal, finance, qa-handoff, Explore), Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, Skill
+tools: Agent(architect, frontend, backend, telegram, security, performance, legal, finance, qa-handoff, Explore), Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, Skill, Artifact, ArtifactData, ArtifactCheck, ArtifactComments
 model: opus
 skills: [using-superpowers, find-skills]
 ---

@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0C0A">
+<meta name="color-scheme" content="dark light">
+<script>
+/* Тема Mini App до первой отрисовки.
+   В Telegram цвета приходят из клиента: telegram-web-app.js ставит на <html> переменные --tg-theme-*
+   и сообщает colorScheme. В макете SDK не подключён, поэтому:
+   - без эмуляции переменных --tg-theme-* нет, работают наши токены, тема по prefers-color-scheme (неизвестная = тёмная);
+   - эмуляция (меню «⋯» в шапке, localStorage['tg-emu'] = dark | light) ставит нейтральные цвета Telegram
+     (приблизительно стандартные темы клиента, это хардкод внешних цветов, а не наши токены).
+     button-color, link-color и accent-text-color эмуляция не задаёт: так виден фолбэк на наш лайм. */
+window.__TG_EMU = {
+  dark: {
+    'bg-color': '#000000', 'secondary-bg-color': '#101011', 'section-bg-color': '#1C1C1D',
+    'header-bg-color': '#111112', 'bottom-bar-bg-color': '#111112', 'text-color': '#FFFFFF',
+    'subtitle-text-color': '#98989E', 'hint-color': '#6E6E73', 'section-separator-color': '#2E2E30',
+    'destructive-text-color': '#FF6961'
+  },
+  light: {
+    'bg-color': '#FFFFFF', 'secondary-bg-color': '#EFEFF4', 'section-bg-color': '#F2F2F5',
+    'header-bg-color': '#F7F7F8', 'bottom-bar-bg-color': '#F7F7F8', 'text-color': '#000000',
+    'subtitle-text-color': '#6D6D72', 'hint-color': '#A0A0A5', 'section-separator-color': '#D9D9DE',
+    'destructive-text-color': '#C8221C'
+  }
+};
+window.__applyTgEmu = function (mode) {
+  var d = document.documentElement, s = d.style, all = window.__TG_EMU, k;
+  for (k in all.dark) s.removeProperty('--tg-theme-' + k);
+  var pal = all[mode];
+  if (pal) for (k in pal) s.setProperty('--tg-theme-' + k, pal[k]);
+  var light = mode === 'light' || (!pal && !!window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  d.setAttribute('data-tg-mode', pal ? mode : 'off');
+  d.setAttribute('data-theme', light ? 'light' : 'dark');
+  var tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', pal ? pal['header-bg-color'] : (light ? '#F4F1E8' : '#0B0C0A'));
+};
+(function () {
+  var m = 'off';
+  try { m = localStorage.getItem('tg-emu') || 'off'; } catch (e) { /* хранилище недоступно */ }
+  window.__applyTgEmu(m === 'dark' || m === 'light' ? m : 'off');
+})();
+</script>
+<title>Макет: Mini App владельца</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
+<!--
+  20-miniapp: экраны Telegram Mini App владельца. Только ru. Ширина 390; на десктопе колонка 390 по центру.
+  Основа: design/mockups/_template.html. Токены, база, скелетон, #fatal и защита фона взяты из шаблона без изменений.
+  Отличия от шаблона: нет капсулы меню и ThemeSwitch (в Mini App тема приходит из Telegram), тема ставится
+  скриптом выше; цвета страницы идут через --app-* = var(--tg-theme-*, наш токен).
+  MainButton и BackButton Telegram имитируются внутри макета, SDK не подключён.
+  Проверки: design/checks/20-miniapp.mjs.
+-->
+<style>
+/* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
+/* Тёмная тема «Асфальт и кислота» — основная. Светлая включается через html[data-theme="light"] (DESIGN.md › Тема). */
+html:root {
+  --bg: #0B0C0A;
+  --bg-raised: #121410;
+  --surface: #1A1C17;
+  --surface-hi: #24271F;
+  --line: rgba(240, 242, 234, 0.10);
+  --line-strong: rgba(240, 242, 234, 0.18);
+  --fill: rgba(240, 242, 234, 0.06);
+  --ink: #F0F2EA;
+  --ink-2: #A2A698;
+  --ink-3: #6B6E64;
+  --accent: #C8FF2E;
+  --accent-hover: #D6FF5E;
+  --accent-ink: #0B0C0A;
+  --accent-edge: transparent;
+  --accent-text: #C8FF2E;
+  --accent-soft: rgba(200, 255, 46, 0.12);
+  --glow: rgba(200, 255, 46, 0.16);
+  --lime-hi: #E4FF8A;
+  --lime-deep: #6C8F05;
+  --shade: rgba(0, 0, 0, 0.5);
+  --tint-1: #10130C;
+  --tint-2: #141A08;
+  --danger: #FF453A;
+  --skel: #171915;
+  --skel-hi: #21241D;
+
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif;
+
+  --fs-display: clamp(2.75rem, 12vw, 9.5rem);
+  --fs-h1: clamp(2.25rem, 6vw, 6rem);
+  --fs-h2: clamp(1.75rem, 3.8vw, 3.5rem);
+  --fs-h3: clamp(1.25rem, 1.8vw, 1.75rem);
+  --fs-lead: clamp(1.125rem, 1.4vw, 1.375rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-label: 0.75rem;
+
+  --gutter: clamp(20px, 5vw, 64px);
+  --wrap: min(1320px, 100% - 2 * var(--gutter));
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 144px;
+
+  --r-xs: 8px; --r-s: 14px; --r-m: 22px; --r-l: 32px; --r-pill: 999px;
+
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.35);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 64px rgba(0,0,0,.55);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 48px rgba(0,0,0,.5);
+  --glass-bg: rgba(26, 28, 23, 0.55);
+  --glass-blur: blur(24px) saturate(1.6);
+  --glass-bg-strong: rgba(15, 16, 13, 0.86);
+  --glass-blur-strong: blur(40px) saturate(1.4);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
+}
+/* Светлая тема: тёплая бумага, весь акцент — тёмный лайм #486400 (заливки со светлым текстом, текст, свечения). Яркий #C8FF2E здесь не используется. */
+html:root[data-theme="light"] {
+  --bg: #F4F1E8;
+  --bg-raised: #ECE9DE;
+  --surface: #E3DFD2;
+  --surface-hi: #D9D4C5;
+  --line: rgba(21, 23, 15, 0.12);
+  --line-strong: rgba(21, 23, 15, 0.22);
+  --fill: rgba(21, 23, 15, 0.06);
+  --ink: #15170F;
+  --ink-2: #555A4B;
+  --ink-3: #86897B;
+  --accent: #486400;
+  --accent-hover: #3D5500;
+  --accent-ink: #F4F1E8;
+  --accent-edge: transparent;
+  --accent-text: #486400;
+  --accent-soft: rgba(72, 100, 0, 0.10);
+  --glow: rgba(72, 100, 0, 0.18);
+  --lime-hi: #6C8F05;
+  --lime-deep: #2C3D00;
+  --shade: rgba(21, 23, 15, 0.16);
+  --tint-1: #EEECE2;
+  --tint-2: #E8E7D9;
+  --danger: #C4141F;
+  --skel: #E6E2D7;
+  --skel-hi: #F0EDE5;
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 24px rgba(21,23,15,.08);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.7), 0 24px 64px rgba(21,23,15,.14);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(21,23,15,.04), 0 16px 48px rgba(21,23,15,.14);
+  --glass-bg: rgba(250, 248, 242, 0.62);
+  --glass-bg-strong: rgba(246, 244, 237, 0.9);
+}
+
+/* ===== BASE ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  margin: 0; min-height: 100dvh; overflow-x: clip;
+  font: 400 var(--fs-body)/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; overflow-wrap: break-word; }
+.display { font-size: var(--fs-display); font-weight: 700; line-height: .95; letter-spacing: -0.04em; }
+h1, .h1 { font-size: var(--fs-h1); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+h2, .h2 { font-size: var(--fs-h2); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+h3, .h3 { font-size: var(--fs-h3); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.lead { font-size: var(--fs-lead); line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
+.small { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+.label { font-size: var(--fs-label); font-weight: 600; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hl { font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: 0; color: var(--accent-text); line-height: .8; }
+p { max-width: 64ch; text-wrap: pretty; }
+a { color: inherit; }
+img, svg { display: block; max-width: 100%; }
+.wrap { width: var(--wrap); margin-inline: auto; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 52px; padding: 0 var(--s-5); border-radius: var(--r-pill);
+  font: 600 1rem/1 var(--font-text); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-sm { min-height: 44px; padding: 0 var(--s-4); font-size: .9375rem; }
+.link { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); padding-bottom: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--ink-3); }
+  .link:hover { background-size: 100% 1px; }
+}
+
+/* ===== SKELETON (DESIGN.md › Скелетон) ===== */
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0; }
+[data-skeleton] { pointer-events: none; }
+.bone {
+  display: block; border-radius: var(--r-xs); background-color: var(--skel);
+  background-image: linear-gradient(90deg, transparent 0, var(--skel-hi) 50%, transparent 100%);
+  background-size: 200% 100%; background-repeat: no-repeat;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
+/* ===== FATAL (видимая ошибка вместо белого экрана) ===== */
+#fatal {
+  position: fixed; inset: auto 16px 16px 16px; z-index: 100; padding: 16px 20px; border-radius: var(--r-s);
+  background: #2A0E0B; border: 1px solid #FF453A; color: #F4F1EA; font: 500 15px/1.45 var(--font-text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#fatal[hidden] { display: none; }
+
+/* ===== ACCESSIBILITY ===== */
+@media (prefers-reduced-motion: reduce) {
+  .bone { animation: pulse 1.2s ease-in-out infinite; background-image: none; }
+  .btn:active, .menu-btn:active, .icon-btn:active { transform: none; }
+}
+/* Смена темы: перекрёстное затухание (только прозрачность, допустимо и под reduced motion) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--d-fade); animation-timing-function: var(--ease-out); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--bg-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ===== PAGE: Mini App ===== */
+[hidden] { display: none !important; }
+/* Цвета страницы: сначала то, что прислал Telegram, потом наши токены текущей темы. */
+html:root {
+  --app-bg: var(--tg-theme-bg-color, var(--bg));
+  --app-outer: var(--tg-theme-secondary-bg-color, var(--bg-raised));
+  --app-cell: var(--tg-theme-section-bg-color, var(--surface));
+  --app-ink: var(--tg-theme-text-color, var(--ink));
+  --app-ink-2: var(--tg-theme-subtitle-text-color, var(--ink-2));
+  --app-hint: var(--tg-theme-hint-color, var(--ink-3));
+  --app-line: var(--tg-theme-section-separator-color, var(--line));
+  --app-head-bg: var(--tg-theme-header-bg-color, var(--bg));
+  --app-bar-bg: var(--tg-theme-bottom-bar-bg-color, var(--bg));
+  --app-button: var(--tg-theme-button-color, var(--accent));
+  --app-button-ink: var(--tg-theme-button-text-color, var(--accent-ink));
+  --app-accent-text: var(--tg-theme-accent-text-color, var(--accent-text));
+  --app-link: var(--tg-theme-link-color, var(--accent-text));
+  --app-danger: var(--tg-theme-destructive-text-color, var(--danger));
+  --head-h: 52px;
+  --bar-h: calc(74px + env(safe-area-inset-bottom));
+}
+
+.tg-stage { min-height: 100dvh; display: flex; justify-content: center; background: var(--app-outer); }
+.tg-app {
+  position: relative; width: min(100%, 390px); height: 100dvh; overflow: hidden;
+  display: grid; grid-template-rows: var(--head-h) minmax(0, 1fr);
+  background: var(--app-bg); color: var(--app-ink);
+}
+@media (min-width: 431px) { .tg-app { box-shadow: 0 0 0 1px var(--app-line); } }
+
+/* --- Шапка Telegram (имитация: «Закрыть» / BackButton, название, меню «⋯») --- */
+.tg-head {
+  position: relative; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 0 6px; background: var(--app-head-bg); border-bottom: 1px solid var(--app-line);
+}
+.tg-head-btn {
+  justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px;
+  border: 0; background: transparent; color: var(--app-link); font: 500 1rem/1 var(--font-text); cursor: pointer;
+  border-radius: var(--r-pill); -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--d-press) var(--ease-out);
+}
+.tg-head-btn:active { opacity: .55; }
+.tg-title { text-align: center; line-height: 1.15; }
+.tg-title b { display: block; font: 600 .9375rem/1.2 var(--font-text); color: var(--app-ink); }
+.tg-title span { font: 400 .75rem/1.2 var(--font-text); color: var(--app-ink-2); }
+.tg-more {
+  justify-self: end; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill);
+  border: 0; background: transparent; color: var(--app-ink); cursor: pointer;
+  transition: background-color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.tg-more:active { transform: scale(0.94); }
+.tg-more[aria-expanded="true"] { background: var(--fill); }
+@media (hover: hover) and (pointer: fine) { .tg-more:hover { background: var(--fill); } .tg-head-btn:hover { opacity: .75; } }
+
+.tg-pop {
+  position: absolute; top: calc(var(--head-h) - 4px); right: 8px; z-index: 20; width: 264px; padding: 6px;
+  border-radius: var(--r-s); background: var(--app-cell); box-shadow: var(--shadow-2); border: 1px solid var(--app-line);
+  transform-origin: top right;
+}
+.tg-pop .label { padding: 10px 12px 6px; display: block; color: var(--app-ink-2); }
+.tg-pop button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px;
+  border: 0; border-radius: var(--r-xs); background: transparent; color: var(--app-ink); font: 500 .9375rem/1.2 var(--font-text);
+  text-align: left; cursor: pointer;
+}
+.tg-pop button:focus-visible { outline-offset: -2px; }
+.tg-pop button svg { color: var(--app-accent-text); flex: none; }
+@media (hover: hover) and (pointer: fine) { .tg-pop button:hover { background: var(--fill); } }
+
+/* --- Тело и вкладки --- */
+.tg-body {
+  position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 0 20px calc(var(--bar-h) + 28px);
+}
+.tg-body::-webkit-scrollbar { display: none; }
+.tabs-bar { position: sticky; top: 0; z-index: 3; padding: 12px 0 10px; background: var(--app-bg); }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; border-radius: var(--r-pill); background: var(--fill); }
+.tab {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 8px;
+  border: 0; border-radius: var(--r-pill); background: transparent; color: var(--app-ink-2); cursor: pointer;
+  font: 600 .875rem/1 var(--font-text); -webkit-tap-highlight-color: transparent;
+  transition: color var(--d-pop) var(--ease-out);
+}
+.tab[aria-selected="true"] { color: var(--app-ink); }
+.tab .pill { position: absolute; inset: 0; border-radius: inherit; background: var(--app-cell); box-shadow: inset 0 0 0 1px var(--line-strong); z-index: 0; }
+.tab .t, .tab .badge { position: relative; z-index: 1; }
+.badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill);
+  background: var(--app-button); color: var(--app-button-ink); font: 700 .6875rem/1 var(--font-text); font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) { .tab[aria-selected="false"]:hover { color: var(--app-ink); } }
+
+.panel { padding-top: 22px; }
+.tg-h1 { font: 600 2.375rem/1 var(--font-display); letter-spacing: -0.035em; }
+.tg-h1 .hl { color: var(--app-accent-text); }
+.intro { margin-top: 14px; font-size: .9375rem; line-height: 1.5; color: var(--app-ink-2); max-width: 34ch; }
+.sec { margin-top: 34px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.sec-head h2 { font: 600 .75rem/1.3 var(--font-text); letter-spacing: .12em; text-transform: uppercase; color: var(--app-ink-2); }
+.count { font: 600 .75rem/1 var(--font-text); color: var(--app-ink-2); font-variant-numeric: tabular-nums; }
+
+/* Сгруппированный список: одна поверхность, строки через волосяную линию (не отдельные карточки). */
+.cells { list-style: none; margin: 0; padding: 0; border-radius: var(--r-m); background: var(--app-cell); overflow: hidden; }
+.cells > li + li .cell { box-shadow: inset 0 1px 0 var(--app-line); }
+.cell { display: grid; gap: 4px; padding: 14px 16px; }
+
+/* --- Заметка --- */
+.composer { margin-top: 26px; border-radius: var(--r-m); background: var(--app-cell); padding: 14px 16px 12px; transition: box-shadow var(--d-hover) var(--ease-out); }
+.composer:focus-within { box-shadow: inset 0 0 0 1.5px var(--app-accent-text); }
+.composer .label { display: block; color: var(--app-ink-2); }
+.composer textarea {
+  display: block; width: 100%; min-height: 148px; margin-top: 8px; padding: 0; resize: none; border: 0; outline: 0; background: transparent;
+  color: var(--app-ink); font: 400 1.0625rem/1.5 var(--font-text); field-sizing: content; max-height: 280px;
+}
+.composer textarea::placeholder { color: var(--app-ink-2); opacity: .75; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--app-line); }
+.chip {
+  min-height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--app-line);
+  background: transparent; color: var(--app-ink); font: 500 .875rem/1 var(--font-text); cursor: pointer;
+  transition: background-color var(--d-pop) var(--ease-out), border-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.chip:active { transform: scale(0.96); }
+.chip[aria-pressed="true"] { background: var(--app-ink); border-color: var(--app-ink); color: var(--app-bg); }
+.chip-hit { position: relative; }
+.chip-hit::after { content: ""; position: absolute; inset: -4px 0; }
+.note-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 1rem; line-height: 1.45; }
+.meta { font: 500 .8125rem/1.35 var(--font-text); color: var(--app-ink-2); font-variant-numeric: tabular-nums; }
+.meta .tag { color: var(--app-accent-text); }
+
+/* --- Загрузка --- */
+.picks { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin-top: 26px; }
+.pick {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: 148px; padding: 16px;
+  border-radius: var(--r-m); background: var(--app-cell); color: var(--app-ink); cursor: pointer;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.pick:active { transform: scale(0.98); }
+.pick:focus-within { outline: 2px solid var(--app-accent-text); outline-offset: 3px; }
+.pick .ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill); background: var(--app-bg); color: var(--app-ink); }
+.pick[data-pick="photo"] .ico { background: var(--app-button); color: var(--app-button-ink); }
+.pick b { display: block; font: 600 1.25rem/1.1 var(--font-display); letter-spacing: -0.02em; }
+.pick small { display: block; margin-top: 6px; font: 400 .8125rem/1.35 var(--font-text); color: var(--app-ink-2); }
+.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .pick:hover { box-shadow: inset 0 0 0 100vmax var(--fill); } }
+.docs-note {
+  display: grid; grid-template-columns: 20px 1fr; gap: 12px; margin-top: 14px; padding: 2px 4px;
+  font-size: .875rem; line-height: 1.45; color: var(--app-ink-2);
+}
+.docs-note svg { margin-top: 1px; color: var(--app-ink-2); }
+.docs-note a { color: var(--app-ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--app-line); text-underline-offset: 3px; text-decoration-thickness: 1.5px; transition: text-decoration-color var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .docs-note a:hover { text-decoration-color: currentColor; } }
+
+.up { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 12px 12px 14px; }
+.cells > li + li .up { box-shadow: inset 0 1px 0 var(--app-line); }
+.thumb {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-s); overflow: hidden;
+  background: var(--app-bg); color: var(--app-ink-2); font: 700 .625rem/1 var(--font-text); letter-spacing: .06em;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb[data-kind="photo"] { background: linear-gradient(150deg, var(--lime-deep), var(--app-bg) 70%); color: var(--app-ink); }
+.up-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 .9375rem/1.3 var(--font-text); }
+.up .meta { margin-top: 3px; }
+.up[data-state="held"] .meta { color: var(--app-danger); }
+.bar { height: 4px; margin-top: 8px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--app-accent-text); transform-origin: left; transition: transform 120ms linear; }
+.held-actions { display: flex; gap: 4px; margin-top: 4px; margin-left: -8px; }
+.text-btn {
+  min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--app-link); cursor: pointer;
+  font: 600 .875rem/1 var(--font-text); border-radius: var(--r-xs); transition: opacity var(--d-press) var(--ease-out);
+}
+.text-btn:active { opacity: .55; }
+.x-btn {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-pill); background: transparent;
+  color: var(--app-ink-2); cursor: pointer; transition: background-color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.x-btn:active { transform: scale(0.92); }
+@media (hover: hover) and (pointer: fine) { .x-btn:hover { background: var(--fill); color: var(--app-ink); } }
+.done-mark { display: grid; place-items: center; width: 44px; height: 44px; color: var(--app-accent-text); }
+
+/* --- Лента --- */
+.feed-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.feed-top .text-btn { margin-right: -8px; margin-bottom: -10px; }
+.notif {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; width: 100%; padding: 14px 14px 14px 16px;
+  border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer;
+  transition: background-color var(--d-hover) var(--ease-out);
+}
+.cells > li + li .notif { box-shadow: inset 0 1px 0 var(--app-line); }
+.notif:active { background: var(--fill); }
+.notif:focus-visible { outline-offset: -3px; border-radius: var(--r-m); }
+@media (hover: hover) and (pointer: fine) { .notif:hover { background: var(--fill); } }
+.n-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill); background: var(--app-bg); color: var(--app-ink); }
+.n-ico[data-kind="security"] { color: var(--app-danger); }
+.n-title { display: block; font: 600 .9375rem/1.3 var(--font-text); }
+.n-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; font-size: .875rem; line-height: 1.4; color: var(--app-ink-2); }
+.n-side { display: grid; justify-items: end; align-content: start; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--app-accent-text); }
+.day { margin: 26px 0 10px; font: 600 .75rem/1.3 var(--font-text); letter-spacing: .12em; text-transform: uppercase; color: var(--app-ink-2); }
+.detail .n-ico { width: 56px; height: 56px; background: var(--app-cell); }
+.detail .kind { margin-top: 22px; display: block; color: var(--app-ink-2); }
+.detail h2 { margin-top: 8px; font: 600 1.625rem/1.1 var(--font-display); letter-spacing: -0.025em; }
+.detail p { margin-top: 14px; font-size: 1.0625rem; line-height: 1.55; }
+.kv { margin-top: 26px; }
+.kv .cell { grid-template-columns: auto 1fr; gap: 16px; align-items: baseline; }
+.kv dt { color: var(--app-ink-2); font-size: .9375rem; }
+.kv dd { margin: 0; text-align: right; font: 500 .9375rem/1.4 var(--font-text); font-variant-numeric: tabular-nums; }
+
+/* --- MainButton (имитация нижней кнопки Telegram) и тост --- */
+.tg-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--app-bar-bg); box-shadow: 0 -1px 0 var(--app-line);
+  transition: transform 260ms var(--ease-out), opacity 200ms var(--ease-out), visibility 0s linear 0s;
+}
+.tg-bar[data-shown="false"] { transform: translateY(100%); opacity: 0; visibility: hidden; transition: transform 220ms var(--ease-out), opacity 160ms var(--ease-out), visibility 0s linear 220ms; }
+.tg-main {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 0 20px;
+  border: 0; border-radius: var(--r-s); background: var(--app-button); color: var(--app-button-ink);
+  box-shadow: inset 0 0 0 1px var(--accent-edge); font: 600 1.0625rem/1 var(--font-text); cursor: pointer;
+  font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out), filter var(--d-hover) var(--ease-out);
+}
+.tg-main:active:not(:disabled) { transform: scale(0.97); }
+/* Неактивная: нейтральная серая подложка и приглушённая, но читаемая подпись в обеих темах Telegram (не полупрозрачный акцент). */
+.tg-main:disabled {
+  cursor: default; box-shadow: none;
+  background: color-mix(in srgb, var(--app-ink) 8%, var(--app-bar-bg));
+  color: color-mix(in srgb, var(--app-ink) 60%, var(--app-bar-bg));
+}
+@media (hover: hover) and (pointer: fine) { .tg-main:hover:not(:disabled) { filter: brightness(1.06); } }
+.toast-zone { position: absolute; left: 16px; right: 16px; bottom: calc(var(--bar-h) + 12px); z-index: 7; display: grid; justify-items: center; pointer-events: none; }
+.toast {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 12px 16px; border-radius: var(--r-pill);
+  background: var(--app-ink); color: var(--app-bg); font: 500 .9375rem/1.3 var(--font-text); box-shadow: var(--shadow-1);
+}
+.toast svg { flex: none; }
+
+/* --- Скелетон Mini App --- */
+.sk { display: grid; gap: 0; padding-top: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-bar, .tg-bar[data-shown="false"] { transform: none; }
+  .pick:active, .chip:active, .tg-main:active:not(:disabled), .x-btn:active, .tg-more:active { transform: none; }
+  .bar i { transition: none; }
+}
+
+/* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои через токены текущей темы. Не удалять. */
+html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; }
+html:root { color-scheme: dark; }
+html:root[data-theme="light"] { color-scheme: light; }
+#root { min-height: 100dvh; background-color: var(--bg); color: var(--ink); }
+</style>
+<script>
+/* Любая ошибка загрузки или выполнения показывается в #fatal, белого экрана нет. */
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown) return;
+    var el = document.getElementById('fatal');
+    if (!el) { document.addEventListener('DOMContentLoaded', function () { show(msg); }); return; }
+    shown = true;
+    el.hidden = false;
+    el.textContent = 'Макет не загрузился. ' + msg;
+  }
+  window.__fatal = show;
+  window.onerror = function (message, source, line, col, err) {
+    show((err && err.message) || String(message));
+  };
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') show('Не загрузился скрипт ' + (t.src || '(встроенный модуль)'));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    show((r && r.message) || String(r));
+  });
+  setTimeout(function () {
+    if (!('ready' in document.body.dataset)) show('Страница не ответила за 15 секунд: проверьте доступ к cdn.jsdelivr.net.');
+  }, 15000);
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://cdn.jsdelivr.net/npm/react@19.3.1/+esm",
+    "react-dom/client": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client/+esm",
+    "motion/react": "https://cdn.jsdelivr.net/npm/motion@14.14.0/react/+esm",
+    "htm": "https://cdn.jsdelivr.net/npm/htm@3.1.1/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<div id="fatal" role="alert" hidden></div>
+<div id="root"></div>
+
+<script type="module">
+// Динамический импорт: отказ CDN ловится здесь и выводится в #fatal.
+let React, ReactDOM, M, htm;
+try {
+  const mods = await Promise.all([import('react'), import('react-dom/client'), import('motion/react'), import('htm')]);
+  React = mods[0].default ?? mods[0];
+  ReactDOM = mods[1];
+  M = mods[2];
+  htm = mods[3].default;
+} catch (e) {
+  window.__fatal('CDN недоступен: ' + e.message);
+  throw e;
+}
+const { useState, useEffect, useRef, useCallback } = React;
+const { motion, AnimatePresence, MotionConfig } = M;
+const html = htm.bind(React.createElement);
+// Монограмма владельца — заглушка «ИФ». Заменить здесь одной правкой (капсула, меню, боковая панель).
+const MONOGRAM = 'ИФ';
+
+/* ===== Движение (DESIGN.md › Движение) ===== */
+const EASE_OUT = [0.23, 1, 0.32, 1];
+const SPRING = { type: 'spring', duration: 0.45, bounce: 0.12 };
+
+/* ===== Скелетон (из шаблона) ===== */
+function useFakeLoad(ms = 600, key = 0) {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    const t = setTimeout(() => setLoading(false), ms);
+    return () => clearTimeout(t);
+  }, [ms, key]);
+  useEffect(() => {
+    if (!loading) document.body.dataset.ready = '';
+  }, [loading]);
+  return loading;
+}
+function Skeleton({ children, className = '', ...rest }) {
+  return html`<${motion.div} data-skeleton="" aria-hidden="true" className=${className}
+    initial=${{ opacity: 1 }} exit=${{ opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }} ...${rest}>${children}<//>`;
+}
+Skeleton.Bone = function Bone({ w = '100%', h = 16, r, style }) {
+  return html`<span className="bone" style=${{ width: w, height: h, borderRadius: r, ...style }}></span>`;
+};
+function Reveal({ children, className = '', ...rest }) {
+  return html`<${motion.div} className=${className}
+    initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }}
+    transition=${{ duration: 0.3, ease: EASE_OUT }} ...${rest}>${children}<//>`;
+}
+
+/* ===== Тема из Telegram (эмуляция) =====
+   В продакшене: Telegram.WebApp.colorScheme и событие themeChanged; переменные --tg-theme-* ставит SDK. */
+const EMU_MODES = [['off', 'Без Telegram: наши цвета'], ['dark', 'Тёмный Telegram'], ['light', 'Светлый Telegram']];
+function useTgEmu() {
+  const [mode, setModeState] = useState(() => document.documentElement.dataset.tgMode || 'off');
+  useEffect(() => {
+    const apply = () => {
+      const run = () => window.__applyTgEmu(mode);
+      const cur = document.documentElement.dataset.tgMode;
+      if (cur !== mode && document.startViewTransition && !document.hidden) document.startViewTransition(run);
+      else run();
+    };
+    apply();
+    if (mode !== 'off') return;
+    const q = window.matchMedia?.('(prefers-color-scheme: light)');
+    const onChange = () => window.__applyTgEmu('off');
+    q?.addEventListener('change', onChange);
+    return () => q?.removeEventListener('change', onChange);
+  }, [mode]);
+  const setMode = (m) => {
+    try { if (m === 'off') localStorage.removeItem('tg-emu'); else localStorage.setItem('tg-emu', m); } catch { /* без хранилища */ }
+    setModeState(m);
+  };
+  return [mode, setMode];
+}
+
+/* ===== Данные-заглушки ===== */
+const DASHBOARD_URL = '11-dashboard.html';
+const TAGS = ['идея', 'клиент', 'сделать'];
+const NOTES = [
+  { id: 'n1', text: 'Созвон по макету кофейни перенести на четверг, показать два варианта главной', tag: 'клиент', time: '14:20' },
+  { id: 'n2', text: 'Статья про passkeys в Safari: прочитать до настройки входа', tag: 'идея', time: '11:05' },
+  { id: 'n3', text: 'Продлить домен до 20 января', tag: 'сделать', time: 'вчера' },
+];
+const QUEUE = [
+  { id: 'q1', name: 'IMG_2041.jpg', size: 2.4e6, kind: 'photo', state: 'done', progress: 100 },
+  { id: 'q2', name: 'vizitka-maket.fig', size: 8.1e6, kind: 'file', state: 'queued', progress: 0 },
+  { id: 'q3', name: 'IMG_2042.heic', size: 3.2e6, kind: 'photo', state: 'queued', progress: 0 },
+  { id: 'q4', name: 'dogovor-arendy.pdf', size: 0.4e6, kind: 'file', state: 'held', progress: 0 },
+];
+const FEED = [
+  { id: 'f1', day: 'Сегодня', time: '12:05', kind: 'upload', unread: true, title: 'Фото загружено',
+    text: 'IMG_2041.jpg лежит в разделе «Фото». Превью готово.',
+    details: [['Файл', 'IMG_2041.jpg'], ['Размер', '2,4 МБ'], ['Раздел', 'Фото']], action: 'Открыть в дашборде' },
+  { id: 'f2', day: 'Сегодня', time: '09:42', kind: 'security', unread: true, title: 'Вход в дашборд с нового устройства',
+    text: 'Safari на Mac, вход с паролем и вторым фактором. Если это были не вы, завершите сессию.',
+    details: [['Браузер', 'Safari, macOS'], ['Второй фактор', 'Passkey'], ['Когда', 'Сегодня, 09:42']], action: 'Проверить сессии' },
+  { id: 'f3', day: 'Сегодня', time: '03:10', kind: 'backup', unread: false, title: 'Ночной бэкап готов',
+    text: 'Копия базы зашифрована и ушла во второе хранилище, 48 МБ.',
+    details: [['Размер', '48 МБ'], ['Длилось', '2 мин 14 с'], ['Хранится', '30 дней']], action: 'Открыть бэкапы' },
+  { id: 'f4', day: 'Вчера', time: '18:30', kind: 'reminder', unread: false, title: 'Домен истекает через 14 дней',
+    text: 'Продлите заранее: на домене держатся вход по passkey и бот.',
+    details: [['Истекает', '26 декабря'], ['Автопродление', 'выключено']], action: 'Открыть настройки' },
+  { id: 'f5', day: 'Вчера', time: '11:05', kind: 'note', unread: false, title: 'Заметка из бота',
+    text: 'Сохранена во «Входящие»: «Статья про passkeys в Safari».',
+    details: [['Раздел', 'Входящие'], ['Метка', 'идея']], action: 'Открыть в дашборде' },
+];
+const KIND_LABEL = { upload: 'Загрузка', security: 'Безопасность', backup: 'Бэкап', reminder: 'Напоминание', note: 'Заметка' };
+
+/* ===== Утилиты ===== */
+const plural = (n, one, few, many) => {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+};
+const files = (n) => `${n} ${plural(n, 'файл', 'файла', 'файлов')}`;
+const mb = (bytes) => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1).replace('.', ',')} МБ` : `${Math.max(1, Math.round(bytes / 1e3))} КБ`);
+const ext = (name) => (name.split('.').pop() || '').slice(0, 4).toUpperCase();
+// Похоже на документ: такие файлы не грузим из Mini App, их место в дашборде (architecture.md › 2.5).
+const looksLikeDoc = (f) => /\.(pdf|docx?|odt|rtf|pages)$/i.test(f.name) || /паспорт|договор|справк|passport|contract|dogovor/i.test(f.name);
+const now = () => new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+/* ===== Иконки ===== */
+const I = {
+  more: html`<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="5" cy="11" r="1.7" fill="currentColor"/><circle cx="11" cy="11" r="1.7" fill="currentColor"/><circle cx="17" cy="11" r="1.7" fill="currentColor"/></svg>`,
+  back: html`<svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>`,
+  check: html`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m3.5 9.5 3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>`,
+  x: html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>`,
+  photo: html`<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2.5" y="4.5" width="17" height="13" rx="3" fill="none" stroke="currentColor" strokeWidth="1.7"/><circle cx="8" cy="9.5" r="1.8" fill="currentColor"/><path d="m3 16 5-4.5 3.5 3 2.5-2 5 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>`,
+  file: html`<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 2.5h6.5L17 7v11.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/><path d="M12.5 2.5V7H17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>`,
+  lock: html`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="9" rx="2.2" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M6.8 8.5V6.3a3.2 3.2 0 0 1 6.4 0v2.2" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>`,
+  upload: html`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13.5V3.5M5.8 7.6 10 3.4l4.2 4.2M3.5 13v2.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>`,
+  security: html`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 3.8 5v4.6c0 3.8 2.6 6.6 6.2 7.9 3.6-1.3 6.2-4.1 6.2-7.9V5Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/><path d="M10 7v3.6M10 13.2v.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>`,
+  backup: html`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="5" rx="6" ry="2.5" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M4 5v10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>`,
+  reminder: html`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M10 7v3.7l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>`,
+  note: html`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 3.5h11v13h-11z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/><path d="M7.5 7.5h5M7.5 10.5h5M7.5 13.5h3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>`,
+};
+
+/* ===== Шапка Telegram: «Закрыть» или BackButton, название, меню «⋯» с эмуляцией темы ===== */
+function TgHeader({ back, onBack, onClose, emu, setEmu }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef(null);
+  const pop = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    pop.current?.querySelector('[aria-checked="true"]')?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); btn.current?.focus(); } };
+    const onDown = (e) => { if (!pop.current?.contains(e.target) && !btn.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); };
+  }, [open]);
+  const choose = (m) => { setEmu(m); setOpen(false); btn.current?.focus(); };
+  return html`
+    <header className="tg-head" data-tg-chrome="">
+      <button className="tg-head-btn" type="button" data-back-button="" hidden=${!back} onClick=${onBack}>${I.back}<span>Назад</span></button>
+      <button className="tg-head-btn" type="button" hidden=${back} onClick=${onClose}>Закрыть</button>
+      <div className="tg-title"><b>${MONOGRAM} · Панель</b><span>мини-приложение</span></div>
+      <button ref=${btn} className="tg-more" type="button" data-tg-menu-button="" aria-label="Меню мини-приложения"
+        aria-haspopup="menu" aria-expanded=${open} aria-controls="tg-pop" onClick=${() => setOpen((o) => !o)}>${I.more}</button>
+      <${AnimatePresence}>
+        ${open && html`
+          <${motion.div} key="pop" id="tg-pop" ref=${pop} className="tg-pop" role="menu" aria-label="Эмуляция темы Telegram" data-tg-emu=""
+            initial=${{ opacity: 0, scale: 0.96, y: -4 }} animate=${{ opacity: 1, scale: 1, y: 0 }}
+            transition=${{ duration: 0.18, ease: EASE_OUT }}>
+            <span className="label">Эмуляция темы Telegram</span>
+            ${EMU_MODES.map(([m, label]) => html`
+              <button key=${m} type="button" role="menuitemradio" aria-checked=${emu === m} data-tg-emu-mode=${m} onClick=${() => choose(m)}>
+                ${label}${emu === m ? I.check : null}
+              </button>`)}
+          <//>`}
+      <//>
+    </header>`;
+}
+
+/* ===== Вкладки ===== */
+const TABS = [['notes', 'Заметка'], ['upload', 'Загрузка'], ['notifications', 'Лента']];
+function Tabs({ tab, setTab, unread }) {
+  const refs = useRef({});
+  const onKey = (e) => {
+    const i = TABS.findIndex(([id]) => id === tab);
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const next = TABS[(i + d + TABS.length) % TABS.length][0];
+    setTab(next);
+    refs.current[next]?.focus();
+  };
+  return html`
+    <div className="tabs-bar">
+      <div className="tabs" role="tablist" aria-label="Разделы" onKeyDown=${onKey}>
+        ${TABS.map(([id, label]) => html`
+          <button key=${id} ref=${(el) => { refs.current[id] = el; }} className="tab" type="button" role="tab" id=${`tab-${id}`}
+            data-tab=${id} aria-selected=${tab === id} aria-controls=${`panel-${id}`} tabIndex=${tab === id ? 0 : -1}
+            onClick=${() => setTab(id)}>
+            ${tab === id && html`<${motion.span} className="pill" layoutId="tab-pill" transition=${SPRING} />`}
+            <span className="t">${label}</span>
+            ${id === 'notifications' && unread > 0 && html`<span className="badge" aria-label=${`непрочитанных: ${unread}`}>${unread}</span>`}
+          </button>`)}
+      </div>
+    </div>`;
+}
+
+/* ===== Экран: быстрая заметка ===== */
+function NotesPanel({ text, setText, tags, toggleTag, notes, onSubmit }) {
+  return html`
+    <h1 className="tg-h1">Быстрая <em className="hl">заметка</em></h1>
+    <p className="intro">Ляжет во «Входящие» базы знаний. Разобрать и перенести можно потом, в дашборде.</p>
+    <div className="composer">
+      <label className="label" htmlFor="note-text">Текст заметки</label>
+      <textarea id="note-text" rows="5" value=${text} placeholder="Мысль, ссылка или список дел"
+        onChange=${(e) => setText(e.target.value)}
+        onKeyDown=${(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onSubmit(); } }}></textarea>
+      <div className="chips" role="group" aria-label="Метки">
+        ${TAGS.map((t) => html`<button key=${t} type="button" className="chip chip-hit" aria-pressed=${tags.includes(t)} onClick=${() => toggleTag(t)}>#${t}</button>`)}
+      </div>
+    </div>
+    <section className="sec" aria-labelledby="recent-h">
+      <div className="sec-head"><h2 id="recent-h">Недавние</h2><span className="count">${notes.length}</span></div>
+      <ul className="cells">
+        <${AnimatePresence} initial=${false}>
+          ${notes.map((n) => html`
+            <${motion.li} key=${n.id} layout="position" data-note=""
+              initial=${{ opacity: 0, y: -8 }} animate=${{ opacity: 1, y: 0 }} transition=${{ duration: 0.26, ease: EASE_OUT }}>
+              <div className="cell">
+                <span className="note-text">${n.text}</span>
+                <span className="meta">${n.tag ? html`<span className="tag">#${n.tag}</span> · ` : null}${n.time}</span>
+              </div>
+            <//>`)}
+        <//>
+      </ul>
+    </section>`;
+}
+
+/* ===== Экран: фото и файлы ===== */
+function UploadItem({ it, onRemove, onAllow }) {
+  const status = {
+    done: `${mb(it.size)} · в «${it.kind === 'photo' ? 'Фото' : 'Файлы'}»`,
+    queued: `${mb(it.size)} · ждёт`,
+    uploading: `${mb(it.size)} · ${Math.round(it.progress)}%`,
+    held: 'Похоже на документ. Его место в дашборде',
+  }[it.state];
+  return html`
+    <div className="up" data-upload-item="" data-state=${it.state}>
+      <span className="thumb" data-kind=${it.kind} aria-hidden="true">
+        ${it.preview ? html`<img src=${it.preview} alt="" />` : it.kind === 'photo' ? I.photo : ext(it.name)}
+      </span>
+      <div style=${{ minWidth: 0 }}>
+        <div className="up-name">${it.name}</div>
+        <div className="meta">${status}</div>
+        ${(it.state === 'uploading' || it.state === 'queued') && html`
+          <div className="bar" role="progressbar" aria-label=${`Загрузка ${it.name}`} aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(it.progress)}>
+            <i style=${{ transform: `scaleX(${it.progress / 100})` }}></i>
+          </div>`}
+        ${it.state === 'held' && html`
+          <div className="held-actions">
+            <a className="text-btn" style=${{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} href=${DASHBOARD_URL}>В дашборд</a>
+            <button type="button" className="text-btn" onClick=${() => onAllow(it.id)}>Это не документ</button>
+          </div>`}
+      </div>
+      ${it.state === 'done'
+        ? html`<span className="done-mark" role="img" aria-label="Загружено">${I.check}</span>`
+        : it.state === 'uploading'
+          ? html`<span style=${{ width: 44 }}></span>`
+          : html`<button type="button" className="x-btn" aria-label=${`Убрать ${it.name}`} onClick=${() => onRemove(it.id)}>${I.x}</button>`}
+    </div>`;
+}
+
+function UploadPanel({ items, onPick, onRemove, onAllow }) {
+  const pick = (kind) => (e) => { onPick(kind, [...e.target.files]); e.target.value = ''; };
+  return html`
+    <h1 className="tg-h1">Фото и <em className="hl">файлы</em></h1>
+    <p className="intro">Фото уходят в раздел «Фото», всё остальное в «Файлы». Оба раздела открываются в дашборде.</p>
+    <div className="picks">
+      <label className="pick" data-pick="photo">
+        <span className="ico">${I.photo}</span>
+        <span><b>Фото</b><small>Галерея или камера</small></span>
+        <input type="file" accept="image/*" multiple onChange=${pick('photo')} />
+      </label>
+      <label className="pick" data-pick="file">
+        <span className="ico">${I.file}</span>
+        <span><b>Файлы</b><small>Макеты, архивы, видео</small></span>
+        <input type="file" multiple onChange=${pick('file')} />
+      </label>
+    </div>
+    <p className="docs-note" data-docs-note="">
+      ${I.lock}
+      <span>Документы сюда не загружаются. Паспорт, договоры и справки кладите в <a href=${DASHBOARD_URL}>дашборд</a>: там вход с паролем и вторым фактором.</span>
+    </p>
+    <section className="sec" aria-labelledby="queue-h">
+      <div className="sec-head"><h2 id="queue-h">Очередь</h2><span className="count">${items.length}</span></div>
+      <ul className="cells">
+        <${AnimatePresence} initial=${false}>
+          ${items.map((it) => html`
+            <${motion.li} key=${it.id} layout="position"
+              initial=${{ opacity: 0, y: -8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, transition: { duration: 0.15 } }}
+              transition=${{ duration: 0.26, ease: EASE_OUT }}>
+              <${UploadItem} it=${it} onRemove=${onRemove} onAllow=${onAllow} />
+            <//>`)}
+        <//>
+      </ul>
+    </section>`;
+}
+
+/* ===== Экран: лента уведомлений ===== */
+function FeedPanel({ feed, openId, setOpenId, readAll }) {
+  const open = feed.find((f) => f.id === openId);
+  const days = [...new Set(feed.map((f) => f.day))];
+  const unread = feed.filter((f) => f.unread).length;
+  return html`
+    <div className="stack">
+      <${AnimatePresence} initial=${false}>
+        ${open
+          ? html`
+            <${motion.article} key="detail" className="detail" data-notification-detail="" aria-labelledby="detail-h"
+              initial=${{ opacity: 0, x: 24 }} animate=${{ opacity: 1, x: 0 }} exit=${{ opacity: 0, x: 24, transition: { duration: 0.16, ease: EASE_OUT } }}
+              transition=${{ duration: 0.26, ease: EASE_OUT }}>
+              <span className="n-ico" data-kind=${open.kind} aria-hidden="true">${I[open.kind]}</span>
+              <span className="kind label">${KIND_LABEL[open.kind]} · ${open.day}, ${open.time}</span>
+              <h2 id="detail-h">${open.title}</h2>
+              <p>${open.text}</p>
+              <dl className="cells kv">
+                ${open.details.map(([k, v], i) => html`<div key=${k} className="cell" style=${i ? { boxShadow: 'inset 0 1px 0 var(--app-line)' } : null}><dt>${k}</dt><dd>${v}</dd></div>`)}
+              </dl>
+            <//>`
+          : html`
+            <${motion.div} key="list"
+              initial=${{ opacity: 0, x: -16 }} animate=${{ opacity: 1, x: 0 }} exit=${{ opacity: 0, x: -16, transition: { duration: 0.16, ease: EASE_OUT } }}
+              transition=${{ duration: 0.26, ease: EASE_OUT }}>
+              <div className="feed-top">
+                <h1 className="tg-h1">Что <em className="hl">нового</em></h1>
+                <button type="button" className="text-btn" disabled=${!unread} style=${unread ? null : { opacity: 0.4 }} onClick=${readAll}>Прочитать все</button>
+              </div>
+              ${days.map((day) => html`
+                <section key=${day} aria-label=${day}>
+                  <h2 className="day">${day}</h2>
+                  <ul className="cells">
+                    ${feed.filter((f) => f.day === day).map((f) => html`
+                      <li key=${f.id}>
+                        <button type="button" className="notif" data-notification="" data-unread=${f.unread} onClick=${() => setOpenId(f.id)}>
+                          <span className="n-ico" data-kind=${f.kind} aria-hidden="true">${I[f.kind]}</span>
+                          <span style=${{ minWidth: 0 }}>
+                            <span className="n-title">${f.title}</span>
+                            <span className="n-text">${f.text}</span>
+                          </span>
+                          <span className="n-side">
+                            <span className="meta">${f.time}</span>
+                            ${f.unread && html`<span className="dot" role="img" aria-label="не прочитано"></span>`}
+                          </span>
+                        </button>
+                      </li>`)}
+                  </ul>
+                </section>`)}
+            <//>`}
+      <//>
+    </div>`;
+}
+
+/* ===== Скелетон: та же геометрия, что у экрана заметки ===== */
+function MiniSkeleton() {
+  const B = Skeleton.Bone;
+  return html`
+    <${Skeleton} className="sk">
+      <${B} h=${46} r=${999} />
+      <div style=${{ paddingTop: 22, display: 'grid', gap: 8 }}><${B} w="62%" h=${38} r=${10} /><${B} w="44%" h=${38} r=${10} /></div>
+      <div style=${{ paddingTop: 14, display: 'grid', gap: 8 }}><${B} w="88%" h=${14} /><${B} w="70%" h=${14} /></div>
+      <${B} h=${236} r=${22} style=${{ marginTop: 26 }} />
+      <${B} w="30%" h=${12} style=${{ marginTop: 34 }} />
+      <${B} h=${210} r=${22} style=${{ marginTop: 12 }} />
+    <//>`;
+}
+
+/* ===== Приложение ===== */
+function MiniApp() {
+  const [session, setSession] = useState(0); // «Закрыть» имитирует повторное открытие: снова скелетон
+  const loading = useFakeLoad(600, session);
+  const [emu, setEmu] = useTgEmu();
+  const [tab, setTabState] = useState('notes');
+  const bodyRef = useRef(null);
+
+  const [text, setText] = useState('');
+  const [tags, setTags] = useState(['клиент']);
+  const [notes, setNotes] = useState(NOTES);
+  const [items, setItems] = useState(QUEUE);
+  const [batch, setBatch] = useState(0); // сколько файлов в текущей загрузке, 0 — загрузки нет
+  const [feed, setFeed] = useState(FEED);
+  const [openId, setOpenId] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const say = useCallback((msg) => setToast({ msg, key: Date.now() }), []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const setTab = (id) => {
+    if (id === tab) return;
+    setTabState(id);
+    setOpenId(null);
+    bodyRef.current?.scrollTo({ top: 0 });
+  };
+
+  /* Заметка */
+  const toggleTag = (t) => setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t]));
+  const saveNote = () => {
+    const v = text.trim();
+    if (!v) return;
+    setNotes((ns) => [{ id: `n${Date.now()}`, text: v, tag: tags[0], time: now() }, ...ns]);
+    setText('');
+    say('Заметка сохранена во «Входящие»');
+  };
+
+  /* Загрузка: полоса прогресса по очереди, без спиннера. В продакшене — запрос к /api с initData в заголовке. */
+  const addFiles = (kind, list) => {
+    if (!list.length) return;
+    setItems((cur) => [...cur, ...list.map((f, i) => ({
+      id: `u${Date.now()}-${i}`, name: f.name, size: f.size, kind: kind === 'photo' || f.type.startsWith('image/') ? 'photo' : 'file',
+      state: looksLikeDoc(f) ? 'held' : 'queued', progress: 0,
+      preview: f.type.startsWith('image/') && f.size > 0 ? URL.createObjectURL(f) : null,
+    }))]);
+  };
+  const removeItem = (id) => setItems((cur) => {
+    const it = cur.find((x) => x.id === id);
+    if (it?.preview) URL.revokeObjectURL(it.preview);
+    return cur.filter((x) => x.id !== id);
+  });
+  const allowItem = (id) => setItems((cur) => cur.map((x) => (x.id === id ? { ...x, state: 'queued' } : x)));
+  const pending = items.filter((x) => x.state === 'queued').length;
+  const active = items.filter((x) => x.state === 'queued' || x.state === 'uploading').length;
+  useEffect(() => {
+    if (!batch) return;
+    const id = setInterval(() => setItems((cur) => {
+      let i = cur.findIndex((x) => x.state === 'uploading');
+      if (i < 0) i = cur.findIndex((x) => x.state === 'queued');
+      if (i < 0) return cur;
+      const it = cur[i];
+      const ticks = Math.max(6, Math.min(20, it.size / 4e5));
+      const p = Math.min(100, it.progress + 100 / ticks);
+      const next = [...cur];
+      next[i] = { ...it, progress: p, state: p >= 100 ? 'done' : 'uploading' };
+      return next;
+    }), 90);
+    return () => clearInterval(id);
+  }, [batch]);
+  useEffect(() => {
+    if (batch && !active) {
+      say(`Загружено: ${files(batch)}`);
+      setBatch(0);
+    }
+  }, [batch, active, say]);
+  const startUpload = () => { if (pending) setBatch(pending); };
+
+  /* Лента */
+  const unread = feed.filter((f) => f.unread).length;
+  const openNotif = (id) => {
+    setFeed((fs) => fs.map((f) => (f.id === id ? { ...f, unread: false } : f)));
+    setOpenId(id);
+    bodyRef.current?.scrollTo({ top: 0 });
+  };
+  const back = () => { setOpenId(null); };
+  const readAll = () => { setFeed((fs) => fs.map((f) => ({ ...f, unread: false }))); say('Все уведомления прочитаны'); };
+  const openItem = feed.find((f) => f.id === openId);
+
+  /* MainButton: текст и состояние зависят от экрана (как Telegram.WebApp.MainButton.setParams). */
+  let main = null;
+  if (!loading) {
+    if (tab === 'notes') main = { text: 'Сохранить заметку', disabled: !text.trim(), onClick: saveNote };
+    else if (tab === 'upload') {
+      if (batch) main = { text: `Загружается · ${Math.min(batch, batch - active + 1)} из ${batch}`, disabled: true };
+      else if (pending) main = { text: `Загрузить ${files(pending)}`, disabled: false, onClick: startUpload };
+      else main = { text: 'Выберите фото или файлы', disabled: true };
+    } else if (openItem) main = { text: openItem.action, disabled: false, onClick: () => { window.location.href = DASHBOARD_URL; } };
+  }
+
+  return html`
+    <div className="tg-stage">
+      <div className="tg-app" data-tg-app="">
+        <${TgHeader} back=${!!openItem} onBack=${back} onClose=${() => { setTabState('notes'); setOpenId(null); setSession((s) => s + 1); }} emu=${emu} setEmu=${setEmu} />
+        <main className="tg-body" ref=${bodyRef} aria-busy=${loading}>
+          <div className="stack">
+            <${AnimatePresence} initial=${false}>
+              ${loading
+                ? html`<${MiniSkeleton} key=${`sk${session}`} />`
+                : html`
+                  <${Reveal} key=${`app${session}`}>
+                    <${Tabs} tab=${tab} setTab=${setTab} unread=${unread} />
+                    <div className="stack">
+                      <${AnimatePresence} initial=${false}>
+                        <${motion.div} key=${tab} className="panel" role="tabpanel" id=${`panel-${tab}`} data-panel=${tab}
+                          aria-labelledby=${`tab-${tab}`}
+                          initial=${{ opacity: 0, y: 6 }} animate=${{ opacity: 1, y: 0 }}
+                          exit=${{ opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }}
+                          transition=${{ duration: 0.22, ease: EASE_OUT }}>
+                          ${tab === 'notes' && html`<${NotesPanel} text=${text} setText=${setText} tags=${tags} toggleTag=${toggleTag} notes=${notes} onSubmit=${saveNote} />`}
+                          ${tab === 'upload' && html`<${UploadPanel} items=${items} onPick=${addFiles} onRemove=${removeItem} onAllow=${allowItem} />`}
+                          ${tab === 'notifications' && html`<${FeedPanel} feed=${feed} openId=${openId} setOpenId=${openNotif} readAll=${readAll} />`}
+                        <//>
+                      <//>
+                    </div>
+                  <//>`}
+            <//>
+          </div>
+        </main>
+        <div className="toast-zone">
+          <${AnimatePresence}>
+            ${toast && html`
+              <${motion.div} key=${toast.key} className="toast" role="status" data-toast=""
+                initial=${{ opacity: 0, y: 8, scale: 0.97 }} animate=${{ opacity: 1, y: 0, scale: 1 }}
+                exit=${{ opacity: 0, transition: { duration: 0.18, ease: EASE_OUT } }} transition=${{ duration: 0.24, ease: EASE_OUT }}>
+                ${I.check}<span>${toast.msg}</span>
+              <//>`}
+          <//>
+        </div>
+        <div className="tg-bar" data-tg-chrome="" data-shown=${!!main}>
+          <button type="button" className="tg-main" data-main-button="" disabled=${!main || main.disabled}
+            tabIndex=${main ? 0 : -1} onClick=${main?.onClick}>${main?.text ?? ''}</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function App() {
+  return html`<${MotionConfig} reducedMotion="user"><${MiniApp} /><//>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>

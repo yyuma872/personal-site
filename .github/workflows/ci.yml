@@ -1,0 +1,50 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        # Одноразовая БД раннера, пароль не секрет.
+        env:
+          POSTGRES_USER: personal_site
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: personal_site_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U personal_site"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgres://personal_site:dev@localhost:5432/personal_site_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install age (backup rehearsal test)
+        run: sudo apt-get update && sudo apt-get install -y age
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Migrations apply to an empty database
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
+      - name: Schema has no ungenerated migrations
+        run: npm run db:generate && test -z "$(git status --porcelain drizzle)"
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: e2e
+        run: |
+          # Сервер e2e получает окружение из playwright.config.ts: тестовая БД (DATABASE_URL_TEST, её очищает
+          # tests/e2e/global-setup.ts), STORAGE_DRIVER=fs, тестовые BETTER_AUTH_SECRET, BETTER_AUTH_URL и OWNER_EMAIL.
+          # DOCS_KEK одноразовый на прогон.
+          DOCS_KEK="$(openssl rand -base64 32)"
+          echo "::add-mask::$DOCS_KEK"
+          DOCS_KEK="$DOCS_KEK" npm run e2e

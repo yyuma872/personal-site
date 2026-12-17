@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0C0A">
+<meta name="color-scheme" content="dark light">
+<script>
+/* Тема до первой отрисовки (без вспышки): режим из localStorage['theme-mode'] (system | dark | light),
+   «Система» берётся из prefers-color-scheme, неизвестная система даёт тёмную. DESIGN.md › Тема. */
+(function () {
+  var d = document.documentElement, m = 'system';
+  try { m = localStorage.getItem('theme-mode') || 'system'; } catch (e) { /* хранилище недоступно */ }
+  if (m !== 'dark' && m !== 'light') m = 'system';
+  var light = m === 'light' || (m === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  d.setAttribute('data-theme-mode', m);
+  d.setAttribute('data-theme', light ? 'light' : 'dark');
+  var tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', light ? '#F4F1E8' : '#0B0C0A');
+})();
+</script>
+<title>Портфолио: сайты, Telegram-боты и Mini Apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=JetBrains+Mono:wght@400..700&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
+<!--
+  Шаблон макета. Копировать целиком в design/mockups/NN-имя.html и менять только блок PAGE
+  (CSS страницы и компонент Page). Токены, тема и правила: design/DESIGN.md.
+  Тема: inline-скрипт в <head> ставит html[data-theme] до первой отрисовки, useTheme и ThemeSwitch в меню.
+  Цвет только через токены: лайм --accent — заливка, текст и обводки цвета акцента — --accent-text.
+  Проверки страницы: design/checks/NN-имя.mjs (required, test; тема — themeTests из _theme.mjs).
+  Ограничения Artifact: скрипты только с cdn.jsdelivr.net через importmap, шрифты только Google Fonts.
+-->
+<style>
+/* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
+/* Тёмная тема «Асфальт и кислота» — основная. Светлая включается через html[data-theme="light"] (DESIGN.md › Тема). */
+html:root {
+  --bg: #0B0C0A;
+  --bg-raised: #121410;
+  --surface: #1A1C17;
+  --surface-hi: #24271F;
+  --line: rgba(240, 242, 234, 0.10);
+  --line-strong: rgba(240, 242, 234, 0.18);
+  --fill: rgba(240, 242, 234, 0.06);
+  --ink: #F0F2EA;
+  --ink-2: #A2A698;
+  --ink-3: #6B6E64;
+  --accent: #C8FF2E;
+  --accent-hover: #D6FF5E;
+  --accent-ink: #0B0C0A;
+  --accent-edge: transparent;
+  --accent-text: #C8FF2E;
+  --accent-soft: rgba(200, 255, 46, 0.12);
+  --glow: rgba(200, 255, 46, 0.16);
+  --lime-hi: #E4FF8A;
+  --lime-deep: #6C8F05;
+  --shade: rgba(0, 0, 0, 0.5);
+  --tint-1: #10130C;
+  --tint-2: #141A08;
+  --danger: #FF453A;
+  --skel: #171915;
+  --skel-hi: #21241D;
+
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif;
+
+  --fs-display: clamp(2.75rem, 12vw, 9.5rem);
+  --fs-h1: clamp(2.25rem, 6vw, 6rem);
+  --fs-h2: clamp(1.75rem, 3.8vw, 3.5rem);
+  --fs-h3: clamp(1.25rem, 1.8vw, 1.75rem);
+  --fs-lead: clamp(1.125rem, 1.4vw, 1.375rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-label: 0.75rem;
+
+  --gutter: clamp(20px, 5vw, 64px);
+  --wrap: min(1320px, 100% - 2 * var(--gutter));
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 144px;
+
+  --r-xs: 8px; --r-s: 14px; --r-m: 22px; --r-l: 32px; --r-pill: 999px;
+
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.35);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 64px rgba(0,0,0,.55);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 48px rgba(0,0,0,.5);
+  --glass-bg: rgba(26, 28, 23, 0.55);
+  --glass-blur: blur(24px) saturate(1.6);
+  --glass-bg-strong: rgba(15, 16, 13, 0.86);
+  --glass-blur-strong: blur(40px) saturate(1.4);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
+}
+/* Светлая тема: тёплая бумага, весь акцент — тёмный лайм #486400 (заливки со светлым текстом, текст, свечения). Яркий #C8FF2E здесь не используется. */
+html:root[data-theme="light"] {
+  --bg: #F4F1E8;
+  --bg-raised: #ECE9DE;
+  --surface: #E3DFD2;
+  --surface-hi: #D9D4C5;
+  --line: rgba(21, 23, 15, 0.12);
+  --line-strong: rgba(21, 23, 15, 0.22);
+  --fill: rgba(21, 23, 15, 0.06);
+  --ink: #15170F;
+  --ink-2: #555A4B;
+  --ink-3: #86897B;
+  --accent: #486400;
+  --accent-hover: #3D5500;
+  --accent-ink: #F4F1E8;
+  --accent-edge: transparent;
+  --accent-text: #486400;
+  --accent-soft: rgba(72, 100, 0, 0.10);
+  --glow: rgba(72, 100, 0, 0.18);
+  --lime-hi: #6C8F05;
+  --lime-deep: #2C3D00;
+  --shade: rgba(21, 23, 15, 0.16);
+  --tint-1: #EEECE2;
+  --tint-2: #E8E7D9;
+  --danger: #C4141F;
+  --skel: #E6E2D7;
+  --skel-hi: #F0EDE5;
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 24px rgba(21,23,15,.08);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.7), 0 24px 64px rgba(21,23,15,.14);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(21,23,15,.04), 0 16px 48px rgba(21,23,15,.14);
+  --glass-bg: rgba(250, 248, 242, 0.62);
+  --glass-bg-strong: rgba(246, 244, 237, 0.9);
+}
+
+/* ===== BASE ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  margin: 0; min-height: 100dvh; overflow-x: clip;
+  font: 400 var(--fs-body)/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; overflow-wrap: break-word; }
+.display { font-size: var(--fs-display); font-weight: 700; line-height: .95; letter-spacing: -0.04em; }
+h1, .h1 { font-size: var(--fs-h1); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+h2, .h2 { font-size: var(--fs-h2); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+h3, .h3 { font-size: var(--fs-h3); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.lead { font-size: var(--fs-lead); line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
+.small { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+.label { font-size: var(--fs-label); font-weight: 600; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hl { font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: 0; color: var(--accent-text); line-height: .8; }
+p { max-width: 64ch; text-wrap: pretty; }
+a { color: inherit; }
+img, svg { display: block; max-width: 100%; }
+.wrap { width: var(--wrap); margin-inline: auto; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 52px; padding: 0 var(--s-5); border-radius: var(--r-pill);
+  font: 600 1rem/1 var(--font-text); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-sm { min-height: 44px; padding: 0 var(--s-4); font-size: .9375rem; }
+.link { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); padding-bottom: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--ink-3); }
+  .link:hover { background-size: 100% 1px; }
+}
+
+/* ===== SKELETON (DESIGN.md › Скелетон) ===== */
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0; }
+[data-skeleton] { pointer-events: none; }
+.bone {
+  display: block; border-radius: var(--r-xs); background-color: var(--skel);
+  background-image: linear-gradient(90deg, transparent 0, var(--skel-hi) 50%, transparent 100%);
+  background-size: 200% 100%; background-repeat: no-repeat;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
+/* ===== MENU CAPSULE (DESIGN.md › Капсула меню) ===== */
+.glass {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass); border: 1px solid var(--line);
+}
+.menu-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; transition: opacity var(--d-pop) var(--ease-out), translate var(--d-pop) var(--ease-out), visibility 0s linear 0s; }
+/* Капсула уступает место кнопке заказа (useCapsuleTuck), только на телефоне и только при закрытом меню. */
+.menu-layer[data-tucked] { opacity: 0; translate: 0 12px; visibility: hidden; transition: opacity var(--d-pop) var(--ease-out), translate var(--d-pop) var(--ease-out), visibility 0s linear var(--d-pop); }
+@media (prefers-reduced-motion: reduce) { .menu-layer[data-tucked] { translate: none; } }
+.capsule {
+  position: absolute; top: 20px; left: 0; right: 0; margin-inline: auto; width: max-content;
+  display: flex; align-items: center; gap: var(--s-2); height: 56px; padding: 6px 6px 6px 8px;
+  pointer-events: auto;
+}
+.mark {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill);
+  font: 700 .8125rem/1 var(--font-display); letter-spacing: -.02em; color: var(--ink); text-decoration: none;
+  background: var(--surface);
+}
+.menu-btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 var(--s-4) 0 var(--s-3);
+  border-radius: var(--r-pill); border: 0; background: transparent; color: var(--ink);
+  font: 600 .9375rem/1 var(--font-text); cursor: pointer;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.menu-btn:active { transform: scale(0.97); }
+.burger { display: grid; gap: 5px; width: 18px; }
+.burger i { display: block; height: 1.5px; border-radius: 2px; background: currentColor; }
+.burger i:last-child { width: 11px; margin-left: auto; }
+@media (hover: hover) and (pointer: fine) { .menu-btn:hover { background: var(--fill); } }
+.sheet {
+  position: absolute; inset: 12px; display: flex; flex-direction: column; pointer-events: auto;
+  padding: clamp(20px, 4vw, 48px); overflow: auto; overscroll-behavior: contain;
+}
+.sheet.glass {
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
+}
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sheet-nav { margin: auto 0; padding: var(--s-7) 0; display: grid; gap: clamp(8px, 1.5vw, 20px); }
+.sheet-nav a {
+  display: flex; align-items: baseline; gap: clamp(12px, 2vw, 28px); text-decoration: none; color: var(--ink);
+  font: 600 var(--fs-h1)/1 var(--font-display); letter-spacing: -0.03em;
+}
+.sheet-nav a .n { font: 600 var(--fs-label)/1 var(--font-text); letter-spacing: .12em; color: var(--ink-2); transform: translateY(-1.2em); }
+.sheet-nav a[aria-current="page"] .n { color: var(--accent-text); }
+.sheet-nav a .t { background: linear-gradient(var(--accent-text), var(--accent-text)) 0 92% / 0% 3px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .sheet-nav a:hover .t { background-size: 100% 3px; } }
+.sheet-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sheet-prefs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--fill); }
+.seg button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 52px; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
+  font: 600 .875rem/1 var(--font-text); letter-spacing: .06em; cursor: pointer;
+  transition: background-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out);
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg-theme button { letter-spacing: .01em; }
+@media (hover: hover) and (pointer: fine) { .seg button[aria-pressed="false"]:hover { color: var(--ink); } }
+.icon-btn {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-pill); cursor: pointer;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.icon-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--surface); } }
+@media (max-width: 640px) {
+  .capsule { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; right: 16px; width: auto; max-width: 420px; }
+  .capsule .grow { flex: 1; }
+  .sheet { inset: 8px; }
+  .sheet-bottom .btn { width: 100%; }
+  .sheet-prefs { width: 100%; }
+  .seg-theme { flex: 1 1 100%; }
+  .seg-theme button { flex: 1; min-width: 0; padding: 0 8px; }
+}
+
+/* ===== FATAL (видимая ошибка вместо белого экрана) ===== */
+#fatal {
+  position: fixed; inset: auto 16px 16px 16px; z-index: 100; padding: 16px 20px; border-radius: var(--r-s);
+  background: #2A0E0B; border: 1px solid #FF453A; color: #F4F1EA; font: 500 15px/1.45 var(--font-text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#fatal[hidden] { display: none; }
+
+/* ===== ACCESSIBILITY ===== */
+@media (prefers-reduced-motion: reduce) {
+  .bone { animation: pulse 1.2s ease-in-out infinite; background-image: none; }
+  .btn:active, .menu-btn:active, .icon-btn:active { transform: none; }
+}
+/* Смена темы: перекрёстное затухание (только прозрачность, допустимо и под reduced motion) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--d-fade); animation-timing-function: var(--ease-out); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--bg-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ===== PAGE: CSS страницы ниже ===== */
+.page-main { padding-block: 120px var(--s-9); display: block; }
+.skip { position: fixed; left: 16px; top: 16px; z-index: 60; transform: translateY(-160%); }
+.skip:focus-visible { transform: none; }
+/* Спрятанная ссылка без тени: иначе тень стекла (0 16px 48px) заходит на экран пятном в левом верхнем углу. */
+.skip:not(:focus-visible) { box-shadow: none; }
+.grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); }
+
+/* Шапка страницы: заголовок слева на 8 колонок, пояснение сдвинуто вправо */
+.pf-head { align-items: end; row-gap: var(--s-5); }
+.pf-head .label { grid-column: 1 / -1; color: var(--accent-text); }
+.pf-head h1 { grid-column: 1 / span 8; font-size: var(--fs-display); line-height: .95; letter-spacing: -0.04em; font-weight: 700; }
+.pf-head .lead { grid-column: 9 / -1; align-self: end; padding-bottom: .6em; }
+.pf-note { margin-top: var(--s-4); }
+
+/* Фильтр */
+.filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); margin-block: var(--s-8) var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.filter .seg { flex-wrap: wrap; }
+.filter .seg button { min-height: 44px; }
+.filter .count { font-variant-numeric: tabular-nums; }
+
+/* Сетка работ: плитки разной ширины и высоты */
+.pf-grid { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-8) var(--s-5); align-items: start; }
+.tile { display: grid; gap: var(--s-4); text-decoration: none; color: var(--ink); min-width: 0; border-radius: var(--r-m); }
+.cover { position: relative; overflow: hidden; background: var(--bg-raised); border: 1px solid var(--line); isolation: isolate; }
+.cover::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 70% at 50% 55%, var(--glow), transparent 70%); opacity: .8; }
+.cover-art { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(16px, 3vw, 36px); transition: transform var(--d-flow) var(--ease-out); }
+.cover-art svg { width: 100%; height: 100%; }
+.tile[data-size="l"] .cover { height: 440px; }
+.tile[data-size="m"] .cover { height: 440px; }
+.tile[data-size="s"] .cover { height: 300px; }
+.tile-meta { display: grid; gap: var(--s-2); padding-inline: var(--s-1); }
+.tile-top { display: flex; justify-content: space-between; gap: var(--s-4); }
+.tile-top .label:first-child { color: var(--accent-text); }
+.tile-title { font-size: var(--fs-h3); background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); width: fit-content; padding-bottom: 2px; }
+.tile-sum { color: var(--ink-2); font-size: var(--fs-small); max-width: 52ch; }
+.tile-stack { color: var(--ink-2); font-size: var(--fs-small); }
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover .cover-art { transform: scale(1.03); }
+  .tile:hover .tile-title { background-size: 100% 1px; }
+}
+.tile:active .cover { transform: scale(0.99); }
+.tile .cover { transition: transform var(--d-press) var(--ease-out); }
+
+/* Art: токены вместо цветов */
+.a-bg { fill: var(--bg); } .a-srf { fill: var(--surface); } .a-hi { fill: var(--surface-hi); }
+.a-ink { fill: var(--ink); } .a-mut { fill: var(--ink-3); } .a-acc { fill: var(--accent); }
+.a-edge { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.a-accedge { fill: var(--accent-soft); stroke: var(--accent-text); stroke-width: 1.5; }
+
+/* История проекта на весь экран */
+.story { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
+.story-cover { height: clamp(240px, 50vh, 560px); border-width: 0 0 1px; }
+.story-close { position: fixed; top: 16px; right: 16px; z-index: 2; background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-glass); }
+.story-body { padding-block: var(--s-8) var(--s-9); row-gap: var(--s-7); }
+.story-body .head { grid-column: 1 / span 7; display: grid; gap: var(--s-4); align-content: start; }
+.story-body .head .label { color: var(--accent-text); }
+.story-body h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; }
+.story-body .sum { font-size: var(--fs-lead); color: var(--ink-2); max-width: 44ch; }
+.story-body .facts { grid-column: 9 / -1; display: grid; gap: var(--s-4); align-content: start; margin: 0; }
+.facts div { display: grid; gap: 2px; padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+.facts dt { font-size: var(--fs-label); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.facts dd { margin: 0; }
+.story-text { grid-column: 1 / span 7; display: grid; gap: var(--s-6); }
+.story-text h3 { margin-bottom: var(--s-2); }
+.story-text p { color: var(--ink-2); }
+.story-act { grid-column: 1 / -1; display: grid; gap: var(--s-4); justify-items: start; padding-top: var(--s-6); border-top: 1px solid var(--line); }
+
+/* Блок заказа и футер */
+.pf-cta { margin-top: var(--s-10); display: grid; gap: var(--s-5); justify-items: start; }
+.pf-cta .label { color: var(--accent-text); }
+.pf-cta h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; max-width: 14ch; }
+.site-footer { background: var(--bg); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-small); }
+.site-footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding-block: var(--s-6) var(--s-7); }
+.site-footer .links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5); }
+.site-footer .link { color: var(--ink-2); display: inline-flex; align-items: center; min-height: 44px; padding-bottom: 0; background-position: 0 75%; }
+
+/* Скелетон: геометрия страницы */
+.sk-head { gap: var(--s-4); }
+.sk-grid > * { border-radius: var(--r-m); }
+
+@media (max-width: 900px) {
+  .pf-head h1, .pf-head .lead { grid-column: 1 / -1; }
+  .story-body .head, .story-body .facts, .story-text { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .page-main { padding-top: 56px; padding-bottom: calc(var(--s-8) + 88px + env(safe-area-inset-bottom)); }
+  .pf-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+  .pf-grid > * { grid-column: 1 / -1 !important; }
+  .tile[data-size] .cover { height: 260px; }
+  .filter { margin-top: var(--s-7); }
+  .filter .seg { width: 100%; }
+  .filter .seg button { flex: 1 1 auto; min-width: 0; padding: 0 10px; }
+  .pf-cta { margin-top: var(--s-9); }
+  .pf-cta .btn { width: 100%; }
+  .story-act .btn { width: 100%; }
+  .site-footer .wrap { flex-direction: column; align-items: flex-start; padding-bottom: calc(var(--s-6) + 88px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-art, .tile .cover { transition: none; }
+  .tile:hover .cover-art { transform: none; }
+}
+
+/* ===== Капсула и подписи как на главной (из 04b): моноширинный шрифт, пункты в квадратных скобках ===== */
+:root { --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; }
+.capsule .btn, .capsule .menu-btn, .cap-link { font-family: var(--font-mono); font-weight: 500; letter-spacing: -.01em; }
+.cap-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-pill);
+  color: var(--ink); text-decoration: none; font-size: .9375rem;
+  transition: background-color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.cap-link:active { transform: scale(0.97); }
+.cap-link[aria-current="page"] { color: var(--accent-text); }
+@media (hover: hover) and (pointer: fine) { .cap-link:hover { background: var(--fill); } }
+.sheet-nav a .br { font-family: var(--font-mono); font-weight: 400; color: var(--ink-3); letter-spacing: -.06em; }
+/* Моноширинные подписи: «// раздел» строчными, без разрядки */
+.label, .facts dt { font-family: var(--font-mono); font-feature-settings: "calt" 0; font-weight: 500; font-size: .8125rem; letter-spacing: .02em; text-transform: none; }
+.toc a .n, .toc-m a .n, article h2 .n { font-family: var(--font-mono); }
+@media (max-width: 640px) { .cap-pf { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cap-link:active { transform: none; } }
+/* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои через токены текущей темы. Не удалять. */
+html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; }
+html:root { color-scheme: dark; }
+html:root[data-theme="light"] { color-scheme: light; }
+#root { min-height: 100dvh; background-color: var(--bg); color: var(--ink); }
+</style>
+
+<script>
+/* Любая ошибка загрузки или выполнения показывается в #fatal, белого экрана нет. */
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown) return;
+    var el = document.getElementById('fatal');
+    if (!el) { document.addEventListener('DOMContentLoaded', function () { show(msg); }); return; }
+    shown = true;
+    el.hidden = false;
+    el.textContent = 'Макет не загрузился. ' + msg;
+  }
+  window.__fatal = show;
+  window.onerror = function (message, source, line, col, err) {
+    show((err && err.message) || String(message));
+  };
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') show('Не загрузился скрипт ' + (t.src || '(встроенный модуль)'));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    show((r && r.message) || String(r));
+  });
+  setTimeout(function () {
+    if (!('ready' in document.body.dataset)) show('Страница не ответила за 15 секунд: проверьте доступ к cdn.jsdelivr.net.');
+  }, 15000);
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://cdn.jsdelivr.net/npm/react@19.3.1/+esm",
+    "react-dom/client": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client/+esm",
+    "motion/react": "https://cdn.jsdelivr.net/npm/motion@14.14.0/react/+esm",
+    "htm": "https://cdn.jsdelivr.net/npm/htm@3.1.1/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<div id="fatal" role="alert" hidden></div>
+<div id="root"></div>
+
+<script type="module">
+// Динамический импорт: отказ CDN ловится здесь и выводится в #fatal.
+let React, ReactDOM, M, htm;
+try {
+  const mods = await Promise.all([import('react'), import('react-dom/client'), import('motion/react'), import('htm')]);
+  React = mods[0].default ?? mods[0];
+  ReactDOM = mods[1];
+  M = mods[2];
+  htm = mods[3].default;
+} catch (e) {
+  window.__fatal('CDN недоступен: ' + e.message);
+  throw e;
+}
+const { useState, useEffect, useRef, useCallback } = React;
+const { motion, AnimatePresence, MotionConfig, LayoutGroup, useReducedMotion } = M;
+const html = htm.bind(React.createElement);
+// Монограмма владельца — заглушка «ИФ». Заменить здесь одной правкой (капсула, меню, боковая панель).
+const MONOGRAM = 'ИФ';
+
+/* ===== Движение (DESIGN.md › Движение) ===== */
+const EASE_OUT = [0.23, 1, 0.32, 1];
+const EASE_DRAWER = [0.32, 0.72, 0, 1];
+const SPRING = { type: 'spring', duration: 0.5, bounce: 0.15 };
+
+/* ===== Тексты: copy[lang]; kk добавляется ключом ===== */
+const TG_USERNAME = 'USERNAME'; // заглушка до ответа владельца
+const copy = {
+  ru: {
+    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', resume: 'Резюме', order: 'Заказать',
+    orderTg: 'Заказать в Telegram', lang: 'Язык', privacy: 'Политика конфиденциальности',
+    theme: 'Тема', themeSystem: 'Система', themeDark: 'Тёмная', themeLight: 'Светлая',
+    orderText: 'Здравствуйте! Хочу обсудить проект.\nЧто нужно: ',
+  },
+  en: {
+    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', resume: 'Resume', order: 'Order',
+    orderTg: 'Order via Telegram', lang: 'Language', privacy: 'Privacy policy',
+    theme: 'Theme', themeSystem: 'System', themeDark: 'Dark', themeLight: 'Light',
+    orderText: 'Hi! I would like to discuss a project.\nWhat I need: ',
+  },
+};
+const orderHref = (lang) => `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(copy[lang].orderText)}`;
+
+/* ===== Скелетон ===== */
+// Показывает загрузку ms миллисекунд, потом ставит body[data-ready].
+function useFakeLoad(ms = 600, key = 0) {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    const t = setTimeout(() => setLoading(false), ms);
+    return () => clearTimeout(t);
+  }, [ms, key]);
+  useEffect(() => {
+    if (!loading) document.body.dataset.ready = '';
+  }, [loading]);
+  return loading;
+}
+
+// Контейнер скелетона: повторяет геометрию контента, скрыт от скринридеров.
+function Skeleton({ children, className = '', ...rest }) {
+  return html`<${motion.div} data-skeleton="" aria-hidden="true" className=${className}
+    initial=${{ opacity: 1 }} exit=${{ opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }} ...${rest}>${children}<//>`;
+}
+// Одна «кость»: w, h, r в CSS-единицах.
+Skeleton.Bone = function Bone({ w = '100%', h = 16, r, style }) {
+  return html`<span className="bone" style=${{ width: w, height: h, borderRadius: r, ...style }}></span>`;
+};
+
+// Появление контента после скелетона: 300ms, y 8 → 0 (под reduced motion только прозрачность).
+function Reveal({ children, className = '', ...rest }) {
+  return html`<${motion.div} className=${className}
+    initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }}
+    transition=${{ duration: 0.3, ease: EASE_OUT }} ...${rest}>${children}<//>`;
+}
+
+/* ===== Тема (DESIGN.md › Тема) ===== */
+// Режим system | dark | light хранится в localStorage['theme-mode'], тема ставится на <html data-theme>.
+// Первую тему ставит inline-скрипт в <head>; здесь только смена и слежение за системой.
+const THEME_MODES = ['system', 'dark', 'light'];
+const THEME_BG = { dark: '#0B0C0A', light: '#F4F1E8' };
+const lightQuery = () => window.matchMedia?.('(prefers-color-scheme: light)');
+const resolveTheme = (mode) => (mode === 'system' ? (lightQuery()?.matches ? 'light' : 'dark') : mode);
+
+function applyTheme(theme, mode) {
+  const d = document.documentElement;
+  const set = () => {
+    d.dataset.theme = theme;
+    d.dataset.themeMode = mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme]);
+  };
+  // Смена темы: перекрёстное затухание 300 мс через View Transitions (только прозрачность), без него мгновенно.
+  if (d.dataset.theme !== theme && document.startViewTransition && !document.hidden) document.startViewTransition(set);
+  else set();
+}
+
+function useTheme() {
+  const d = document.documentElement;
+  const [mode, setModeState] = useState(() => (THEME_MODES.includes(d.dataset.themeMode) ? d.dataset.themeMode : 'system'));
+  const [theme, setTheme] = useState(() => (d.dataset.theme === 'light' ? 'light' : 'dark'));
+  useEffect(() => {
+    const sync = () => { const t = resolveTheme(mode); applyTheme(t, mode); setTheme(t); };
+    sync();
+    if (mode !== 'system') return;
+    const q = lightQuery();
+    q?.addEventListener('change', sync);
+    return () => q?.removeEventListener('change', sync);
+  }, [mode]);
+  const setMode = (m) => {
+    try { localStorage.setItem('theme-mode', m); } catch { /* хранилище недоступно: выбор живёт до перезагрузки */ }
+    setModeState(m);
+  };
+  return { mode, setMode, theme };
+}
+
+/* ===== Общие компоненты: OrderButton, LangSwitch, ThemeSwitch, MenuCapsule ===== */
+const PORTFOLIO_URL = '02-portfolio.html';
+const PRIVACY_URL = '05-privacy.html';
+const RESUME_URL = '06-resume.html';
+
+// Кнопка заказа: ссылка в Telegram с готовым текстом на текущем языке.
+function OrderButton({ lang, label, small = false, className = '' }) {
+  return html`<a data-order="" className=${['btn btn-primary', small && 'btn-sm', className].filter(Boolean).join(' ')}
+    href=${orderHref(lang)} target="_blank" rel="noopener">${label ?? copy[lang].order}</a>`;
+}
+
+// Переключатель языка: кнопки по ключам copy, текущий отмечен aria-pressed.
+function LangSwitch({ lang, setLang }) {
+  return html`
+    <div className="seg" role="group" aria-label=${copy[lang].lang} data-lang-switch="">
+      ${Object.keys(copy).map((l) => html`<button key=${l} type="button" lang=${l} aria-pressed=${lang === l} onClick=${() => setLang(l)}>${l.toUpperCase()}</button>`)}
+    </div>`;
+}
+
+// Переключатель темы на три положения. Только в раскрытом меню, рядом с RU / EN.
+const THEME_ICONS = {
+  system: html`<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>`,
+  dark: html`<path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>`,
+  light: html`<circle cx="8" cy="8" r="2.9" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>`,
+};
+function ThemeSwitch({ lang, mode, setMode }) {
+  const t = copy[lang];
+  const label = { system: t.themeSystem, dark: t.themeDark, light: t.themeLight };
+  return html`
+    <div className="seg seg-theme" role="group" aria-label=${t.theme} data-theme-switch="">
+      ${THEME_MODES.map((m) => html`
+        <button key=${m} type="button" data-theme-mode=${m} aria-pressed=${mode === m} onClick=${() => setMode(m)}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${THEME_ICONS[m]}</svg>${label[m]}
+        </button>`)}
+    </div>`;
+}
+
+// Капсула меню: морфится в стеклянный слой на весь экран. Пока меню открыто, на body стоит data-menu-open.
+// На телефоне капсула стоит внизу. Когда кнопка заказа в контенте (main [data-order]) заходит в зону капсулы,
+// капсула уходит (прозрачность и сдвиг 12px, 200 мс), чтобы не перекрывать CTA, и возвращается, когда кнопка ушла.
+const CAPSULE_ZONE = 88; // капсула 56px + отступ 16px + запас
+function useCapsuleTuck() {
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)');
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const h = window.innerHeight;
+      const hit = mq.matches && [...document.querySelectorAll('main [data-order]')].some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.bottom > h - CAPSULE_ZONE && r.top < h;
+      });
+      setTucked(hit);
+    };
+    const req = () => { if (!raf) raf = requestAnimationFrame(check); };
+    req();
+    window.addEventListener('scroll', req, { passive: true });
+    window.addEventListener('resize', req);
+    mq.addEventListener('change', req);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', req);
+      window.removeEventListener('resize', req);
+      mq.removeEventListener('change', req);
+    };
+  }, []);
+  return tucked;
+}
+
+function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
+  const t = copy[lang];
+  const [open, setOpen] = useState(false);
+  const tucked = useCapsuleTuck() && !open;
+  const btnRef = useRef(null);
+  const sheetRef = useRef(null);
+  const wasOpen = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      delete document.body.dataset.menuOpen;
+      if (wasOpen.current) btnRef.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    document.body.dataset.menuOpen = '';
+    const sheet = sheetRef.current;
+    sheet?.querySelector('a, button')?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
+      if (e.key !== 'Tab' || !sheet) return;
+      const items = [...sheet.querySelectorAll('a[href], button:not([disabled])')];
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
+  }, [open]);
+
+  const links = [['home', '01-home.html'], ['portfolio', PORTFOLIO_URL], ['resume', RESUME_URL]];
+  const item = (i) => ({
+    initial: { opacity: 0, y: 16 },
+    animate: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE_DRAWER, delay: 0.12 + i * 0.04 } },
+    exit: { opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } },
+  });
+
+  return html`
+    <${motion.div} className="menu-layer" layoutRoot data-tucked=${tucked ? '' : null} inert=${tucked}>
+      <${AnimatePresence} initial=${false}>
+        ${!open && html`
+          <${motion.nav} key="capsule" layoutId="menu-shell" className="capsule glass" aria-label=${t.menu}
+            data-menu-capsule="" style=${{ borderRadius: 28 }} transition=${SPRING}>
+            <a className="mark" href="01-home.html" aria-label=${t.home}>${MONOGRAM}</a>
+            <a className="cap-link cap-pf" href=${PORTFOLIO_URL} aria-current=${current === 'portfolio' ? 'page' : undefined}>[${t.portfolio}]</a>
+            <${OrderButton} lang=${lang} small className="grow" label=${`[${t.order}]`} />
+            <button ref=${btnRef} className="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"
+              onClick=${() => setOpen(true)}>
+              <span className="burger" aria-hidden="true"><i></i><i></i></span>[${t.menu}]
+            </button>
+          <//>`}
+        ${open && html`
+          <${motion.div} key="sheet" layoutId="menu-shell" id="site-menu" className="sheet glass" role="dialog"
+            aria-modal="true" aria-label=${t.menu} ref=${sheetRef} style=${{ borderRadius: 28 }} transition=${SPRING}>
+            <${motion.div} className="sheet-top" ...${item(0)}>
+              <a className="mark" href="01-home.html" aria-label=${t.home} onClick=${() => setOpen(false)}>${MONOGRAM}</a>
+              <button className="icon-btn" type="button" aria-label=${t.close} aria-expanded="true" aria-controls="site-menu"
+                onClick=${() => setOpen(false)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              </button>
+            <//>
+            <nav className="sheet-nav" aria-label=${t.menu}>
+              ${links.map(([id, href], i) => html`
+                <${motion.a} key=${id} href=${href} aria-current=${current === id ? 'page' : undefined}
+                  onClick=${() => setOpen(false)} ...${item(i + 1)}>
+                  <span className="n">0${i + 1}</span><span className="t"><span className="br" aria-hidden="true">[</span>${t[id]}<span className="br" aria-hidden="true">]</span></span>
+                <//>`)}
+            </nav>
+            <${motion.div} className="sheet-bottom" ...${item(4)}>
+              <div className="sheet-prefs">
+                <${LangSwitch} lang=${lang} setLang=${setLang} />
+                <${ThemeSwitch} lang=${lang} mode=${theme.mode} setMode=${theme.setMode} />
+              </div>
+              <${OrderButton} lang=${lang} label=${t.orderTg} />
+            <//>
+          <//>`}
+      <//>
+    <//>`;
+}
+
+/* ===== PAGE: портфолио ===== */
+const TYPES = ['site', 'bot', 'miniapp'];
+// Ссылки с главной (#web, #bot, #app) включают фильтр.
+const HASH_TYPE = { web: 'site', site: 'site', bot: 'bot', app: 'miniapp', miniapp: 'miniapp' };
+const typeFromHash = () => HASH_TYPE[location.hash.slice(1)] ?? 'all';
+
+Object.assign(copy.ru, {
+  title: 'Работы: сайты, Telegram-боты и Mini Apps',
+  skip: 'Перейти к содержанию',
+  label: '// портфолио · заглушки по направлениям',
+  h1: ['Как это', 'выглядит', ''],
+  lead: 'По одному примеру на направление. Это заглушки: реальные работы появятся здесь после согласия заказчиков.',
+  filterLabel: 'Тип работы',
+  all: 'Все', site: 'Сайты', bot: 'Боты', miniapp: 'Mini Apps',
+  typeOne: { site: 'Сайт', bot: 'Telegram-бот', miniapp: 'Mini App' },
+  shown: (n) => `Показано: ${n}`,
+  open: 'Открыть историю',
+  close: 'Закрыть историю', closeMenu: 'Закрыть меню',
+  year: 'Год', stack: 'Стек', link: 'Ссылка', noLink: 'Появится после публикации',
+  type: 'Тип',
+  task: 'Задача', solution: 'Решение', note: 'Пример-заглушка: без реального заказчика и без реальных данных.',
+  story: {
+    site: ['Объяснить за один экран, что продаётся, и довести человека до заявки.', 'Лёгкая страница без конструктора: крупный заголовок, одна главная кнопка, быстрый показ на телефоне.'],
+    bot: ['Не терять заявки и не отвечать вручную на одни и те же вопросы.', 'Бот собирает ответы по шагам, присылает заявку владельцу в Telegram и напоминает клиенту о записи.'],
+    miniapp: ['Дать клиенту записаться или выбрать товар, не покидая чат.', 'Приложение открывается в Telegram, берёт тему клиента и отправляет результат кнопкой внизу экрана.'],
+  },
+  ctaLabel: '// заказ',
+  ctaH: ['Нужно', 'похожее', '?'],
+  ctaLead: 'Кнопка откроет Telegram с готовым сообщением. Останется дописать, что нужно сделать.',
+  footer: '© 2026 · Разработчик из Казахстана',
+});
+Object.assign(copy.en, {
+  title: 'Work: websites, Telegram bots and Mini Apps',
+  skip: 'Skip to content',
+  label: '// portfolio · placeholders by direction',
+  h1: ['How it', 'looks', ''],
+  lead: 'One example per direction. These are placeholders: real projects will appear here once clients agree.',
+  filterLabel: 'Project type',
+  all: 'All', site: 'Websites', bot: 'Bots', miniapp: 'Mini Apps',
+  typeOne: { site: 'Website', bot: 'Telegram bot', miniapp: 'Mini App' },
+  shown: (n) => `Shown: ${n}`,
+  open: 'Open the story',
+  close: 'Close the story', closeMenu: 'Close menu',
+  year: 'Year', stack: 'Stack', link: 'Link', noLink: 'Will appear after launch',
+  type: 'Type',
+  task: 'The task', solution: 'The solution', note: 'A placeholder example: no real client and no real data.',
+  story: {
+    site: ['Say what is sold on one screen and bring the visitor to a request.', 'A light page with no site builder: a large headline, one main button, fast on a phone.'],
+    bot: ['Stop losing requests and stop answering the same questions by hand.', 'The bot collects answers step by step, sends the request to the owner in Telegram and reminds the client about the booking.'],
+    miniapp: ['Let a client book or pick a product without leaving the chat.', 'The app opens in Telegram, follows the client theme and sends the result with the button at the bottom.'],
+  },
+  ctaLabel: '// order',
+  ctaH: ['Need something', 'similar', '?'],
+  ctaLead: 'The button opens Telegram with a message ready to send. Just add what you need.',
+  footer: '© 2026 · Developer from Kazakhstan',
+});
+
+// Работы: [{id,title,type,summary,cover,year,stack,link}]. Заглушки по направлениям, без выдуманных клиентов (legal-risks §4).
+const WORK_TEXT = {
+  ru: {
+    w1: ['Лендинг услуги', 'Одна страница: что продаётся, цена, кнопка заявки. Быстро открывается на телефоне.'],
+    w2: ['Бот приёма заявок', 'Спрашивает по шагам, что нужно, и присылает готовую заявку владельцу.'],
+    w3: ['Запись на приём', 'Выбор дня и времени внутри Telegram, подтверждение кнопкой внизу экрана.'],
+    w4: ['Сайт-визитка мастера', 'Коротко о себе, примеры работ и контакты. Один экран, без лишнего.'],
+    w5: ['Бот-напоминания', 'Напоминает клиентам о записи и даёт перенести её одним нажатием.'],
+    w6: ['Каталог с корзиной', 'Товары по категориям, корзина и оформление заказа в чате.'],
+    w7: ['Каталог и заявка в Telegram', 'Витрина без онлайн-оплаты: человек выбирает и пишет в Telegram.'],
+    w8: ['Бот с ответами на вопросы', 'Отвечает на частые вопросы и зовёт человека, когда не знает ответа.'],
+    w9: ['Личный кабинет', 'История заказов и статус заявки в приложении внутри Telegram.'],
+  },
+  en: {
+    w1: ['Service landing page', 'One page: what is sold, the price, a request button. Opens fast on a phone.'],
+    w2: ['Request intake bot', 'Asks what is needed step by step and sends a ready request to the owner.'],
+    w3: ['Appointment booking', 'Pick a day and time inside Telegram, confirm with the button at the bottom.'],
+    w4: ['A maker’s business card site', 'A short intro, sample work and contacts. One screen, nothing extra.'],
+    w5: ['Reminder bot', 'Reminds clients about a booking and lets them move it with one tap.'],
+    w6: ['Catalogue with a cart', 'Products by category, a cart and checkout in the chat.'],
+    w7: ['Catalogue and a Telegram request', 'A storefront without online payment: pick and message on Telegram.'],
+    w8: ['FAQ bot', 'Answers common questions and calls a person when it does not know.'],
+    w9: ['Client account', 'Order history and request status in an app inside Telegram.'],
+  },
+};
+const WORK_BASE = [
+  ['w1', 'site', 'site-0', ['Next.js', 'React', 'CSS']],
+  ['w2', 'bot', 'chat-0', ['Node.js', 'Bot API', 'Postgres']],
+  ['w3', 'miniapp', 'app-0', ['React', 'WebApp SDK']],
+  ['w4', 'site', 'site-1', ['Next.js', 'MDX']],
+  ['w5', 'bot', 'chat-1', ['Node.js', 'Bot API', 'Cron']],
+  ['w6', 'miniapp', 'app-1', ['React', 'WebApp SDK', 'API']],
+  ['w7', 'site', 'site-2', ['Next.js', 'React']],
+  ['w8', 'bot', 'chat-2', ['Node.js', 'Bot API']],
+  ['w9', 'miniapp', 'app-2', ['React', 'WebApp SDK', 'Postgres']],
+];
+const works = Object.fromEntries(['ru', 'en'].map((l) => [l, WORK_BASE.map(([id, type, cover, stack]) => ({
+  id, title: WORK_TEXT[l][id][0], type, summary: WORK_TEXT[l][id][1], cover, year: 2026, stack, link: null,
+}))]));
+
+// Ширина плитки в колонках по номеру в видимом списке: 7+5, 4+4+4, 5+7, 8+4. Размеры разные, одинаковых соседей нет.
+const SPANS = [7, 5, 4, 4, 4, 5, 7, 8, 4];
+const sizeOf = (n) => (n >= 7 ? 'l' : n >= 5 ? 'm' : 's');
+
+/* Обложки: рисуем из токенов, без чужих логотипов и клиентов */
+const R = (x, y, w, h, c, rx = 6) => html`<rect x=${x} y=${y} width=${w} height=${h} rx=${rx} className=${c} />`;
+const Dot = (x, y, r, c) => html`<circle cx=${x} cy=${y} r=${r} className=${c} />`;
+function Art({ kind }) {
+  const [k, v] = kind.split('-');
+  if (k === 'site') {
+    return html`<svg viewBox="0 0 480 320" role="presentation" preserveAspectRatio="xMidYMid meet">
+      ${R(50, 24, 380, 272, 'a-bg', 16)}${R(50, 24, 380, 272, 'a-edge', 16)}
+      ${R(50, 24, 380, 34, 'a-srf', 16)}${R(50, 44, 380, 14, 'a-srf', 0)}
+      ${Dot(72, 41, 4.5, 'a-mut')}${Dot(88, 41, 4.5, 'a-mut')}${Dot(104, 41, 4.5, 'a-acc')}
+      ${v === '0' && html`${R(76, 92, 200, 24, 'a-ink', 7)}${R(76, 126, 132, 24, 'a-acc', 7)}${R(76, 168, 170, 8, 'a-mut', 4)}${R(76, 184, 140, 8, 'a-mut', 4)}${R(76, 226, 104, 32, 'a-acc', 16)}${R(300, 84, 104, 176, 'a-hi', 12)}${Dot(352, 148, 26, 'a-acc')}${R(318, 206, 68, 8, 'a-mut', 4)}`}
+      ${v === '1' && html`${Dot(240, 108, 32, 'a-hi')}${Dot(240, 108, 14, 'a-acc')}${R(160, 156, 160, 20, 'a-ink', 7)}${R(190, 186, 100, 10, 'a-mut', 5)}${R(76, 228, 86, 40, 'a-srf', 10)}${R(197, 228, 86, 40, 'a-srf', 10)}${R(318, 228, 86, 40, 'a-srf', 10)}${R(86, 240, 50, 8, 'a-mut', 4)}${R(207, 240, 50, 8, 'a-mut', 4)}${R(328, 240, 50, 8, 'a-acc', 4)}`}
+      ${v === '2' && html`${R(76, 80, 140, 18, 'a-ink', 6)}${R(300, 78, 104, 22, 'a-acc', 11)}${[0, 1, 2].map((i) => html`<g key=${i}>${R(76 + i * 116, 118, 104, 84, 'a-hi', 10)}${R(76 + i * 116, 212, 70, 8, 'a-ink', 4)}${R(76 + i * 116, 228, 44, 8, i === 1 ? 'a-acc' : 'a-mut', 4)}</g>`)}${R(76, 252, 328, 22, 'a-srf', 11)}`}
+    </svg>`;
+  }
+  if (k === 'chat') {
+    return html`<svg viewBox="0 0 480 320" role="presentation" preserveAspectRatio="xMidYMid meet">
+      ${R(110, 16, 260, 288, 'a-bg', 22)}${R(110, 16, 260, 288, 'a-edge', 22)}
+      ${R(110, 16, 260, 46, 'a-srf', 22)}${R(110, 40, 260, 22, 'a-srf', 0)}${Dot(140, 40, 12, 'a-acc')}${R(162, 34, 80, 8, 'a-ink', 4)}${R(162, 46, 48, 6, 'a-mut', 3)}
+      ${R(130, 78, 150, 40, 'a-hi', 14)}${R(142, 92, 100, 8, 'a-mut', 4)}
+      ${v === '0' && html`${R(220, 130, 130, 34, 'a-acc', 14)}${R(130, 176, 170, 54, 'a-hi', 14)}${R(142, 190, 120, 8, 'a-mut', 4)}${R(142, 206, 86, 8, 'a-mut', 4)}${R(130, 246, 64, 30, 'a-accedge', 15)}${R(202, 246, 64, 30, 'a-accedge', 15)}${R(274, 246, 64, 30, 'a-accedge', 15)}`}
+      ${v === '1' && html`${R(240, 130, 110, 34, 'a-acc', 14)}${R(130, 176, 150, 40, 'a-hi', 14)}${R(142, 190, 100, 8, 'a-mut', 4)}${R(130, 232, 100, 34, 'a-accedge', 17)}${R(238, 232, 100, 34, 'a-srf', 17)}`}
+      ${v === '2' && html`${R(200, 130, 150, 40, 'a-acc', 14)}${R(130, 182, 190, 40, 'a-hi', 14)}${R(142, 196, 150, 8, 'a-mut', 4)}${R(130, 234, 130, 38, 'a-hi', 14)}${R(142, 248, 70, 8, 'a-mut', 4)}${Dot(338, 252, 10, 'a-acc')}`}
+      ${R(126, 280, 190, 16, 'a-srf', 8)}${Dot(344, 288, 9, 'a-acc')}
+    </svg>`;
+  }
+  return html`<svg viewBox="0 0 480 320" role="presentation" preserveAspectRatio="xMidYMid meet">
+    ${R(170, 8, 140, 304, 'a-bg', 28)}${R(170, 8, 140, 304, 'a-edge', 28)}
+    ${R(212, 18, 56, 8, 'a-srf', 4)}
+    ${R(184, 40, 112, 14, 'a-ink', 5)}${R(184, 60, 70, 8, 'a-mut', 4)}
+    ${v === '0' && html`${[0, 1, 2, 3, 4, 5].map((i) => html`<g key=${i}>${R(184 + (i % 3) * 38, 84 + Math.floor(i / 3) * 40, 34, 34, i === 4 ? 'a-acc' : 'a-hi', 9)}</g>`)}${R(184, 176, 112, 10, 'a-mut', 5)}${R(184, 194, 80, 10, 'a-mut', 5)}`}
+    ${v === '1' && html`${[0, 1, 2].map((i) => html`<g key=${i}>${R(184, 84 + i * 56, 112, 48, 'a-hi', 12)}${R(192, 94 + i * 56, 28, 28, i === 0 ? 'a-acc' : 'a-srf', 8)}${R(228, 98 + i * 56, 56, 8, 'a-ink', 4)}${R(228, 112 + i * 56, 36, 6, 'a-mut', 3)}</g>`)}`}
+    ${v === '2' && html`${Dot(240, 110, 26, 'a-hi')}${Dot(240, 110, 11, 'a-acc')}${R(200, 152, 80, 12, 'a-ink', 6)}${R(184, 182, 112, 28, 'a-srf', 10)}${R(184, 218, 112, 28, 'a-srf', 10)}${R(194, 192, 50, 7, 'a-mut', 3)}${R(194, 228, 64, 7, 'a-mut', 3)}`}
+    ${R(184, 270, 112, 30, 'a-acc', 15)}
+  </svg>`;
+}
+function Cover({ id, kind, radius = 22, className = '', ...rest }) {
+  return html`<${motion.div} layoutId=${`cv-${id}`} className=${`cover ${className}`} style=${{ borderRadius: radius }}
+    transition=${{ type: 'spring', duration: 0.6, bounce: 0.1 }} ...${rest}>
+    <div className="cover-art" aria-hidden="true"><${Art} kind=${kind} /></div>
+  <//>`;
+}
+
+/* История: полноэкранный слой, обложка раскрывается из плитки общим layoutId */
+function Story({ work, lang, onClose }) {
+  const t = copy[lang];
+  const ref = useRef(null);
+  const [task, sol] = t.story[work.type];
+  useEffect(() => {
+    const el = ref.current;
+    el?.querySelector('button')?.focus();
+    document.documentElement.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
+      if (e.key !== 'Tab' || !el) return;
+      const items = [...el.querySelectorAll('a[href], button:not([disabled])')];
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
+  }, []);
+  return html`
+    <${motion.div} ref=${ref} data-project-open="" role="dialog" aria-modal="true" aria-label=${work.title} className="story" layoutRoot
+      initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${{ duration: 0.3, ease: EASE_OUT }}>
+      <button className="icon-btn story-close" type="button" aria-label=${t.close} onClick=${onClose}>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+      </button>
+      <${Cover} id=${work.id} kind=${work.cover} radius=${0} className="story-cover" data-cover="" />
+      <div className="wrap grid12 story-body">
+        <div className="head">
+          <span className="label">${t.typeOne[work.type]} · ${work.year}</span>
+          <h2>${work.title}</h2>
+          <p className="sum">${work.summary}</p>
+        </div>
+        <dl className="facts">
+          <div><dt>${t.type}</dt><dd>${t.typeOne[work.type]}</dd></div>
+          <div><dt>${t.year}</dt><dd>${work.year}</dd></div>
+          <div><dt>${t.stack}</dt><dd>${work.stack.join(' · ')}</dd></div>
+          <div><dt>${t.link}</dt><dd>${work.link ? html`<a className="link" href=${work.link}>${work.link}</a>` : t.noLink}</dd></div>
+        </dl>
+        <div className="story-text">
+          <div><h3>${t.task}</h3><p>${task}</p></div>
+          <div><h3>${t.solution}</h3><p>${sol}</p></div>
+          <p className="small">${t.note}</p>
+        </div>
+        <div className="story-act"><${OrderButton} lang=${lang} /></div>
+      </div>
+    <//>`;
+}
+
+function Tile({ w, n, lang, onOpen }) {
+  const t = copy[lang];
+  const span = SPANS[n % SPANS.length];
+  return html`
+    <${motion.a} data-project="" data-id=${w.id} data-type=${w.type} data-size=${sizeOf(span)} className="tile" href=${`#${w.id}`}
+      style=${{ gridColumn: `span ${span}` }} aria-label=${`${w.title}. ${t.open}`}
+      onClick=${(e) => { e.preventDefault(); onOpen(w.id); }}
+      initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } }}
+      transition=${{ duration: 0.3, ease: EASE_OUT }}>
+      <${Cover} id=${w.id} kind=${w.cover} />
+      <div className="tile-meta">
+        <div className="tile-top"><span className="label">${t.typeOne[w.type]}</span><span className="label">${w.year}</span></div>
+        <h3 className="tile-title">${w.title}</h3>
+        <p className="tile-sum">${w.summary}</p>
+        <p className="tile-stack">${w.stack.join(' · ')}</p>
+      </div>
+    <//>`;
+}
+
+function PageSkeleton() {
+  const B = Skeleton.Bone;
+  return html`
+    <${Skeleton} className="wrap page-main">
+      <div className="grid12 pf-head sk-head">
+        <div style=${{ gridColumn: '1 / -1' }}><${B} w=${210} h=${12} /></div>
+        <div style=${{ gridColumn: '1 / span 8', display: 'grid', gap: 12 }}><${B} w="80%" h="clamp(2.6rem, 11vw, 9rem)" r=${16} /><${B} w="64%" h="clamp(2.6rem, 11vw, 9rem)" r=${16} /></div>
+      </div>
+      <div className="filter"><${B} w=${340} h=${52} r=${999} /></div>
+      <div className="pf-grid sk-grid">
+        ${[7, 5, 4, 4].map((n, i) => html`<div key=${i} style=${{ gridColumn: `span ${n}` }}><${B} w="100%" h=${n >= 5 ? 440 : 300} r=${22} /></div>`)}
+      </div>
+    <//>`;
+}
+
+function Portfolio({ lang }) {
+  const t = copy[lang];
+  const [type, setType] = useState(typeFromHash);
+  const [openId, setOpenId] = useState(null);
+  const last = useRef(null);
+  const list = works[lang];
+  const shown = type === 'all' ? list : list.filter((w) => w.type === type);
+  const open = list.find((w) => w.id === openId);
+
+  useEffect(() => {
+    const on = () => setType(typeFromHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const openStory = (id) => { last.current = id; setOpenId(id); };
+  const closeStory = () => {
+    setOpenId(null);
+    const id = last.current;
+    requestAnimationFrame(() => document.querySelector(`[data-project][data-id="${id}"]`)?.focus({ preventScroll: true }));
+  };
+
+  return html`
+    <main id="main" className="page-main wrap">
+      <header className="grid12 pf-head">
+        <span className="label">${t.label}</span>
+        <h1>${Hl2(t.h1)}</h1>
+        <p className="lead">${t.lead}</p>
+      </header>
+      <div className="filter">
+        <div className="seg" role="group" aria-label=${t.filterLabel} data-filter="">
+          ${['all', ...TYPES].map((k) => html`
+            <button key=${k} type="button" data-type=${k} aria-pressed=${type === k} onClick=${() => setType(k)}>${t[k]}</button>`)}
+        </div>
+        <span className="label count" aria-live="polite">${t.shown(shown.length)}</span>
+      </div>
+      <div className="pf-grid">
+        <${AnimatePresence} mode="popLayout" initial=${false}>
+          ${shown.map((w, n) => html`<${Tile} key=${w.id} w=${w} n=${n} lang=${lang} onOpen=${openStory} />`)}
+        <//>
+      </div>
+      <section className="pf-cta" aria-labelledby="cta-h">
+        <span className="label">${t.ctaLabel}</span>
+        <h2 id="cta-h">${Hl2(t.ctaH)}</h2>
+        <p className="lead">${t.ctaLead}</p>
+        <${OrderButton} lang=${lang} label=${t.orderTg} />
+      </section>
+      <${AnimatePresence}>
+        ${open && html`<${Story} key="story" work=${open} lang=${lang} onClose=${closeStory} />`}
+      <//>
+    </main>`;
+}
+
+// Заголовок с одним выделенным словом без лишнего пробела перед хвостом: [до, слово, после].
+const Hl2 = ([a, b, c]) => html`${a} <em className="hl">${b}</em>${c}`;
+
+function Page({ lang, setLang }) {
+  const loading = useFakeLoad(600);
+  return html`
+    <div className="stack" aria-busy=${loading}>
+      <${AnimatePresence} initial=${false}>
+        ${loading
+          ? html`<${PageSkeleton} key="sk" />`
+          : html`<${Reveal} key="content">
+              <${Portfolio} lang=${lang} />
+              <footer className="site-footer">
+                <div className="wrap">
+                  <span>${copy[lang].footer}</span>
+                  <div className="links">
+                    <a className="link" href=${PRIVACY_URL}>${copy[lang].privacy}</a>
+                    <${LangSwitch} lang=${lang} setLang=${setLang} />
+                  </div>
+                </div>
+              </footer>
+            <//>`}
+      <//>
+    </div>`;
+}
+
+function App() {
+  const [lang, setLang] = useState('ru');
+  const theme = useTheme();
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = copy[lang].title;
+  }, [lang]);
+  return html`
+    <${MotionConfig} reducedMotion="user">
+      <a className="btn btn-secondary btn-sm glass skip" href="#main">${copy[lang].skip}</a>
+      <${MenuCapsule} lang=${lang} setLang=${setLang} theme=${theme} current="portfolio" />
+      <${Page} lang=${lang} setLang=${setLang} />
+    <//>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>

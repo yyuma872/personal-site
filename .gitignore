@@ -5,3 +5,20 @@ secrets/
 CLAUDE.local.md
 node_modules/
 graphify-out/
+.playwright-mcp/
+
+.next/
+out/
+.env*
+!.env.example
+playwright-report/
+test-results/
+# Локальное fs-хранилище документов (STORAGE_FS_DIR по умолчанию)
+.data/
+# Зашифрованные бэкапы scripts/backup.sh (BACKUP_DIR по умолчанию)
+backups/
+*.tsbuildinfo
+next-env.d.ts
+
+# e2e: секрет TOTP тестового владельца (только тестовая БД)
+tests/e2e/.auth/

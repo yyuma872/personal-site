@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0C0A">
+<meta name="color-scheme" content="dark light">
+<script>
+/* Тема до первой отрисовки (без вспышки): режим из localStorage['theme-mode'] (system | dark | light),
+   «Система» берётся из prefers-color-scheme, неизвестная система даёт тёмную. DESIGN.md › Тема. */
+(function () {
+  var d = document.documentElement, m = 'system';
+  try { m = localStorage.getItem('theme-mode') || 'system'; } catch (e) { /* хранилище недоступно */ }
+  if (m !== 'dark' && m !== 'light') m = 'system';
+  var light = m === 'light' || (m === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  d.setAttribute('data-theme-mode', m);
+  d.setAttribute('data-theme', light ? 'light' : 'dark');
+  var tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', light ? '#F4F1E8' : '#0B0C0A');
+})();
+</script>
+<title>Макет 04 · Три концепции первого экрана</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Onest:wght@400..700&family=Unbounded:wght@400..800&display=swap">
+<meta name="description" content="Три концепции первого экрана личного сайта: Глиф, Мастерская, Жидкий лайм.">
+<!-- Макет 04: три концепции первого экрана (раунд после отказа от «Ртути» и композиции «текст слева, объект справа»).
+     Токены, тема, капсула меню, скелетон и общие компоненты взяты из 01-home.html без изменений. Переключение концепций: плавающая панель, ?concept=glyph|workshop|liquid, ?panel=0 прячет панель. -->
+<style>
+/* ===== TOKENS (источник правды, синхронно с design/DESIGN.md) ===== */
+/* Тёмная тема «Асфальт и кислота» — основная. Светлая включается через html[data-theme="light"] (DESIGN.md › Тема). */
+html:root {
+  --bg: #0B0C0A;
+  --bg-raised: #121410;
+  --surface: #1A1C17;
+  --surface-hi: #24271F;
+  --line: rgba(240, 242, 234, 0.10);
+  --line-strong: rgba(240, 242, 234, 0.18);
+  --fill: rgba(240, 242, 234, 0.06);
+  --ink: #F0F2EA;
+  --ink-2: #A2A698;
+  --ink-3: #6B6E64;
+  --accent: #C8FF2E;
+  --accent-hover: #D6FF5E;
+  --accent-ink: #0B0C0A;
+  --accent-edge: transparent;
+  --accent-text: #C8FF2E;
+  --accent-soft: rgba(200, 255, 46, 0.12);
+  --glow: rgba(200, 255, 46, 0.16);
+  --lime-hi: #E4FF8A;
+  --lime-deep: #6C8F05;
+  --shade: rgba(0, 0, 0, 0.5);
+  --tint-1: #10130C;
+  --tint-2: #141A08;
+  --danger: #FF453A;
+  --skel: #171915;
+  --skel-hi: #21241D;
+
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif;
+
+  --fs-display: clamp(2.75rem, 12vw, 9.5rem);
+  --fs-h1: clamp(2.25rem, 6vw, 6rem);
+  --fs-h2: clamp(1.75rem, 3.8vw, 3.5rem);
+  --fs-h3: clamp(1.25rem, 1.8vw, 1.75rem);
+  --fs-lead: clamp(1.125rem, 1.4vw, 1.375rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-label: 0.75rem;
+
+  --gutter: clamp(20px, 5vw, 64px);
+  --wrap: min(1320px, 100% - 2 * var(--gutter));
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 144px;
+
+  --r-xs: 8px; --r-s: 14px; --r-m: 22px; --r-l: 32px; --r-pill: 999px;
+
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.35);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 64px rgba(0,0,0,.55);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 48px rgba(0,0,0,.5);
+  --glass-bg: rgba(26, 28, 23, 0.55);
+  --glass-blur: blur(24px) saturate(1.6);
+  --glass-bg-strong: rgba(15, 16, 13, 0.86);
+  --glass-blur-strong: blur(40px) saturate(1.4);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
+}
+/* Светлая тема: тёплая бумага, лайм только заливкой под тёмным текстом, для текста и обводок затемнённый лайм. */
+html:root[data-theme="light"] {
+  --bg: #F4F1E8;
+  --bg-raised: #ECE9DE;
+  --surface: #E3DFD2;
+  --surface-hi: #D9D4C5;
+  --line: rgba(21, 23, 15, 0.12);
+  --line-strong: rgba(21, 23, 15, 0.22);
+  --fill: rgba(21, 23, 15, 0.06);
+  --ink: #15170F;
+  --ink-2: #555A4B;
+  --ink-3: #86897B;
+  --accent: #C8FF2E;
+  --accent-hover: #BDF51A;
+  --accent-ink: #15170F;
+  --accent-edge: rgba(72, 100, 0, 0.28);
+  --accent-text: #486400;
+  --accent-soft: rgba(72, 100, 0, 0.10);
+  --glow: rgba(160, 214, 0, 0.26);
+  --shade: rgba(21, 23, 15, 0.16);
+  --tint-1: #EEECE2;
+  --tint-2: #E8E7D9;
+  --danger: #C4141F;
+  --skel: #E6E2D7;
+  --skel-hi: #F0EDE5;
+  --shadow-1: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 24px rgba(21,23,15,.08);
+  --shadow-2: inset 0 1px 0 rgba(255,255,255,.7), 0 24px 64px rgba(21,23,15,.14);
+  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(21,23,15,.04), 0 16px 48px rgba(21,23,15,.14);
+  --glass-bg: rgba(250, 248, 242, 0.62);
+  --glass-bg-strong: rgba(246, 244, 237, 0.9);
+}
+
+/* ===== BASE ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  margin: 0; min-height: 100dvh; overflow-x: clip;
+  font: 400 var(--fs-body)/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; overflow-wrap: break-word; }
+.display { font-size: var(--fs-display); font-weight: 700; line-height: .95; letter-spacing: -0.04em; }
+h1, .h1 { font-size: var(--fs-h1); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+h2, .h2 { font-size: var(--fs-h2); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+h3, .h3 { font-size: var(--fs-h3); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.lead { font-size: var(--fs-lead); line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
+.small { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+.label { font-size: var(--fs-label); font-weight: 600; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hl { font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: 0; color: var(--accent-text); line-height: .8; }
+p { max-width: 64ch; text-wrap: pretty; }
+a { color: inherit; }
+img, svg { display: block; max-width: 100%; }
+.wrap { width: var(--wrap); margin-inline: auto; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 52px; padding: 0 var(--s-5); border-radius: var(--r-pill);
+  font: 600 1rem/1 var(--font-text); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out), border-color var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-sm { min-height: 44px; padding: 0 var(--s-4); font-size: .9375rem; }
+.link { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); padding-bottom: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--ink-3); }
+  .link:hover { background-size: 100% 1px; }
+}
+
+/* ===== SKELETON (DESIGN.md › Скелетон) ===== */
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0; }
+[data-skeleton] { pointer-events: none; }
+.bone {
+  display: block; border-radius: var(--r-xs); background-color: var(--skel);
+  background-image: linear-gradient(90deg, transparent 0, var(--skel-hi) 50%, transparent 100%);
+  background-size: 200% 100%; background-repeat: no-repeat;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
+/* ===== MENU CAPSULE (DESIGN.md › Капсула меню) ===== */
+.glass {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass); border: 1px solid var(--line);
+}
+.menu-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.capsule {
+  position: absolute; top: 20px; left: 0; right: 0; margin-inline: auto; width: max-content;
+  display: flex; align-items: center; gap: var(--s-2); height: 56px; padding: 6px 6px 6px 8px;
+  pointer-events: auto;
+}
+.mark {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill);
+  font: 700 .8125rem/1 var(--font-display); letter-spacing: -.02em; color: var(--ink); text-decoration: none;
+  background: var(--surface);
+}
+.menu-btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 var(--s-4) 0 var(--s-3);
+  border-radius: var(--r-pill); border: 0; background: transparent; color: var(--ink);
+  font: 600 .9375rem/1 var(--font-text); cursor: pointer;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.menu-btn:active { transform: scale(0.97); }
+.burger { display: grid; gap: 5px; width: 18px; }
+.burger i { display: block; height: 1.5px; border-radius: 2px; background: currentColor; }
+.burger i:last-child { width: 11px; margin-left: auto; }
+@media (hover: hover) and (pointer: fine) { .menu-btn:hover { background: var(--fill); } }
+.sheet {
+  position: absolute; inset: 12px; display: flex; flex-direction: column; pointer-events: auto;
+  padding: clamp(20px, 4vw, 48px); overflow: auto; overscroll-behavior: contain;
+}
+.sheet.glass {
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
+}
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sheet-nav { margin: auto 0; padding: var(--s-7) 0; display: grid; gap: clamp(8px, 1.5vw, 20px); }
+.sheet-nav a {
+  display: flex; align-items: baseline; gap: clamp(12px, 2vw, 28px); text-decoration: none; color: var(--ink);
+  font: 600 var(--fs-h1)/1 var(--font-display); letter-spacing: -0.03em;
+}
+.sheet-nav a .n { font: 600 var(--fs-label)/1 var(--font-text); letter-spacing: .12em; color: var(--ink-2); transform: translateY(-1.2em); }
+.sheet-nav a[aria-current="page"] .n { color: var(--accent-text); }
+.sheet-nav a .t { background: linear-gradient(var(--accent-text), var(--accent-text)) 0 92% / 0% 3px no-repeat; transition: background-size var(--d-hover) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .sheet-nav a:hover .t { background-size: 100% 3px; } }
+.sheet-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sheet-prefs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--fill); }
+.seg button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 52px; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
+  font: 600 .875rem/1 var(--font-text); letter-spacing: .06em; cursor: pointer;
+  transition: background-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out);
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg-theme button { letter-spacing: .01em; }
+@media (hover: hover) and (pointer: fine) { .seg button[aria-pressed="false"]:hover { color: var(--ink); } }
+.icon-btn {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-pill); cursor: pointer;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.icon-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--surface); } }
+@media (max-width: 640px) {
+  .capsule { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; right: 16px; width: auto; max-width: 420px; }
+  .capsule .grow { flex: 1; }
+  .sheet { inset: 8px; }
+  .sheet-bottom .btn { width: 100%; }
+  .sheet-prefs { width: 100%; }
+  .seg-theme { flex: 1 1 100%; }
+  .seg-theme button { flex: 1; min-width: 0; padding: 0 8px; }
+}
+
+/* ===== FATAL (видимая ошибка вместо белого экрана) ===== */
+#fatal {
+  position: fixed; inset: auto 16px 16px 16px; z-index: 100; padding: 16px 20px; border-radius: var(--r-s);
+  background: #2A0E0B; border: 1px solid #FF453A; color: #F4F1EA; font: 500 15px/1.45 var(--font-text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#fatal[hidden] { display: none; }
+
+/* ===== ACCESSIBILITY ===== */
+@media (prefers-reduced-motion: reduce) {
+  .bone { animation: pulse 1.2s ease-in-out infinite; background-image: none; }
+  .btn:active, .menu-btn:active, .icon-btn:active { transform: none; }
+}
+/* Смена темы: перекрёстное затухание (только прозрачность, допустимо и под reduced motion) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--d-fade); animation-timing-function: var(--ease-out); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--bg-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ===== PAGE: три концепции первого экрана ===== */
+body { padding-bottom: env(safe-area-inset-bottom); }
+.skip { position: fixed; left: 16px; top: 16px; z-index: 60; transform: translateY(-160%); }
+.skip:focus-visible { transform: none; }
+.skip:not(:focus-visible) { box-shadow: none; }
+.grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-5); }
+.flow-head { transform-origin: 0 100%; }
+
+/* Сцена: фиксированные слои. Задний (z 0) под контентом, передний (z 2) над ним, только у «Мастерской». */
+.scene, .scene-front { position: fixed; inset: 0; pointer-events: none; overflow: clip; }
+.scene { z-index: 0; }
+.scene-front { z-index: 2; }
+.scene-canvas { position: absolute; inset: 0; }
+.scene canvas, .scene-front canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene canvas, .scene-front canvas { animation: scene-in 700ms var(--ease-out) both; }
+@keyframes scene-in { from { opacity: 0; } to { opacity: 1; } }
+main, .site-footer { position: relative; z-index: 1; }
+
+/* Общее для трёх hero */
+.hero { position: relative; min-height: 100svh; display: grid; padding-block: 112px 56px; }
+.hero > .wrap { align-content: center; }
+.hero .lead { max-width: 46ch; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.hint { display: inline-flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: var(--fs-small); font-weight: 500; }
+.hint i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), inset 0 0 0 1px var(--accent-edge); flex: none; }
+.top-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-3) var(--s-5); }
+body[data-panel] .hero { padding-bottom: 128px; }
+
+/* 1. Глиф: заголовок во всю ширину, слово «вручную» — объёмный объект */
+.hg h1 { grid-column: 1 / -1; display: flex; flex-direction: column; }
+.hg .top-row { grid-column: 1 / -1; margin-bottom: var(--s-5); }
+.g-line { margin-left: -0.04em; font-size: clamp(2.6rem, 6.4vw, 6.5rem); font-weight: 700; line-height: .95; letter-spacing: -0.04em; }
+.g-word { position: relative; width: 100%; aspect-ratio: 4.3; container-type: inline-size; margin-top: clamp(4px, 1vw, 16px); }
+.g-word .hl {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  /* центр начертания, а не строки: у Cormorant строчные сидят ниже середины строки (сдвиг подобран по замеру) */
+  font-size: calc(100cqw / 3.3); line-height: 1; font-weight: 600; opacity: 0; translate: 0 var(--hl-dy, -0.35em);
+  transition: opacity var(--d-fade) var(--ease-out);
+}
+/* Нет WebGL: то же слово, объём собран из слоёв тени */
+body[data-gl="off"] .g-word .hl {
+  opacity: 1; color: var(--accent); -webkit-text-stroke: 1px var(--accent-edge);
+  text-shadow: 1px 1px 0 var(--lime-deep), 2px 2px 0 var(--lime-deep), 3px 3px 0 var(--lime-deep), 4px 4px 0 var(--lime-deep),
+    5px 5px 0 var(--lime-deep), 6px 6px 0 var(--lime-deep), 7px 7px 0 var(--lime-deep), 8px 8px 0 #3E5400, 0 30px 60px var(--shade);
+}
+html[data-theme="light"] body[data-gl="off"] .g-word .hl { -webkit-text-stroke: 1.5px var(--accent-text); }
+html[lang="en"] .g-word .hl { --hl-dy: -0.09em; }
+.g-foot { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-5); align-items: end; margin-top: clamp(16px, 2.4vw, 40px); }
+.g-meta { grid-column: 1 / span 4; color: var(--ink-2); font-size: var(--fs-small); }
+.g-copy { grid-column: 7 / -1; display: grid; gap: var(--s-5); justify-items: start; }
+
+/* 2. Мастерская: заголовок по центру сцены, детали перед буквами и за ними */
+.hw > .wrap { grid-template-rows: auto minmax(0, 1fr) auto; row-gap: var(--s-5); align-content: stretch; }
+.hw .top-row { grid-column: 1 / -1; }
+.w-stage { grid-column: 1 / -1; position: relative; display: grid; place-items: center; min-height: min(56svh, 600px); }
+.w-stage h1 { position: relative; z-index: 1; text-align: center; font-size: clamp(2.75rem, 7.4vw, 7.5rem); font-weight: 700; line-height: .92; letter-spacing: -0.045em; }
+.w-stage h1 .w-l { display: block; }
+.w-stage h1 .hl { font-size: 1.5em; line-height: .7; }
+.w-lead { grid-column: 1 / span 5; align-self: end; }
+.hw .hero-actions { grid-column: 8 / -1; justify-content: flex-end; align-self: end; }
+/* Нет WebGL: те же детали из CSS, часть над буквами (z 2), часть под ними (z 0) */
+.w-fallback { position: absolute; inset: 0; display: none; }
+body[data-gl="off"] .w-fallback { display: block; }
+.wf { position: absolute; }
+.wf-win { left: 2%; top: 4%; width: 27%; aspect-ratio: 1.55; z-index: 0; rotate: -6deg; border-radius: 14px; padding: 1.2%; display: grid; grid-template-rows: auto 1fr; gap: 8%;
+  background: linear-gradient(160deg, var(--surface-hi), var(--surface)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 24px 48px var(--shade); }
+.wf-win .bar { display: flex; gap: 6px; }
+.wf-win .bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.wf-win .body { display: grid; grid-template-columns: 1.3fr 1fr; gap: 6%; }
+.wf-win .body i { border-radius: 10px; background: var(--fill); }
+.wf-win .body i:first-child { background: linear-gradient(160deg, var(--lime-hi), var(--accent) 40%, var(--lime-deep)); }
+.wf-phone { right: 1%; top: 18%; height: 78%; aspect-ratio: 9 / 18.5; z-index: 2; rotate: 8deg; border-radius: 26px; padding: 1.4%;
+  background: linear-gradient(150deg, #3A3D36, #10120E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 40px 70px var(--shade); }
+.wf-phone i { display: block; height: 100%; border-radius: 20px; background: radial-gradient(90% 60% at 50% 0%, var(--lime-hi), var(--accent) 45%, var(--lime-deep)); }
+.wf-bubble { height: 12%; border-radius: 999px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .14), 0 20px 40px var(--shade); }
+.wf-bubble.in { left: 22%; bottom: 4%; width: 24%; z-index: 2; background: linear-gradient(160deg, var(--surface-hi), var(--surface)); rotate: -3deg; }
+.wf-bubble.out { right: 30%; top: 2%; width: 15%; z-index: 0; background: linear-gradient(160deg, var(--lime-hi), var(--accent) 40%, var(--lime-deep)); }
+
+/* 3. Жидкий лайм: буквы заголовка — окна в живое поле */
+.hq > .wrap { row-gap: clamp(8px, 1.1vw, 16px); }
+.hq h1 { display: contents; }
+.hq .top-row { grid-column: 1 / -1; grid-row: 1; margin-bottom: var(--s-4); }
+.q-row { position: relative; min-width: 0; }
+.q-row svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
+.q-cover { fill: var(--bg); opacity: calc(1 - var(--q-open, 0)); }
+.q-r1 { grid-row: 2; grid-column: 1 / span 6; }
+.q-lead { grid-row: 2; grid-column: 8 / -1; align-self: center; }
+.q-actions { grid-row: 3; grid-column: 1 / span 4; align-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); }
+.q-r2 { grid-row: 3; grid-column: 6 / -1; }
+.q-r3 { grid-row: 4; grid-column: 1 / -1; }
+/* Нет WebGL: внутри букв застывшая жидкость из градиентов */
+.q-still { position: absolute; inset: 0; display: none;
+  background:
+    radial-gradient(40% 70% at 18% 30%, var(--lime-hi), transparent 70%),
+    radial-gradient(50% 90% at 70% 80%, var(--lime-deep), transparent 72%),
+    radial-gradient(35% 60% at 88% 20%, var(--lime-hi), transparent 70%),
+    linear-gradient(100deg, var(--accent), var(--lime-deep) 45%, var(--accent) 80%); }
+html[data-theme="light"] .q-still {
+  background:
+    radial-gradient(40% 70% at 18% 30%, var(--accent), transparent 60%),
+    radial-gradient(50% 90% at 70% 80%, #3D5206, transparent 72%),
+    linear-gradient(100deg, var(--ink), #2B3A05 45%, var(--ink) 80%); }
+body[data-gl="off"] .q-still { display: block; }
+
+/* Обо мне */
+.about { min-height: 110svh; padding-block: 18svh 14svh; }
+.about .wrap { align-items: start; }
+.about-head { grid-column: 1 / span 6; display: grid; gap: var(--s-5); }
+.about-head .label, .works .label, .cta-text .label { color: var(--accent-text); }
+.phrases { grid-column: 8 / -1; display: grid; gap: var(--s-7); padding-top: 10svh; }
+.phrase { display: grid; grid-template-columns: 3.5ch minmax(0, 1fr); gap: var(--s-4); max-width: none; }
+.phrase .n { font: 600 var(--fs-label)/2.6 var(--font-text); letter-spacing: .12em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.phrase .t { font: 500 clamp(1.375rem, 2.2vw, 2.125rem)/1.25 var(--font-text); letter-spacing: -0.015em; text-wrap: pretty; }
+
+/* Работы: короткая связка, здесь объект уходит */
+.works { min-height: 110svh; display: grid; align-items: center; padding-block: var(--s-9); }
+.works .wrap { align-items: end; row-gap: var(--s-5); }
+.works .label { grid-column: 1 / -1; }
+.works h2 { grid-column: 1 / span 7; }
+.works-side { grid-column: 9 / -1; display: grid; gap: var(--s-4); justify-items: start; }
+.works-side p { color: var(--ink-2); }
+
+/* Финал: объект возвращается в [data-anchor=cta] */
+.cta { min-height: 100svh; display: grid; align-items: center; padding-block: 16svh var(--s-9); }
+.cta .wrap { align-items: center; row-gap: var(--s-7); }
+.cta-text { grid-column: 1 / span 6; display: grid; gap: var(--s-6); justify-items: start; }
+.cta-text h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; }
+.cta-anchor { grid-column: 7 / -1; height: min(56svh, 520px); }
+
+/* Футер */
+.site-footer { background: var(--bg); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-small); }
+.site-footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding-block: var(--s-6) var(--s-7); }
+.site-footer .links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5); }
+.site-footer .link { color: var(--ink-2); display: inline-flex; align-items: center; min-height: 44px; padding-bottom: 0; background-position: 0 75%; }
+
+/* Плавающая панель концепций: на десктопе снизу (капсула сверху), на телефоне сверху (капсула снизу) */
+.opts {
+  position: fixed; z-index: 40; left: 0; right: 0; bottom: 20px; margin-inline: auto; width: max-content; max-width: calc(100% - 24px);
+  display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 30px;
+}
+.opts.glass { background: var(--glass-bg-strong); }
+.opts fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.opts legend { float: left; padding: 0 10px 0 14px; font-size: var(--fs-label); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.opt {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center;
+  min-height: 56px; padding: 8px 18px 8px 10px; border-radius: 24px; cursor: pointer; color: var(--ink);
+  -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: background-color var(--d-hover) var(--ease-out), color var(--d-hover) var(--ease-out), transform var(--d-press) var(--ease-out);
+}
+.opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.opt .no { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 .75rem/1 var(--font-text); background: var(--fill); font-variant-numeric: tabular-nums; }
+.opt .nm { font: 600 .9375rem/1.2 var(--font-text); }
+.opt .idea { font: 500 .75rem/1.3 var(--font-text); color: var(--ink-2); max-width: 32ch; }
+.opt:active { transform: scale(.97); }
+.opt:has(input:checked) { background: var(--ink); color: var(--bg); }
+.opt:has(input:checked) .idea { color: var(--bg); }
+.opt:has(input:checked) .no { background: var(--accent); color: var(--accent-ink); }
+.opt:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.opts .now { display: none; }
+.opts-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 16px; margin-left: 2px;
+  border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: transparent; cursor: pointer; color: var(--ink); font: 600 .8125rem/1 var(--font-text);
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-hover) var(--ease-out);
+}
+.opts-toggle:active { transform: scale(.97); }
+.opts[data-collapsed] fieldset, .opts[data-collapsed] .now { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .opt:not(:has(input:checked)):hover { background: var(--fill); }
+  .opts-toggle:hover { background: var(--fill); }
+}
+
+/* Скелетон: геометрия первого экрана */
+.page-sk { min-height: 100svh; align-content: center; row-gap: var(--s-5); padding-block: 112px 56px; }
+.page-sk > * { grid-column: 1 / -1; }
+
+@media (max-width: 1100px) {
+  .g-copy { grid-column: 6 / -1; }
+  .q-lead { grid-column: 7 / -1; }
+  .opt .idea { max-width: 24ch; }
+}
+@media (max-width: 820px) {
+  .hero { min-height: 100svh; padding-block: 28px 104px; }
+  body[data-panel] .hero { padding-top: 104px; padding-bottom: 104px; }
+  /* Глиф на телефоне: слово сверху во всю ширину экрана, строка заголовка под ним */
+  .hg .g-word { order: -1; width: calc(100% + 2 * var(--gutter) - 8px); margin: 0 calc(-1 * var(--gutter) + 4px) var(--s-3); aspect-ratio: 3.4; }
+  .g-line { font-size: clamp(2.75rem, 14vw, 4.5rem); }
+  .g-line .br { display: block; }
+  .g-foot { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-6); margin-top: var(--s-6); }
+  .g-meta, .g-copy { grid-column: 1 / -1; }
+  .g-meta { order: 2; }
+  /* Мастерская на телефоне: высокая сцена, заголовок слева, детали вокруг */
+  .hw > .wrap { grid-template-rows: auto auto auto auto; }
+  .hw > .wrap { row-gap: var(--s-4); }
+  .w-stage { min-height: 410px; place-items: center start; }
+  .w-stage h1 { text-align: left; font-size: clamp(2.75rem, 14vw, 4.5rem); }
+  .w-lead, .hw .hero-actions { grid-column: 1 / -1; }
+  .hw .hero-actions { justify-content: stretch; }
+  .wf-win { left: auto; right: 0; top: 2%; width: 52%; rotate: 5deg; }
+  .wf-phone { right: 2%; top: auto; bottom: 0; height: 44%; }
+  .wf-bubble.in { left: 0; bottom: 4%; width: 46%; height: 8%; }
+  .wf-bubble.out { left: 0; right: auto; top: 4%; width: 30%; height: 7%; }
+  /* Жидкий лайм на телефоне: текст сверху, буквы-окна в середине экрана, кнопка снизу */
+  .hq .top-row { flex-direction: column; align-items: flex-start; }
+  .q-lead { grid-row: 2; grid-column: 1 / -1; margin-bottom: var(--s-6); }
+  .q-r1 { grid-row: 3; grid-column: 1 / span 11; }
+  .q-r2 { grid-row: 4; grid-column: 2 / -1; }
+  .q-r3 { grid-row: 5; grid-column: 1 / -1; margin-inline: calc(-1 * var(--gutter) + 4px); }
+  .q-actions { grid-row: 6; grid-column: 1 / -1; margin-top: var(--s-6); align-items: stretch; }
+  .about-head, .phrases, .works h2, .works-side, .cta-text, .cta-anchor { grid-column: 1 / -1; }
+  .phrases { padding-top: var(--s-6); }
+  .cta-anchor { height: 40svh; }
+}
+@media (max-width: 640px) {
+  .hero-actions { width: 100%; }
+  .hero-actions .btn, .q-actions .btn, .cta-text .btn { width: 100%; }
+  .cta-text { justify-items: stretch; }
+  .site-footer .wrap { flex-direction: column; align-items: flex-start; padding-bottom: calc(var(--s-6) + 88px + env(safe-area-inset-bottom)); }
+  .opts { top: calc(10px + env(safe-area-inset-top)); bottom: auto; left: 10px; right: 10px; width: auto; max-width: none; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 24px; }
+  .opts fieldset { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .opts legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; }
+  .opt { min-height: 44px; padding: 6px 6px; border-radius: 20px; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .opt .no, .opt .idea { display: none; }
+  .opt .nm { font-size: .8125rem; }
+  .opts .now { display: block; flex-basis: 100%; padding: 2px 12px 6px; font-size: .75rem; line-height: 1.35; color: var(--ink-2); }
+  .opts-toggle { padding: 0; width: 44px; }
+  .opts-toggle .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .opts[data-collapsed] { left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene canvas, .scene-front canvas { animation-duration: 200ms; }
+  .opt:active, .opts-toggle:active { transform: none; }
+  .g-word .hl { transition: none; }
+}
+
+/* Обёртка просмотрщика (приложение Claude на iOS) может навязать белый фон и чёрный текст — фиксируем свои через токены текущей темы. Не удалять. */
+html:root, html:root > body { background-color: var(--bg) !important; color: var(--ink) !important; }
+html:root { color-scheme: dark; }
+html:root[data-theme="light"] { color-scheme: light; }
+#root { min-height: 100dvh; background-color: var(--bg); color: var(--ink); }
+</style>
+
+<script>
+/* Любая ошибка загрузки или выполнения показывается в #fatal, белого экрана нет. */
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown) return;
+    var el = document.getElementById('fatal');
+    if (!el) { document.addEventListener('DOMContentLoaded', function () { show(msg); }); return; }
+    shown = true;
+    el.hidden = false;
+    el.textContent = 'Макет не загрузился. ' + msg;
+  }
+  window.__fatal = show;
+  window.onerror = function (message, source, line, col, err) {
+    show((err && err.message) || String(message));
+  };
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') show('Не загрузился скрипт ' + (t.src || '(встроенный модуль)'));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    show((r && r.message) || String(r));
+  });
+  setTimeout(function () {
+    if (!('ready' in document.body.dataset)) show('Страница не ответила за 15 секунд: проверьте доступ к cdn.jsdelivr.net.');
+  }, 15000);
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://cdn.jsdelivr.net/npm/react@19.3.1/+esm",
+    "react-dom/client": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client/+esm",
+    "motion/react": "https://cdn.jsdelivr.net/npm/motion@14.14.0/react/+esm",
+    "htm": "https://cdn.jsdelivr.net/npm/htm@3.1.1/+esm",
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="fatal" role="alert" hidden></div>
+<div id="root"></div>
+
+<script type="module">
+// Динамический импорт: отказ CDN ловится здесь и выводится в #fatal.
+let React, ReactDOM, M, htm;
+try {
+  const mods = await Promise.all([import('react'), import('react-dom/client'), import('motion/react'), import('htm')]);
+  React = mods[0].default ?? mods[0];
+  ReactDOM = mods[1];
+  M = mods[2];
+  htm = mods[3].default;
+} catch (e) {
+  window.__fatal('CDN недоступен: ' + e.message);
+  throw e;
+}
+const { useState, useEffect, useLayoutEffect, useRef } = React;
+const { motion, AnimatePresence, MotionConfig, useReducedMotion, useScroll, useTransform } = M;
+const html = htm.bind(React.createElement);
+
+/* ===== Движение (DESIGN.md › Движение) ===== */
+const EASE_OUT = [0.23, 1, 0.32, 1];
+const EASE_DRAWER = [0.32, 0.72, 0, 1];
+const SPRING = { type: 'spring', duration: 0.5, bounce: 0.15 };
+
+/* ===== Тексты: copy[lang]; kk добавляется ключом (тексты помечать «проверить носителем языка») ===== */
+const TG_USERNAME = 'USERNAME'; // заглушка до ответа владельца
+const copy = {
+  ru: {
+    menu: 'Меню', close: 'Закрыть меню', home: 'Главная', portfolio: 'Портфолио', order: 'Заказать',
+    orderTg: 'Заказать в Telegram', lang: 'Язык', privacy: 'Политика конфиденциальности',
+    theme: 'Тема', themeSystem: 'Система', themeDark: 'Тёмная', themeLight: 'Светлая',
+    orderText: 'Здравствуйте! Хочу обсудить проект.\nЧто нужно: ',
+    title: 'Макет 04 · Три концепции первого экрана',
+    skip: 'Перейти к содержанию',
+    heroLabel: 'Разработчик · Казахстан',
+    h1: ['Сайты и боты', 'вручную'],
+    h1Lines: ['Сайты', 'и боты'],
+    word: 'вручную',
+    heroLead: 'Я разработчик из Казахстана. Делаю сайты, Telegram-ботов и Mini Apps: от первого экрана до сервера, без конструкторов и шаблонов.',
+    write: 'Написать в Telegram',
+    seeWork: 'Смотреть работы',
+    heroMeta: 'Сайты · Telegram-боты · Mini Apps',
+    hints: {
+      glyph: ['Слово поворачивается за курсором', 'Проведите пальцем по экрану'],
+      workshop: ['Детали отвечают на курсор', 'Листайте: детали разлетятся'],
+      liquid: ['Поводите курсором по буквам', 'Проведите пальцем по буквам'],
+    },
+    aboutLabel: '01 — Обо мне',
+    aboutH: ['Один человек на', 'весь', 'проект'],
+    about: [
+      'Я сам говорю с вами, проектирую, пишу код и выкладываю его на сервер.',
+      'Между нами нет менеджеров: сообщение в Telegram приходит прямо ко мне.',
+      'Если задачу можно решить проще, чем вы планировали, я так и скажу.',
+    ],
+    worksLabel: '02 — Работы',
+    worksH: ['Работы из', 'мастерской', ''],
+    worksLead: 'Сайты, боты и Mini Apps. Каждая работа открывается своей страницей: задача, решение, экраны.',
+    allWork: 'Все работы',
+    ctaLabel: '03 — Заказ',
+    ctaH: ['Обсудим ваш', 'проект', ''],
+    ctaLead: 'Кнопка откроет Telegram с готовым сообщением. Останется дописать, что нужно сделать.',
+    footer: '© 2026 · Разработчик из Казахстана',
+    panel: { legend: 'Концепция', hide: 'Скрыть', show: 'Концепции' },
+    concepts: {
+      glyph: ['Глиф', 'Слово «вручную» — 3D-объект, рассыпается на буквы'],
+      workshop: ['Мастерская', 'Сайт, Mini App и бот парят сквозь заголовок'],
+      liquid: ['Жидкий лайм', 'Заголовок — окно в жидкость, её мешает курсор'],
+    },
+    // Подписи на экранах в «Мастерской» (рисуются в текстуры)
+    ws: {
+      url: 'localhost:5173', winLabel: 'САЙТ · ЗАПИСЬ ОНЛАЙН', winH: ['Запишитесь', 'за минуту'], winBtn: 'Записаться',
+      appTitle: 'Запись', appSub: 'Выберите время', slots: ['10:00', '11:30', '14:00', '17:30'], free: 'свободно', picked: 'выбрано',
+      appBtn: 'Подтвердить', botTop: 'Бот · 12:04', botText: 'Новая заявка с сайта', reply: 'Принято ✓',
+    },
+  },
+  en: {
+    menu: 'Menu', close: 'Close menu', home: 'Home', portfolio: 'Work', order: 'Order',
+    orderTg: 'Order via Telegram', lang: 'Language', privacy: 'Privacy policy',
+    theme: 'Theme', themeSystem: 'System', themeDark: 'Dark', themeLight: 'Light',
+    orderText: 'Hi! I would like to discuss a project.\nWhat I need: ',
+    title: 'Mockup 04 · Three first-screen concepts',
+    skip: 'Skip to content',
+    heroLabel: 'Developer · Kazakhstan',
+    h1: ['Websites and bots by', 'hand'],
+    h1Lines: ['Websites', 'and bots by'],
+    word: 'hand',
+    heroLead: 'I am a developer from Kazakhstan. I build websites, Telegram bots and Mini Apps, from the first screen to the server, with no site builders or templates.',
+    write: 'Message me on Telegram',
+    seeWork: 'See the work',
+    heroMeta: 'Websites · Telegram bots · Mini Apps',
+    hints: {
+      glyph: ['The word turns after your cursor', 'Drag a finger across the screen'],
+      workshop: ['The parts follow your cursor', 'Scroll and the parts fly apart'],
+      liquid: ['Move the cursor over the letters', 'Run a finger over the letters'],
+    },
+    aboutLabel: '01 — About',
+    aboutH: ['One person for the', 'whole', 'project'],
+    about: [
+      'I talk to you, design, write the code and put it on the server myself.',
+      'There are no managers in between: a message on Telegram comes straight to me.',
+      'If there is a simpler way to solve it than you planned, I will tell you.',
+    ],
+    worksLabel: '02 — Work',
+    worksH: ['Work from the', 'workshop', ''],
+    worksLead: 'Websites, bots and Mini Apps. Each project opens as its own page: the task, the solution, the screens.',
+    allWork: 'All work',
+    ctaLabel: '03 — Order',
+    ctaH: ['Let’s talk about your', 'project', ''],
+    ctaLead: 'The button opens Telegram with a message ready to send. Just add what you need.',
+    footer: '© 2026 · Developer from Kazakhstan',
+    panel: { legend: 'Concept', hide: 'Hide', show: 'Concepts' },
+    concepts: {
+      glyph: ['Glyph', 'The word “hand” is a 3D object that breaks into letters'],
+      workshop: ['Workshop', 'A site, a Mini App and a bot float through the heading'],
+      liquid: ['Liquid lime', 'The heading is a window into liquid you stir'],
+    },
+    ws: {
+      url: 'localhost:5173', winLabel: 'WEBSITE · BOOK ONLINE', winH: ['Book a visit', 'in a minute'], winBtn: 'Book now',
+      appTitle: 'Booking', appSub: 'Pick a time', slots: ['10:00', '11:30', '14:00', '17:30'], free: 'free', picked: 'picked',
+      appBtn: 'Confirm', botTop: 'Bot · 12:04', botText: 'New request from the site', reply: 'Done ✓',
+    },
+  },
+};
+
+const orderHref = (lang) => `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(copy[lang].orderText)}`;
+
+// Заголовок с одним выделенным словом: [до, слово, после].
+const Hl = ([a, b, c]) => html`${a} <em className="hl">${b}</em>${c ? ' ' + c : ''}`;
+
+/* ===== Скелетон ===== */
+function useFakeLoad(ms = 600, key = 0) {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    const t = setTimeout(() => setLoading(false), ms);
+    return () => clearTimeout(t);
+  }, [ms, key]);
+  useEffect(() => {
+    if (!loading) document.body.dataset.ready = '';
+  }, [loading]);
+  return loading;
+}
+
+function Skeleton({ children, className = '', ...rest }) {
+  return html`<${motion.div} data-skeleton="" aria-hidden="true" className=${className}
+    initial=${{ opacity: 1 }} exit=${{ opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }} ...${rest}>${children}<//>`;
+}
+Skeleton.Bone = function Bone({ w = '100%', h = 16, r, style }) {
+  return html`<span className="bone" style=${{ width: w, height: h, borderRadius: r, ...style }}></span>`;
+};
+
+function Reveal({ children, className = '', ...rest }) {
+  return html`<${motion.div} className=${className}
+    initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }}
+    transition=${{ duration: 0.3, ease: EASE_OUT }} ...${rest}>${children}<//>`;
+}
+
+/* ===== Тема (DESIGN.md › Тема) ===== */
+// Режим system | dark | light хранится в localStorage['theme-mode'], тема ставится на <html data-theme>.
+// Первую тему ставит inline-скрипт в <head>; здесь только смена и слежение за системой.
+const THEME_MODES = ['system', 'dark', 'light'];
+const THEME_BG = { dark: '#0B0C0A', light: '#F4F1E8' };
+const lightQuery = () => window.matchMedia?.('(prefers-color-scheme: light)');
+const resolveTheme = (mode) => (mode === 'system' ? (lightQuery()?.matches ? 'light' : 'dark') : mode);
+
+function applyTheme(theme, mode) {
+  const d = document.documentElement;
+  const set = () => {
+    d.dataset.theme = theme;
+    d.dataset.themeMode = mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme]);
+  };
+  // Смена темы: перекрёстное затухание 300 мс через View Transitions (только прозрачность), без него мгновенно.
+  if (d.dataset.theme !== theme && document.startViewTransition && !document.hidden) document.startViewTransition(set);
+  else set();
+}
+
+function useTheme() {
+  const d = document.documentElement;
+  const [mode, setModeState] = useState(() => (THEME_MODES.includes(d.dataset.themeMode) ? d.dataset.themeMode : 'system'));
+  const [theme, setTheme] = useState(() => (d.dataset.theme === 'light' ? 'light' : 'dark'));
+  useEffect(() => {
+    const sync = () => { const t = resolveTheme(mode); applyTheme(t, mode); setTheme(t); };
+    sync();
+    if (mode !== 'system') return;
+    const q = lightQuery();
+    q?.addEventListener('change', sync);
+    return () => q?.removeEventListener('change', sync);
+  }, [mode]);
+  const setMode = (m) => {
+    try { localStorage.setItem('theme-mode', m); } catch { /* хранилище недоступно: выбор живёт до перезагрузки */ }
+    setModeState(m);
+  };
+  return { mode, setMode, theme };
+}
+
+/* ===== Общие компоненты: OrderButton, LangSwitch, ThemeSwitch, MenuCapsule ===== */
+const PORTFOLIO_URL = '02-portfolio.html';
+const PRIVACY_URL = '05-privacy.html';
+
+// Кнопка заказа: ссылка в Telegram с готовым текстом на текущем языке.
+function OrderButton({ lang, label, small = false, className = '' }) {
+  return html`<a data-order="" className=${['btn btn-primary', small && 'btn-sm', className].filter(Boolean).join(' ')}
+    href=${orderHref(lang)} target="_blank" rel="noopener">${label ?? copy[lang].order}</a>`;
+}
+
+// Переключатель языка: кнопки по ключам copy, текущий отмечен aria-pressed.
+function LangSwitch({ lang, setLang }) {
+  return html`
+    <div className="seg" role="group" aria-label=${copy[lang].lang} data-lang-switch="">
+      ${Object.keys(copy).map((l) => html`<button key=${l} type="button" lang=${l} aria-pressed=${lang === l} onClick=${() => setLang(l)}>${l.toUpperCase()}</button>`)}
+    </div>`;
+}
+
+// Переключатель темы на три положения. Только в раскрытом меню, рядом с RU / EN.
+const THEME_ICONS = {
+  system: html`<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>`,
+  dark: html`<path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>`,
+  light: html`<circle cx="8" cy="8" r="2.9" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>`,
+};
+function ThemeSwitch({ lang, mode, setMode }) {
+  const t = copy[lang];
+  const label = { system: t.themeSystem, dark: t.themeDark, light: t.themeLight };
+  return html`
+    <div className="seg seg-theme" role="group" aria-label=${t.theme} data-theme-switch="">
+      ${THEME_MODES.map((m) => html`
+        <button key=${m} type="button" data-theme-mode=${m} aria-pressed=${mode === m} onClick=${() => setMode(m)}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${THEME_ICONS[m]}</svg>${label[m]}
+        </button>`)}
+    </div>`;
+}
+
+// Капсула меню: морфится в стеклянный слой на весь экран. Пока меню открыто, на body стоит data-menu-open.
+function MenuCapsule({ lang, setLang, theme, current = 'home' }) {
+  const t = copy[lang];
+  const [open, setOpen] = useState(false);
+  const btnRef = useRef(null);
+  const sheetRef = useRef(null);
+  const wasOpen = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      delete document.body.dataset.menuOpen;
+      if (wasOpen.current) btnRef.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    document.body.dataset.menuOpen = '';
+    const sheet = sheetRef.current;
+    sheet?.querySelector('a, button')?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
+      if (e.key !== 'Tab' || !sheet) return;
+      const items = [...sheet.querySelectorAll('a[href], button:not([disabled])')];
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
+  }, [open]);
+
+  const links = [['home', '#top'], ['portfolio', PORTFOLIO_URL]];
+  const item = (i) => ({
+    initial: { opacity: 0, y: 16 },
+    animate: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE_DRAWER, delay: 0.12 + i * 0.04 } },
+    exit: { opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } },
+  });
+
+  return html`
+    <${motion.div} className="menu-layer" layoutRoot>
+      <${AnimatePresence} initial=${false}>
+        ${!open && html`
+          <${motion.nav} key="capsule" layoutId="menu-shell" className="capsule glass" aria-label=${t.menu}
+            data-menu-capsule="" style=${{ borderRadius: 28 }} transition=${SPRING}>
+            <a className="mark" href="#top" aria-label=${t.home}>ИФ</a>
+            <${OrderButton} lang=${lang} small className="grow" />
+            <button ref=${btnRef} className="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"
+              onClick=${() => setOpen(true)}>
+              <span className="burger" aria-hidden="true"><i></i><i></i></span>${t.menu}
+            </button>
+          <//>`}
+        ${open && html`
+          <${motion.div} key="sheet" layoutId="menu-shell" id="site-menu" className="sheet glass" role="dialog"
+            aria-modal="true" aria-label=${t.menu} ref=${sheetRef} style=${{ borderRadius: 28 }} transition=${SPRING}>
+            <${motion.div} className="sheet-top" ...${item(0)}>
+              <a className="mark" href="#top" aria-label=${t.home} onClick=${() => setOpen(false)}>ИФ</a>
+              <button className="icon-btn" type="button" aria-label=${t.close} aria-expanded="true" aria-controls="site-menu"
+                onClick=${() => setOpen(false)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              </button>
+            <//>
+            <nav className="sheet-nav" aria-label=${t.menu}>
+              ${links.map(([id, href], i) => html`
+                <${motion.a} key=${id} href=${href} aria-current=${current === id ? 'page' : undefined}
+                  onClick=${() => setOpen(false)} ...${item(i + 1)}>
+                  <span className="n">0${i + 1}</span><span className="t">${t[id]}</span>
+                <//>`)}
+            </nav>
+            <${motion.div} className="sheet-bottom" ...${item(3)}>
+              <div className="sheet-prefs">
+                <${LangSwitch} lang=${lang} setLang=${setLang} />
+                <${ThemeSwitch} lang=${lang} mode=${theme.mode} setMode=${theme.setMode} />
+              </div>
+              <${OrderButton} lang=${lang} label=${t.orderTg} />
+            <//>
+          <//>`}
+      <//>
+    <//>`;
+}
+
+/* ===== PAGE: три концепции первого экрана ===== */
+const CONCEPTS = ['glyph', 'workshop', 'liquid'];
+
+/* ----- Общее для трёх сцен ----- */
+// three.js 0.170.0 и модули examples/jsm с jsDelivr. Отказ любого из них даёт статичный фолбэк концепции.
+const threeReady = import('three').catch(() => null);
+const addon = (p) => import(`three/addons/${p}`);
+const LIME = '#C8FF2E';
+const FOV = 30, CAM_Z = 10;
+const isPhone = () => Math.min(innerWidth, innerHeight) < 700;
+const dprCap = () => Math.min(window.devicePixelRatio || 1, 2); // на телефоне не больше 2
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const rectOf = (sel) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+const token = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const themeTokens = () => Object.fromEntries(['--bg', '--bg-raised', '--surface', '--surface-hi', '--ink', '--ink-2', '--ink-3', '--accent', '--accent-ink', '--accent-text', '--lime-hi', '--lime-deep']
+  .map((n) => [n.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase()), token(n)]));
+
+// Хореография (как на главной): в hero 1 → фон «Обо мне» 0.28 → у работ 0 → в финале снова 1.
+const visibility = (a, p, c) => Math.max(Math.max(0.28, 1 - 1.2 * a) * (1 - p), smooth(0.12, 0.85, c));
+
+// WebGL проверяется заранее: иначе three.js пишет console.error при неудачном создании контекста.
+let glChecked = null;
+function webglOK() {
+  if (glChecked !== null) return glChecked;
+  try {
+    const g = document.createElement('canvas').getContext('webgl2');
+    glChecked = !!g;
+    g?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { glChecked = false; }
+  return glChecked;
+}
+
+async function needThree() {
+  if (!webglOK()) throw new Error('WebGL недоступен');
+  const THREE = await threeReady;
+  if (!THREE) throw new Error('three.js не загрузился');
+  return THREE;
+}
+
+// Холст на весь экран. prMax: потолок пикселей на CSS-пиксель для этой сцены.
+function makeGL(THREE, host, prMax) {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
+  host.appendChild(canvas);
+  const fit = (camera) => {
+    const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
+    renderer.setPixelRatio(Math.min(dprCap(), prMax()));
+    renderer.setSize(w, h, false);
+    if (camera?.isPerspectiveCamera) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  };
+  return { canvas, renderer, fit, dispose() { renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); } };
+}
+
+// Пиксели экрана → мировые координаты плоскости z = 0 для камеры FOV 30° на расстоянии 10.
+function viewMap(THREE, w, h) {
+  const u = (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAM_Z) / h;
+  return { u, x: (px) => (px - w / 2) * u, y: (py) => -(py - h / 2) * u, halfW: (w * u) / 2, halfH: (h * u) / 2 };
+}
+
+// Указатель: мышь всегда, палец пока ведёт по экрану. Значения -1…1, на отпускании пальца возвращаются к 0.
+function trackPointer(reduce) {
+  const p = { x: 0, y: 0, sx: 0, sy: 0 };
+  if (reduce) return { p, step() {}, dispose() {} };
+  const move = (e) => { p.x = (e.clientX / innerWidth) * 2 - 1; p.y = (e.clientY / innerHeight) * 2 - 1; };
+  const up = (e) => { if (e.pointerType !== 'mouse') { p.x = 0; p.y = 0; } };
+  addEventListener('pointermove', move, { passive: true });
+  addEventListener('pointerup', up, { passive: true });
+  addEventListener('pointercancel', up, { passive: true });
+  return {
+    p,
+    step(k = 0.06) { p.sx += (p.x - p.sx) * k; p.sy += (p.y - p.sy) * k; },
+    dispose() { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); },
+  };
+}
+
+// Цикл рендера: идёт, только пока объект виден и вкладка открыта; под reduced motion кадр рисуется лишь при изменениях.
+// На [data-stage]: data-visible (0…1) и data-running (1 | 0) — по ним проверка видит паузу.
+function createRunner({ stage, layers = [], reduce, progress, visible, draw }) {
+  let raf = 0;
+  const t0 = performance.now();
+  const vis = visible ?? (() => visibility(progress.a.get(), progress.p.get(), progress.c.get()));
+  const tick = () => { raf = requestAnimationFrame(tick); draw((performance.now() - t0) / 1000); };
+  function sync() {
+    const v = vis();
+    for (const l of layers) l.style.opacity = v.toFixed(3);
+    stage.dataset.visible = v.toFixed(2);
+    const run = !reduce && v > 0.01 && !document.hidden;
+    if (run && !raf) raf = requestAnimationFrame(tick);
+    else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!run && v > 0.01) draw(1.2);
+    stage.dataset.running = run ? '1' : '0';
+  }
+  const offs = ['a', 'p', 'c'].map((k) => progress[k].on('change', sync));
+  const onScroll = () => { if (!raf) sync(); };
+  addEventListener('scroll', onScroll, { passive: true });
+  document.addEventListener('visibilitychange', sync);
+  return {
+    sync,
+    kick() { if (!raf) sync(); },
+    dispose() {
+      cancelAnimationFrame(raf); raf = 0; offs.forEach((f) => f());
+      removeEventListener('scroll', onScroll); document.removeEventListener('visibilitychange', sync);
+    },
+  };
+}
+
+// Студия для отражений (как у «Ртути»): в тёмной белые и лаймовые полосы, в светлой серая комната с тёмными полосами.
+function buildEnv(THREE, pmrem, th) {
+  const s = new THREE.Scene();
+  const box = new THREE.BoxGeometry();
+  const mats = [];
+  const light = th === 'light';
+  const room = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: light ? 0x8c8a82 : 0x0c0d0b, side: THREE.BackSide }));
+  room.scale.setScalar(24);
+  s.add(room);
+  const panel = (color, k, pos, scale) => {
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
+    mats.push(m);
+    const mesh = new THREE.Mesh(box, m);
+    mesh.position.set(...pos);
+    mesh.scale.set(...scale);
+    mesh.lookAt(0, 0, 0);
+    s.add(mesh);
+  };
+  panel('#ffffff', light ? 3 : 6, [0, 9, 1], [9, 9, 0.1]);
+  panel('#ffffff', light ? 2.4 : 4, [-8, 1.5, 3], [1.4, 11, 0.1]);
+  if (light) {
+    panel('#0B0C0A', 1, [-5, 0, -8], [2.2, 11, 0.1]);
+    panel('#0B0C0A', 1, [2, -1, 9], [7, 1.8, 0.1]);
+    panel('#0B0C0A', 1, [0, -7, 2], [12, 0.1, 12]);
+  } else {
+    panel('#ffffff', 2.2, [-5, 0, -8], [1, 11, 0.1]);
+    panel('#ffffff', 1.4, [2, 1, 9], [6, 1.4, 0.1]);
+  }
+  panel(LIME, light ? 2 : 4, [8, -0.5, -1], [2.6, 12, 0.1]);
+  panel(LIME, light ? 1.4 : 2.5, [0, -6, -5], [14, 2.5, 0.1]);
+  const rt = pmrem.fromScene(s, 0.035);
+  box.dispose(); room.material.dispose(); mats.forEach((m) => m.dispose());
+  return rt;
+}
+
+/* ----- Концепция 1. «Глиф»: слово «вручную» объёмное, из шрифта Cormorant Garamond Italic 600 ----- */
+// Шрифт: npm-пакет @fontsource/cormorant-garamond@5.3.0 (OFL-1.1) с jsDelivr. TTFLoader читает WOFF через opentype.js из three.
+const FONT_3D = {
+  ru: 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-cyrillic-600-italic.woff',
+  en: 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-600-italic.woff',
+};
+const fonts3d = {};
+function loadFont3d(lang) {
+  fonts3d[lang] ??= Promise.all([addon('loaders/TTFLoader.js'), addon('loaders/FontLoader.js')])
+    .then(([{ TTFLoader }, { Font }]) => new TTFLoader().loadAsync(FONT_3D[lang]).then((json) => new Font(json)))
+    .catch((e) => { delete fonts3d[lang]; throw e; });
+  return fonts3d[lang];
+}
+// Куда разлетаются буквы: доли полуэкрана x, y; глубина z; масштаб; закрутка.
+const GLYPH_SCATTER = [
+  [-0.74, 0.5, -2.5, 2.6, 0.9], [0.56, 0.62, -4, 3.1, -0.7], [-0.12, -0.08, -6, 4.2, 0.5], [0.8, -0.36, -3, 2.8, -1.1],
+  [-0.82, -0.56, -1.5, 2.2, 1.3], [0.14, 0.74, -5, 3.6, -0.4], [0.34, -0.74, -2, 2.4, 0.8],
+];
+
+async function createGlyph({ stage, reduce, theme, lang, progress }) {
+  const THREE = await needThree();
+  const [{ TextGeometry }, font0] = await Promise.all([addon('geometries/TextGeometry.js'), loadFont3d(lang)]);
+  const host = stage.querySelector('.scene-canvas');
+  const gl = makeGL(THREE, host, () => (isPhone() ? 2 : 1.5));
+  const { renderer } = gl;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+  camera.position.z = CAM_Z;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  let envRT = null;
+  const face = new THREE.MeshPhysicalMaterial({ color: LIME, roughness: 0.24, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, emissive: LIME });
+  const side = new THREE.MeshPhysicalMaterial({ roughness: 0.32, metalness: 0.55, clearcoat: 0.5 });
+  const word = new THREE.Group();
+  scene.add(word);
+  let letters = [], box = { w: 1, h: 1 };
+
+  // Каждая буква — свой меш с центром в середине буквы: так она вращается вокруг себя и разлетается отдельно.
+  function build(font, text) {
+    letters.forEach((l) => { word.remove(l.mesh); l.mesh.geometry.dispose(); });
+    letters = [];
+    let x = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    [...text].forEach((ch, i) => {
+      const g = font.data.glyphs[ch];
+      const adv = g ? g.ha / font.data.resolution : 0.4;
+      const geo = new TextGeometry(ch, { font, size: 1, depth: 0.2, curveSegments: isPhone() ? 5 : 8, bevelEnabled: true, bevelThickness: 0.028, bevelSize: 0.016, bevelSegments: 2 });
+      geo.computeBoundingBox();
+      const c = geo.boundingBox.getCenter(new THREE.Vector3());
+      geo.translate(-c.x, -c.y, -c.z);
+      const half = geo.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+      minX = Math.min(minX, x + c.x - half.x); maxX = Math.max(maxX, x + c.x + half.x);
+      minY = Math.min(minY, c.y - half.y); maxY = Math.max(maxY, c.y + half.y);
+      const mesh = new THREE.Mesh(geo, [face, side]);
+      word.add(mesh);
+      letters.push({ mesh, hx: x + c.x, hy: c.y, tx: 0, ty: 0, i });
+      x += adv;
+    });
+    box = { w: maxX - minX, h: maxY - minY };
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    letters.forEach((l) => { l.hx -= cx; l.hy -= cy; });
+  }
+
+  function setTheme(th) {
+    envRT?.dispose();
+    envRT = buildEnv(THREE, pmrem, th);
+    scene.environment = envRT.texture;
+    face.emissiveIntensity = th === 'light' ? 0.22 : 0.42;
+    side.color.set(th === 'light' ? '#3E5600' : '#56730A');
+    runner?.kick();
+  }
+
+  const ptr = trackPointer(reduce);
+  function draw(t) {
+    const w = host.clientWidth, h = host.clientHeight;
+    const m = viewMap(THREE, w, h);
+    const c = progress.c.get();
+    const useCta = c > 0.001;
+    const r = rectOf(useCta ? '[data-anchor="cta"]' : '[data-anchor="word"]');
+    if (!r || !letters.length) { renderer.clear(); return; }
+    // Слово вписано в ячейку заголовка (или в место в финале) по ширине и высоте.
+    const s = Math.min((r.width * 0.96) / box.w, (r.height / box.h) * 0.98) * m.u;
+    word.position.set(m.x(r.left + r.width / 2), m.y(r.top + r.height / 2), 0);
+    word.scale.setScalar(s);
+    const k = reduce ? 0 : useCta ? 1 - c : progress.a.get();
+    ptr.step(0.07);
+    const P = ptr.p;
+    word.rotation.set(P.sy * 0.22 * (1 - k), P.sx * 0.32 * (1 - k), (isPhone() && !useCta ? -0.06 : 0) * (1 - k));
+    const n = letters.length;
+    for (const l of letters) {
+      const S = GLYPH_SCATTER[l.i % GLYPH_SCATTER.length];
+      const e = easeInOut(clamp01((k - (l.i / Math.max(1, n - 1)) * 0.25) / 0.75));
+      // Буквы догоняют курсор с задержкой по порядку: по слову идёт волна.
+      const lag = 0.1 - l.i * 0.009;
+      l.tx += (P.y * 0.5 - l.tx) * lag;
+      l.ty += (P.x * 0.7 - l.ty) * lag;
+      const bob = reduce ? 0 : Math.sin(t * 1.1 + l.i * 0.8) * 0.014 * (1 - e);
+      const sx = (S[0] * m.halfW - word.position.x) / s, sy = (S[1] * m.halfH - word.position.y) / s, sz = S[2] / s;
+      l.mesh.position.set(lerp(l.hx, sx, e), lerp(l.hy + bob, sy, e), lerp(0, sz, e));
+      l.mesh.scale.setScalar(lerp(1, S[3], e));
+      const idle = reduce ? 0 : Math.sin(t * 0.7 + l.i) * 0.05;
+      l.mesh.rotation.set(l.tx * (1 - e) + e * S[4] * 0.6, l.ty * (1 - e) + idle * (1 - e) + e * S[4], e * S[4] * 0.4);
+    }
+    renderer.render(scene, camera);
+  }
+
+  build(font0, WORD3D[lang]);
+  const runner = createRunner({ stage, layers: [stage], reduce, progress, draw });
+  setTheme(theme);
+  gl.fit(camera);
+  const ro = new ResizeObserver(() => { gl.fit(camera); runner.kick(); });
+  ro.observe(host);
+  runner.sync();
+  draw(0);
+
+  return {
+    setTheme,
+    setLang(l) { loadFont3d(l).then((f) => { build(f, WORD3D[l]); runner.kick(); }).catch((e) => console.warn('Шрифт 3D-слова не загрузился:', e.message)); },
+    dispose() {
+      runner.dispose(); ro.disconnect(); ptr.dispose();
+      letters.forEach((l) => l.mesh.geometry.dispose());
+      face.dispose(); side.dispose(); envRT?.dispose(); pmrem.dispose(); gl.dispose();
+    },
+  };
+}
+const WORD3D = { ru: 'вручную', en: 'hand' };
+
+/* ----- Концепция 2. «Мастерская»: окно сайта, телефон с Mini App, сообщения бота ----- */
+// Одна сцена, два холста: задний под заголовком, передний над ним. Деталь рисуется на переднем, когда она ближе плоскости текста.
+// Раскладка: f — доли полуширины и полувысоты сцены hero и глубина в полувысотах, s — высота детали в долях сцены, r — наклон.
+const WS_DESK = {
+  win: { f: [-0.68, 0.28, -1.1], s: 0.6, r: [-0.08, 0.42, 0.03] },
+  phone: { f: [0.77, -0.06, 0.9], s: 0.76, r: [0.04, -0.5, 0.07] },
+  bin: { f: [-0.34, -0.7, 0.75], s: 0.15, r: [0.05, 0.28, -0.05] },
+  bout: { f: [0.2, 0.74, -0.5], s: 0.14, r: [-0.06, -0.2, 0.04] },
+  cursor: { f: [0.1, -0.34, 1.3], s: 0.12, r: [0.1, -0.3, -0.12] },
+  toggle: { f: [-0.96, -0.5, -0.3], s: 0.08, r: [0.3, 0.5, 0.1] },
+  send: { f: [0.97, 0.66, -0.6], s: 0.1, r: [0.2, -0.5, 0] },
+};
+const WS_PHONE = {
+  win: { f: [0.42, 0.7, -1.0], s: 0.27, r: [-0.08, -0.38, 0.03] },
+  phone: { f: [0.7, -0.6, 0.8], s: 0.42, r: [0.04, -0.42, 0.08] },
+  bin: { f: [-0.42, -0.76, 0.7], s: 0.08, r: [0.05, 0.3, -0.05] },
+  bout: { f: [-0.56, 0.84, -0.5], s: 0.065, r: [-0.06, 0.2, 0.04] },
+  cursor: { f: [0.2, -0.5, 1.2], s: 0.065, r: [0.1, -0.3, -0.12] },
+  toggle: { f: [-0.86, 0.66, -0.3], s: 0.045, r: [0.3, 0.5, 0.1] },
+  send: { f: [0.9, 0.16, -0.6], s: 0.055, r: [0.2, -0.5, 0] },
+};
+// Разлёт: доли полуэкрана x, y; глубина; множитель масштаба; закрутка.
+const WS_SCATTER = {
+  win: [-0.78, 0.56, -3, 1.9, 0.6], phone: [0.72, -0.24, -2, 1.7, -0.8], bin: [-0.42, -0.78, -1, 2.2, 0.5], bout: [0.36, 0.82, -4, 2.4, -0.4],
+  cursor: [0.04, 0.12, -2, 3, 1.2], toggle: [-0.86, -0.08, -5, 3.5, 0.9], send: [0.9, 0.62, -3, 3, -0.7],
+};
+
+function roundRectPath(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function fillRR(ctx, x, y, w, h, r, fill) { roundRectPath(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
+function text(ctx, s, x, y, font, color, align = 'left') { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, x, y); }
+
+const PAINT = {
+  // Окно браузера: сайт записи с лаймовой кнопкой.
+  win(x, w, h, T, S) {
+    fillRR(x, 0, 0, w, h, 34, T.bgRaised);
+    x.save(); roundRectPath(x, 0, 0, w, h, 34); x.clip();
+    x.fillStyle = T.surface; x.fillRect(0, 0, w, 76);
+    x.restore();
+    [42, 72, 102].forEach((cx) => { x.beginPath(); x.arc(cx, 38, 9, 0, 7); x.fillStyle = T.ink3; x.fill(); });
+    fillRR(x, 150, 18, 440, 40, 20, T.bg);
+    text(x, S.url, 176, 46, '500 22px Onest', T.ink2);
+    text(x, S.winLabel, 64, 160, '600 20px Onest', T.ink2);
+    text(x, S.winH[0], 64, 246, '700 62px Unbounded', T.ink);
+    text(x, S.winH[1], 64, 318, '700 62px Unbounded', T.ink);
+    fillRR(x, 64, 360, 430, 16, 8, T.surfaceHi);
+    fillRR(x, 64, 392, 330, 16, 8, T.surfaceHi);
+    fillRR(x, 64, 450, 250, 70, 35, T.accent);
+    text(x, S.winBtn, 189, 495, '600 27px Onest', T.accentInk, 'center');
+    const g = x.createLinearGradient(640, 120, 1180, 760);
+    g.addColorStop(0, T.limeHi); g.addColorStop(0.45, T.accent); g.addColorStop(1, T.limeDeep);
+    fillRR(x, 640, 120, 540, 620, 30, g);
+    x.beginPath(); x.arc(910, 440, 150, 0, 7); x.fillStyle = 'rgba(11,12,10,.14)'; x.fill();
+    fillRR(x, 64, 580, 250, 160, 22, T.surface);
+    fillRR(x, 334, 580, 250, 160, 22, T.surface);
+  },
+  // Телефон: Mini App записи. Углы прозрачные, под скругление корпуса.
+  phone(x, w, h, T, S) {
+    fillRR(x, 0, 0, w, h, 62, T.bgRaised);
+    fillRR(x, w / 2 - 70, 22, 140, 36, 18, '#000');
+    text(x, S.appTitle, 44, 160, '700 50px Unbounded', T.ink);
+    text(x, S.appSub, 44, 212, '500 28px Onest', T.ink2);
+    S.slots.forEach((s, i) => {
+      const y = 260 + i * 124, on = i === 1;
+      fillRR(x, 36, y, w - 72, 100, 26, on ? T.accent : T.surface);
+      text(x, s, 70, y + 64, '600 36px Unbounded', on ? T.accentInk : T.ink);
+      text(x, on ? S.picked : S.free, w - 70, y + 62, '500 26px Onest', on ? T.accentInk : T.ink2, 'right');
+    });
+    fillRR(x, 36, h - 160, w - 72, 104, 52, T.ink);
+    text(x, S.appBtn, w / 2, h - 96, '600 32px Onest', T.bg, 'center');
+  },
+  bin(x, w, h, T, S) {
+    text(x, S.botTop, 70, 104, '500 46px Onest', T.ink2);
+    text(x, S.botText, 70, 186, '600 62px Onest', T.ink);
+  },
+  bout(x, w, h, T, S) { text(x, S.reply, w / 2, h / 2 + 26, '700 72px Onest', T.accentInk, 'center'); },
+  send(x, w, h, T) {
+    x.strokeStyle = T.accentInk; x.lineWidth = 22; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(w * 0.32, h * 0.68); x.lineTo(w * 0.68, h * 0.32); x.moveTo(w * 0.4, h * 0.32); x.lineTo(w * 0.68, h * 0.32); x.lineTo(w * 0.68, h * 0.6); x.stroke();
+  },
+};
+
+async function createWorkshop({ stage, front, reduce, theme, lang, progress }) {
+  const THREE = await needThree();
+  const [{ RoundedBoxGeometry }] = await Promise.all([
+    addon('geometries/RoundedBoxGeometry.js'),
+    document.fonts.load('700 40px Unbounded'), document.fonts.load('600 40px Onest'), document.fonts.load('500 40px Onest'),
+  ]);
+  const host = stage.querySelector('.scene-canvas');
+  const prMax = () => (isPhone() ? 2 : 1.5);
+  const back = makeGL(THREE, host, prMax);
+  const fore = makeGL(THREE, front, prMax);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+  camera.position.z = CAM_Z;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x2a2f20, 1.5);
+  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  key.position.set(-3, 5, 6);
+  const rim = new THREE.DirectionalLight(LIME, 1.1);
+  rim.position.set(5, -2, -3);
+  [hemi, key, rim].forEach((l) => { l.layers.enableAll(); scene.add(l); });
+
+  const disposables = [];
+  const keep = (o) => { disposables.push(o); return o; };
+  const textures = [];
+  let T = themeTokens(), S = copy[lang].ws;
+  function canvasTex(w, h, paint) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    const tex = keep(new THREE.CanvasTexture(c));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const redraw = () => { ctx.clearRect(0, 0, w, h); paint(ctx, w, h, T, S); tex.needsUpdate = true; };
+    textures.push(redraw);
+    redraw();
+    return tex;
+  }
+  const screen = (w, h, tex, z) => {
+    const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false })));
+    m.position.z = z;
+    return m;
+  };
+  function pill(w, h, r) {
+    const s = new THREE.Shape();
+    const x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
+    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    const g = keep(new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 10 }));
+    g.center();
+    return g;
+  }
+
+  const mBody = keep(new THREE.MeshStandardMaterial({ roughness: 0.55 }));
+  const mPhone = keep(new THREE.MeshStandardMaterial({ color: '#1A1C17', roughness: 0.35, metalness: 0.5 }));
+  const mLime = keep(new THREE.MeshStandardMaterial({ color: LIME, roughness: 0.35, emissive: LIME, emissiveIntensity: 0.12 }));
+  const mInk = keep(new THREE.MeshStandardMaterial({ roughness: 0.4 }));
+  const mKnob = keep(new THREE.MeshStandardMaterial({ color: '#F4F1E8', roughness: 0.3 }));
+
+  const build = {
+    win() {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(keep(new RoundedBoxGeometry(1.55, 1, 0.06, 4, 0.03)), mBody));
+      g.add(screen(1.5, 0.96, canvasTex(1240, 800, PAINT.win), 0.031));
+      return g;
+    },
+    phone() {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(keep(new RoundedBoxGeometry(0.49, 1, 0.05, 4, 0.024)), mPhone));
+      g.add(screen(0.455, 0.962, canvasTex(540, 1140, PAINT.phone), 0.026));
+      return g;
+    },
+    bin() {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(pill(3.8, 1, 0.42), mBody));
+      g.add(screen(3.8, 1, canvasTex(1216, 320, PAINT.bin), 0.135));
+      return g;
+    },
+    bout() {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(pill(2.5, 1, 0.42), mLime));
+      g.add(screen(2.5, 1, canvasTex(800, 320, PAINT.bout), 0.135));
+      return g;
+    },
+    cursor() {
+      const s = new THREE.Shape();
+      [[0, 0], [0, -1], [0.27, -0.74], [0.45, -1.12], [0.6, -1.05], [0.42, -0.68], [0.76, -0.68]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+      const geo = keep(new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 }));
+      geo.center();
+      return new THREE.Mesh(geo, mInk);
+    },
+    toggle() {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(keep(new RoundedBoxGeometry(1.9, 1, 0.36, 6, 0.17)), mLime));
+      const k = new THREE.Mesh(keep(new THREE.SphereGeometry(0.38, 32, 16)), mKnob);
+      k.position.set(0.45, 0, 0.2);
+      g.add(k);
+      return g;
+    },
+    send() {
+      const g = new THREE.Group();
+      const disc = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.5, 0.5, 0.18, 48)), mLime);
+      disc.rotation.x = Math.PI / 2;
+      g.add(disc, screen(0.8, 0.8, canvasTex(256, 256, PAINT.send), 0.095));
+      return g;
+    },
+  };
+  const ids = Object.keys(WS_DESK);
+  const parts = ids.map((id, i) => {
+    const obj = build[id]();
+    scene.add(obj);
+    return { id, obj, i, layer: 0 };
+  });
+  const setLayer = (p, n) => { if (p.layer === n) return; p.layer = n; p.obj.traverse((o) => o.layers.set(n)); };
+
+  // Цвета берутся из токенов CSS, а тема на <html> меняется внутри View Transition чуть позже: ждём атрибут.
+  let mo = null;
+  function setTheme(th) {
+    mo?.disconnect();
+    const d = document.documentElement;
+    if (th && d.dataset.theme !== th) {
+      mo = new MutationObserver(() => { if (d.dataset.theme === th) { mo.disconnect(); applyTheme(); } });
+      mo.observe(d, { attributes: true, attributeFilter: ['data-theme'] });
+      return;
+    }
+    applyTheme();
+  }
+  function applyTheme() {
+    T = themeTokens();
+    const light = document.documentElement.dataset.theme === 'light';
+    mBody.color.set(T.surfaceHi);
+    mInk.color.set(light ? '#15170F' : '#F0F2EA');
+    hemi.intensity = light ? 1.2 : 1.5;
+    hemi.groundColor.set(light ? '#B9B5A6' : '#2a2f20');
+    textures.forEach((r) => r());
+    runner?.kick();
+  }
+
+  const ptr = trackPointer(reduce);
+  function draw(t) {
+    const w = host.clientWidth, h = host.clientHeight;
+    const m = viewMap(THREE, w, h);
+    const c = progress.c.get();
+    const useCta = c > 0.001;
+    const r = rectOf(useCta ? '[data-anchor="cta"]' : '[data-anchor="hero"]');
+    if (!r) return;
+    const k = reduce ? 0 : useCta ? 1 - c : progress.a.get();
+    const L = isPhone() ? WS_PHONE : WS_DESK;
+    const cx = m.x(r.left + r.width / 2), cy = m.y(r.top + r.height / 2), H = r.height * m.u, W = r.width * m.u;
+    ptr.step(0.05);
+    const P = ptr.p;
+    for (const p of parts) {
+      const d = L[p.id], Sc = WS_SCATTER[p.id];
+      // Сборка при загрузке: детали прилетают из глубины по очереди. Под reduced motion сразу собраны.
+      const ip = reduce ? 1 : easeOut(clamp01((t - 0.1 - p.i * 0.08) / 1.2));
+      const e = easeInOut(clamp01((k - p.i * 0.04) / 0.75));
+      const hz = d.f[2] * H * 0.5;
+      const fx = useCta ? 0.8 : 1; // в финале место уже, детали ближе к центру
+      const home = [
+        cx + d.f[0] * W * 0.5 * fx + P.sx * hz * 0.08 + (1 - ip) * d.f[0] * W * 0.5,
+        cy + d.f[1] * H * 0.5 - P.sy * hz * 0.08 + (1 - ip) * d.f[1] * H * 0.4 + (reduce ? 0 : Math.sin(t * 0.9 + p.i * 1.7) * H * 0.012),
+        hz - (1 - ip) * H * 0.8,
+      ];
+      p.obj.position.set(lerp(home[0], Sc[0] * m.halfW, e), lerp(home[1], Sc[1] * m.halfH, e), lerp(home[2], Sc[2], e));
+      p.obj.scale.setScalar(d.s * H * lerp(1, Sc[3], e) * (0.9 + 0.1 * ip));
+      p.obj.rotation.set(d.r[0] + P.sy * 0.1 + e * Sc[4] * 0.5 + (1 - ip) * 0.6, d.r[1] + P.sx * 0.16 + e * Sc[4], d.r[2] + e * Sc[4] * 0.3);
+      setLayer(p, !useCta && e < 0.3 && p.obj.position.z > 0 ? 2 : 1);
+    }
+    camera.layers.set(1);
+    back.renderer.render(scene, camera);
+    camera.layers.set(2);
+    fore.renderer.render(scene, camera);
+  }
+
+  const runner = createRunner({ stage, layers: [stage, front], reduce, progress, draw });
+  applyTheme();
+  const fit = () => { back.fit(camera); fore.fit(camera); runner.kick(); };
+  fit();
+  const ro = new ResizeObserver(fit);
+  ro.observe(host);
+  runner.sync();
+  draw(0);
+
+  return {
+    setTheme,
+    setLang(l) { S = copy[l].ws; textures.forEach((r) => r()); runner.kick(); },
+    dispose() {
+      runner.dispose(); ro.disconnect(); ptr.dispose(); mo?.disconnect();
+      disposables.forEach((o) => o.dispose());
+      back.dispose(); fore.dispose();
+      front.style.opacity = '';
+    },
+  };
+}
+
+/* ----- Концепция 3. «Жидкий лайм»: поле-шейдер, буквы заголовка — окна в него ----- */
+// Буквы вырезает SVG-маска в разметке (чёткие края при любом разрешении), шейдер только красит жидкость под ними.
+// Поэтому буфер поля в два раза меньше экрана: жидкость мягкая, а края букв всё равно резкие.
+const LIQ_FRAG = `
+precision highp float;
+uniform vec2 uRes; uniform float uPR, uTime, uFlood, uPool, uOpen;
+uniform vec4 uRect[3]; uniform vec4 uPoolRect; uniform vec4 uV[8];
+uniform vec3 uC0, uC1, uC2, uC3;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
+  return v;
+}
+float inRect(vec2 px, vec4 r) { vec2 d = abs(px - (r.xy + r.zw * 0.5)) - r.zw * 0.5; return step(max(d.x, d.y), 0.0); }
+float roundBox(vec2 px, vec4 r, float rad) {
+  vec2 d = abs(px - (r.xy + r.zw * 0.5)) - (r.zw * 0.5 - rad);
+  return 1.0 - smoothstep(-1.0, 1.0, length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - rad);
+}
+void main() {
+  vec2 px = gl_FragCoord.xy / uPR;
+  float vis = 0.0;
+  for (int i = 0; i < 3; i++) vis = max(vis, inRect(px, uRect[i]));
+  vis *= 1.0 - uOpen; // маска букв растворяется в заливку фона
+  float pool = 0.0;
+  if (uPool > 0.001) {
+    float lvl = uPoolRect.y + uPoolRect.w * (0.08 + 0.84 * uPool) + sin(px.x / 90.0 + uTime * 1.3) * 10.0 * uPool + sin(px.x / 37.0 - uTime * 2.1) * 3.0;
+    pool = roundBox(px, uPoolRect, 22.0) * smoothstep(lvl + 1.0, lvl - 1.0, px.y);
+  }
+  float alpha = max(vis, max(uFlood, pool));
+  if (alpha < 0.002) { gl_FragColor = vec4(0.0); return; }
+  // Курсор и палец «размешивают»: каждая точка следа сдвигает поле по направлению движения и чуть закручивает.
+  vec2 disp = vec2(0.0);
+  for (int i = 0; i < 8; i++) {
+    vec2 d = px - uV[i].xy;
+    float fall = exp(-dot(d, d) / 26000.0);
+    disp += (uV[i].zw + 0.5 * vec2(-uV[i].w, uV[i].z)) * fall;
+  }
+  vec2 p = (px - disp * 2.2) / 430.0;
+  float t = uTime * 0.07;
+  vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3) - t));
+  vec2 r = vec2(fbm(p + 3.5 * q + vec2(1.7, 9.2) + t * 1.3), fbm(p + 3.5 * q + vec2(8.3, 2.8) - t));
+  float f = fbm(p + 3.0 * r);
+  vec3 col = mix(uC1, uC2, smoothstep(0.25, 0.72, f));
+  col = mix(col, uC0, smoothstep(0.62, 0.98, length(q)) * 0.6);
+  col = mix(col, uC3, smoothstep(0.6, 0.95, r.y) * 0.85);
+  float iso = abs(fract(f * 7.0) - 0.5);
+  col = mix(col, uC3, (1.0 - smoothstep(0.0, 0.05, iso)) * 0.2);
+  gl_FragColor = vec4(col * alpha, alpha);
+}`;
+// Палитры в sRGB (без пересчёта в линейное): в тёмной лайм с тёмными прожилками, в светлой тёмные чернила с лаймовыми.
+const LIQ_PAL = {
+  dark: ['#1C2603', '#6C8F05', '#C8FF2E', '#F2FFC8'],
+  light: ['#2A3A04', '#15170F', '#3D5206', '#C8FF2E'],
+};
+const hex3 = (THREE, h) => { const c = parseInt(h.slice(1), 16); return new THREE.Vector3(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255); };
+
+async function createLiquid({ stage, reduce, theme, progress }) {
+  const THREE = await needThree();
+  const host = stage.querySelector('.scene-canvas');
+  const gl = makeGL(THREE, host, () => Math.max(0.75, dprCap() * 0.5));
+  const { renderer } = gl;
+  const camera = new THREE.Camera();
+  const v4 = () => new THREE.Vector4();
+  const U = {
+    uRes: { value: new THREE.Vector2() }, uPR: { value: 1 }, uTime: { value: 0 }, uFlood: { value: 0 }, uPool: { value: 0 }, uOpen: { value: 0 },
+    uRect: { value: [v4(), v4(), v4()] }, uPoolRect: { value: v4() }, uV: { value: Array.from({ length: 8 }, v4) },
+    uC0: { value: new THREE.Vector3() }, uC1: { value: new THREE.Vector3() }, uC2: { value: new THREE.Vector3() }, uC3: { value: new THREE.Vector3() },
+  };
+  const geo = new THREE.PlaneGeometry(2, 2);
+  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: LIQ_FRAG, depthTest: false, depthWrite: false });
+  const quad = new THREE.Mesh(geo, mat);
+  quad.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(quad);
+
+  function setTheme(th) {
+    LIQ_PAL[th === 'light' ? 'light' : 'dark'].forEach((h, i) => U[`uC${i}`].value.copy(hex3(THREE, h)));
+    runner?.kick();
+  }
+
+  // След указателя: 8 точек с направлением движения, затухают за ~1.5 с. Без движения 2.5 с поле мешает «призрак».
+  const trail = Array.from({ length: 8 }, () => ({ x: -1e4, y: -1e4, vx: 0, vy: 0 }));
+  let ti = 0, last = null, lastMove = -1e9;
+  const push = (x, y, vx, vy) => { const v = trail[ti++ % 8]; v.x = x; v.y = y; v.vx = vx; v.vy = vy; };
+  const onMove = (e) => {
+    const x = e.clientX, y = innerHeight - e.clientY;
+    if (last) {
+      const dx = x - last.x, dy = y - last.y;
+      if (dx * dx + dy * dy > 9) { push(x, y, Math.max(-60, Math.min(60, dx)), Math.max(-60, Math.min(60, dy))); last = { x, y }; }
+    } else last = { x, y };
+    lastMove = performance.now();
+  };
+  const onLeave = () => { last = null; };
+  if (!reduce) { addEventListener('pointermove', onMove, { passive: true }); addEventListener('pointerup', onLeave, { passive: true }); }
+
+  const rows = () => [...document.querySelectorAll('[data-liquid-rect]')].slice(0, 3);
+  const flood = () => { const a = progress.a.get(); return visibility(a, progress.p.get(), 0) * smooth(0, 0.5, a) * (a > 0 ? 1 : 0); };
+  const pool = () => smooth(0.12, 0.85, progress.c.get());
+  const rowsOnScreen = () => progress.a.get() < 0.6 && rows().some((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+  const visible = () => Math.max(rowsOnScreen() ? 1 : 0, flood(), pool());
+
+  let frame = 0;
+  function draw(t) {
+    const w = host.clientWidth, h = host.clientHeight;
+    U.uRes.value.set(w, h);
+    U.uPR.value = renderer.getPixelRatio();
+    U.uTime.value = reduce ? 14 : t;
+    rows().forEach((el, i) => { const r = el.getBoundingClientRect(); U.uRect.value[i].set(r.left + 1, h - r.bottom + 1, r.width - 2, r.height - 2); });
+    for (let i = rows().length; i < 3; i++) U.uRect.value[i].set(-10, -10, 0, 0);
+    const pr = rectOf('[data-anchor="cta"]');
+    if (pr) U.uPoolRect.value.set(pr.left, h - pr.bottom, pr.width, pr.height);
+    U.uFlood.value = flood() * 0.7;
+    U.uOpen.value = smooth(0.05, 0.6, progress.a.get());
+    document.documentElement.style.setProperty('--q-open', U.uOpen.value.toFixed(3));
+    U.uPool.value = pool();
+    if (!reduce) {
+      const now = performance.now();
+      if (now - lastMove > 2500 && frame++ % 5 === 0) {
+        const r0 = rows()[0]?.getBoundingClientRect();
+        if (r0 && r0.bottom > 0) {
+          const gx = r0.left + r0.width * (0.5 + 0.42 * Math.sin(t * 0.37)), gy = h - (r0.top + r0.height * (0.5 + 0.6 * Math.sin(t * 0.53)));
+          push(gx, gy, 14 * Math.cos(t * 0.37), 10 * Math.cos(t * 0.53));
+        }
+      }
+      trail.forEach((v, i) => { v.vx *= 0.965; v.vy *= 0.965; U.uV.value[i].set(v.x, v.y, v.vx, v.vy); });
+    }
+    renderer.render(scene, camera);
+  }
+
+  const runner = createRunner({ stage, reduce, progress, visible, draw });
+  setTheme(theme);
+  gl.fit();
+  const ro = new ResizeObserver(() => { gl.fit(); runner.kick(); });
+  ro.observe(host);
+  runner.sync();
+  draw(0);
+
+  return {
+    setTheme,
+    dispose() {
+      runner.dispose(); ro.disconnect();
+      removeEventListener('pointermove', onMove); removeEventListener('pointerup', onLeave);
+      geo.dispose(); mat.dispose(); gl.dispose();
+      document.documentElement.style.removeProperty('--q-open');
+    },
+  };
+}
+
+const ENGINES = { glyph: createGlyph, workshop: createWorkshop, liquid: createLiquid };
+
+
+/* ----- Сцена в DOM ----- */
+// data-concept и data-gl ставятся вместе, когда концепция нарисовала первый кадр (ok) или показала статичный фолбэк (off).
+// body[data-gl] переключает фолбэки в разметке hero. Пока новая сцена грузится, data-gl на body нет и 3D-слово не мигает текстом.
+function Stage({ concept, theme, lang, progress, onReady }) {
+  const ref = useRef(null);
+  const frontRef = useRef(null);
+  const api = useRef(null);
+  const reduce = !!useReducedMotion();
+  const now = useRef({ theme, lang });
+  now.current = { theme, lang };
+
+  useEffect(() => {
+    const stage = ref.current;
+    let alive = true;
+    delete stage.dataset.gl;
+    delete stage.dataset.concept;
+    delete document.body.dataset.gl;
+    const done = (gl) => {
+      if (!alive) return;
+      stage.dataset.concept = concept;
+      stage.dataset.gl = gl;
+      document.body.dataset.gl = gl;
+      onReady();
+    };
+    const timer = setTimeout(() => { if (alive && !api.current) { console.warn('3D не ответил за 12 с, показан статичный кадр'); done('off'); alive = false; } }, 12000);
+    ENGINES[concept]({ stage, front: frontRef.current, reduce, progress, ...now.current })
+      .then((e) => {
+        if (!alive) { e.dispose(); return; }
+        api.current = e;
+        done('ok');
+      })
+      .catch((e) => {
+        // Нет WebGL, three.js или шрифта: статичный фолбэк концепции, в консоли только предупреждение.
+        console.warn('3D недоступен, показан статичный фолбэк:', e.message);
+        stage.dataset.visible = '1';
+        stage.dataset.running = '0';
+        done('off');
+      });
+    return () => { alive = false; clearTimeout(timer); api.current?.dispose(); api.current = null; };
+  }, [concept, reduce]);
+
+  useEffect(() => { api.current?.setTheme(theme); }, [theme]);
+  useEffect(() => { api.current?.setLang?.(lang); }, [lang]);
+
+  return html`
+    <div className="scene" key=${concept} ref=${ref} data-stage="" aria-hidden="true"><div className="scene-canvas"></div></div>
+    <div className="scene-front" ref=${frontRef} aria-hidden="true"></div>`;
+}
+
+const touchOnly = () => !!window.matchMedia?.('(hover: none)').matches;
+function Hint({ t, id }) {
+  return html`<span className="hint"><i aria-hidden="true"></i>${t.hints[id][touchOnly() ? 1 : 0]}</span>`;
+}
+
+/* ----- Hero 1. Глиф ----- */
+function HeroGlyph({ t, lang }) {
+  return html`
+    <section className="hero hg" data-section="hero" data-hero="glyph" id="top">
+      <div className="wrap grid12">
+        <div className="top-row"><p className="label">${t.heroLabel}</p><${Hint} t=${t} id="glyph" /></div>
+        <h1>
+          <span className="g-line">${t.h1Lines[0]} <span className="br">${t.h1Lines[1]}</span></span>
+          <span className="g-word" data-anchor="word"><em className="hl" data-fallback="">${t.word}</em></span>
+        </h1>
+        <div className="g-foot">
+          <p className="g-meta">${t.heroMeta}</p>
+          <div className="g-copy">
+            <p className="lead">${t.heroLead}</p>
+            <div className="hero-actions">
+              <${OrderButton} lang=${lang} label=${t.write} />
+              <a className="btn btn-secondary" href="#works">${t.seeWork}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+}
+
+/* ----- Hero 2. Мастерская ----- */
+function HeroWorkshop({ t, lang }) {
+  return html`
+    <section className="hero hw" data-section="hero" data-hero="workshop" id="top">
+      <div className="wrap grid12">
+        <div className="top-row"><p className="label">${t.heroLabel}</p><${Hint} t=${t} id="workshop" /></div>
+        <div className="w-stage" data-anchor="hero">
+          <div className="w-fallback" data-fallback="" aria-hidden="true">
+            <div className="wf wf-win"><span className="bar"><i></i><i></i><i></i></span><span className="body"><i></i><i></i></span></div>
+            <i className="wf wf-bubble out"></i>
+            <div className="wf wf-phone"><i></i></div>
+            <i className="wf wf-bubble in"></i>
+          </div>
+          <h1><span className="w-l">${t.h1[0]}</span> <span className="w-l"><em className="hl">${t.h1[1]}</em></span></h1>
+        </div>
+        <p className="lead w-lead">${t.heroLead}</p>
+        <div className="hero-actions">
+          <${OrderButton} lang=${lang} label=${t.write} />
+          <a className="btn btn-secondary" href="#works">${t.seeWork}</a>
+        </div>
+      </div>
+    </section>`;
+}
+
+/* ----- Hero 3. Жидкий лайм ----- */
+// Строка заголовка: SVG закрашивает фон страницы везде, кроме букв. Сквозь буквы видно поле (или застывший градиент без WebGL).
+const Q_FONTS = {
+  sans: { css: '800 200px Unbounded', family: 'Unbounded', weight: 800, style: 'normal' },
+  serif: { css: 'italic 600 200px "Cormorant Garamond"', family: 'Cormorant Garamond', weight: 600, style: 'italic' },
+};
+function measureRow(text, f) {
+  const c = document.createElement('canvas').getContext('2d');
+  c.font = f.css;
+  const m = c.measureText(text);
+  const pad = 2;
+  return [-m.actualBoundingBoxLeft - pad, -m.actualBoundingBoxAscent - pad, m.actualBoundingBoxLeft + m.actualBoundingBoxRight + pad * 2, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + pad * 2];
+}
+function LiquidRow({ id, text, font, className }) {
+  const f = Q_FONTS[font];
+  const [vb, setVb] = useState(() => (document.fonts.check(f.css, text) ? measureRow(text, f) : null));
+  useLayoutEffect(() => {
+    let alive = true;
+    document.fonts.load(f.css, text).then(() => alive && setVb(measureRow(text, f))).catch(() => {});
+    return () => { alive = false; };
+  }, [text, font]);
+  const box = vb ?? [0, -150, text.length * (font === 'sans' ? 170 : 95), 200];
+  return html`
+    <span className=${'q-row ' + className} data-liquid-rect="">
+      <span className="q-still" data-fallback=""></span>
+      <svg viewBox=${box.map((v) => v.toFixed(1)).join(' ')} aria-hidden="true" focusable="false">
+        <defs>
+          <mask id=${id} maskUnits="userSpaceOnUse" x=${box[0] - 10} y=${box[1] - 10} width=${box[2] + 20} height=${box[3] + 20}>
+            <rect x=${box[0] - 10} y=${box[1] - 10} width=${box[2] + 20} height=${box[3] + 20} fill="#fff" />
+            <text x="0" y="0" fill="#000" style=${{ font: f.css }}>${text}</text>
+          </mask>
+        </defs>
+        <rect className="q-cover" x=${box[0] - 1} y=${box[1] - 1} width=${box[2] + 2} height=${box[3] + 2} mask=${`url(#${id})`} />
+      </svg>
+    </span>`;
+}
+function HeroLiquid({ t, lang }) {
+  return html`
+    <section className="hero hq" data-section="hero" data-hero="liquid" id="top">
+      <div className="wrap grid12">
+        <div className="top-row"><p className="label">${t.heroLabel}</p><${Hint} t=${t} id="liquid" /></div>
+        <h1>
+          <span className="sr-only">${t.h1[0]} ${t.h1[1]}</span>
+          <${LiquidRow} id="qm1" className="q-r1" text=${t.h1Lines[0]} font="sans" />
+          <${LiquidRow} id="qm2" className="q-r2" text=${t.h1Lines[1]} font="sans" />
+          <${LiquidRow} id="qm3" className="q-r3" text=${t.word} font="serif" />
+        </h1>
+        <p className="lead q-lead">${t.heroLead}</p>
+        <div className="q-actions">
+          <${OrderButton} lang=${lang} label=${t.write} />
+          <a className="btn btn-secondary" href="#works">${t.seeWork}</a>
+        </div>
+      </div>
+    </section>`;
+}
+const HEROES = { glyph: HeroGlyph, workshop: HeroWorkshop, liquid: HeroLiquid };
+
+// Заголовок секции перетекает: масштаб 0.94 → 1 и прозрачность 0.25 → 1, пока секция входит в экран.
+function FlowHead({ as = 'h2', className = '', children }) {
+  const ref = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.55'] });
+  const opacity = useTransform(scrollYProgress, [0, 1], [0.25, 1]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.94, 1]);
+  const Tag = motion[as];
+  return html`<${Tag} ref=${ref} className=${'flow-head ' + className} style=${reduce ? { opacity } : { opacity, scale }}>${children}<//>`;
+}
+
+/* ----- Панель концепций ----- */
+function Panel({ t, concept, setConcept }) {
+  const [collapsed, setCollapsed] = useState(false);
+  return html`
+    <aside className="opts glass" data-options-panel="" aria-label=${t.panel.legend} data-collapsed=${collapsed ? '' : undefined}>
+      <fieldset id="opt-concept">
+        <legend>${t.panel.legend}</legend>
+        ${CONCEPTS.map((id, i) => html`
+          <label key=${id} className="opt" data-concept-option="" data-concept=${id}>
+            <input type="radio" name="concept" value=${id} checked=${concept === id} onChange=${() => setConcept(id)} />
+            <span className="no" aria-hidden="true">${i + 1}</span>
+            <span className="nm">${t.concepts[id][0]}</span>
+            <span className="idea">${t.concepts[id][1]}</span>
+          </label>`)}
+      </fieldset>
+      <button className="opts-toggle" type="button" aria-expanded=${!collapsed} aria-controls="opt-concept" onClick=${() => setCollapsed((c) => !c)}>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d=${collapsed ? 'M4 6l4 4 4-4' : 'M4 10l4-4 4 4'} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <span className="t">${collapsed ? t.panel.show : t.panel.hide}</span>
+      </button>
+      <p className="now" aria-live="polite">${t.concepts[concept][0]}: ${t.concepts[concept][1]}</p>
+    </aside>`;
+}
+
+/* ----- Страница ----- */
+function Home({ lang, setLang, theme, concept }) {
+  const t = copy[lang];
+  const aboutRef = useRef(null);
+  const worksRef = useRef(null);
+  const ctaRef = useRef(null);
+  const enter = ['start end', 'start start'];
+  const { scrollYProgress: a } = useScroll({ target: aboutRef, offset: enter });
+  const { scrollYProgress: p } = useScroll({ target: worksRef, offset: enter });
+  const { scrollYProgress: c } = useScroll({ target: ctaRef, offset: enter });
+  const progress = React.useMemo(() => ({ a, p, c }), [a, p, c]);
+  const onReady = () => { document.body.dataset.ready = ''; };
+  const Hero = HEROES[concept];
+  return html`
+    <${Stage} concept=${concept} theme=${theme} lang=${lang} progress=${progress} onReady=${onReady} />
+    <${Reveal} key="content">
+      <main id="main">
+        <${Hero} key=${concept} t=${t} lang=${lang} />
+        <section className="about" data-section="about" id="about" ref=${aboutRef}>
+          <div className="wrap grid12">
+            <div className="about-head">
+              <p className="label">${t.aboutLabel}</p>
+              <${FlowHead}>${Hl(t.aboutH)}<//>
+            </div>
+            <div className="phrases">
+              ${t.about.map((line, i) => html`<p key=${i} className="phrase"><span className="n" aria-hidden="true">0${i + 1}</span><span className="t">${line}</span></p>`)}
+            </div>
+          </div>
+        </section>
+        <section className="works" data-section="works" id="works" ref=${worksRef}>
+          <div className="wrap grid12">
+            <p className="label">${t.worksLabel}</p>
+            <${FlowHead}>${Hl(t.worksH)}<//>
+            <div className="works-side">
+              <p>${t.worksLead}</p>
+              <a className="link" href=${PORTFOLIO_URL}>${t.allWork} →</a>
+            </div>
+          </div>
+        </section>
+        <section className="cta" data-section="cta" id="order" ref=${ctaRef}>
+          <div className="wrap grid12">
+            <div className="cta-text">
+              <p className="label">${t.ctaLabel}</p>
+              <${FlowHead}>${Hl(t.ctaH)}<//>
+              <p className="lead">${t.ctaLead}</p>
+              <${OrderButton} lang=${lang} label=${t.write} />
+            </div>
+            <div className="cta-anchor" data-anchor="cta" aria-hidden="true"></div>
+          </div>
+        </section>
+      </main>
+      <footer className="site-footer">
+        <div className="wrap">
+          <span>${t.footer}</span>
+          <div className="links">
+            <a className="link" href=${PRIVACY_URL}>${t.privacy}</a>
+            <${LangSwitch} lang=${lang} setLang=${setLang} />
+          </div>
+        </div>
+      </footer>
+    <//>`;
+}
+
+function PageSkeleton() {
+  const B = Skeleton.Bone;
+  return html`
+    <${Skeleton} className="wrap grid12 page-sk">
+      <${B} w="22%" h=${12} />
+      <${B} w="56%" h="clamp(2.6rem, 6.4vw, 6.5rem)" r=${16} />
+      <${B} w="100%" h="clamp(4.5rem, 20vw, 18rem)" r=${22} />
+      <${B} w="40%" h=${22} style=${{ justifySelf: 'end' }} />
+      <${B} w=${230} h=${52} r=${999} style=${{ justifySelf: 'end' }} />
+    <//>`;
+}
+
+// Шрифты hero грузятся заранее: строки «Жидкого лайма» меряются по ним, текстуры «Мастерской» рисуются ими.
+const fontsReady = Promise.all(['800 200px Unbounded', '700 40px Unbounded', '600 40px Onest', 'italic 600 200px "Cormorant Garamond"']
+  .map((f) => document.fonts.load(f))).catch(() => {});
+
+function Page({ lang, setLang, theme, concept }) {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    const cap = new Promise((r) => setTimeout(r, 2500));
+    Promise.all([new Promise((r) => setTimeout(r, 600)), Promise.race([fontsReady, cap])]).then(() => alive && setLoading(false));
+    return () => { alive = false; };
+  }, []);
+  return html`
+    <div className="stack" aria-busy=${loading}>
+      <${AnimatePresence} initial=${false}>
+        ${loading ? html`<${PageSkeleton} key="sk" />` : html`<${Home} key="home" lang=${lang} setLang=${setLang} theme=${theme} concept=${concept} />`}
+      <//>
+    </div>`;
+}
+
+function App() {
+  const q = new URLSearchParams(location.search);
+  const [lang, setLang] = useState('ru');
+  const [concept, setConceptState] = useState(() => (CONCEPTS.includes(q.get('concept')) ? q.get('concept') : CONCEPTS[0]));
+  const showPanel = q.get('panel') !== '0';
+  const theme = useTheme();
+  const setConcept = (id) => {
+    setConceptState(id);
+    const u = new URL(location.href);
+    u.searchParams.set('concept', id);
+    history.replaceState(null, '', u);
+  };
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = copy[lang].title;
+  }, [lang]);
+  useEffect(() => {
+    if (showPanel) document.body.dataset.panel = '';
+  }, []);
+  return html`
+    <${MotionConfig} reducedMotion="user">
+      <a className="btn btn-secondary btn-sm glass skip" href="#main">${copy[lang].skip}</a>
+      <${MenuCapsule} lang=${lang} setLang=${setLang} theme=${theme} />
+      <${Page} lang=${lang} setLang=${setLang} theme=${theme.theme} concept=${concept} />
+      ${showPanel && html`<${Panel} t=${copy[lang]} concept=${concept} setConcept=${setConcept} />`}
+    <//>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>

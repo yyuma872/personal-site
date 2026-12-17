@@ -1,0 +1,84 @@
+/* Портфолио: из design/mockups/02-portfolio.html. Шапка и сетка 12 колонок общие с doc.css (.doc-main, .doc-grid). */
+.pf-head { align-items: end; row-gap: var(--s-5); }
+.pf-head .label { grid-column: 1 / -1; color: var(--accent-text); }
+.pf-head h1 { grid-column: 1 / span 8; font-size: var(--fs-display); line-height: .95; letter-spacing: -0.04em; font-weight: 700; }
+.pf-head .lead { grid-column: 9 / -1; align-self: end; padding-bottom: .6em; }
+
+/* Фильтр */
+.filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); margin-block: var(--s-8) var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.filter .seg { flex-wrap: wrap; }
+.filter .seg button { min-height: 44px; }
+.filter .count { font-variant-numeric: tabular-nums; }
+
+/* Сетка работ: плитки разной ширины и высоты */
+.pf-grid { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-8) var(--s-5); align-items: start; }
+.tile { display: grid; gap: var(--s-4); text-decoration: none; color: var(--ink); min-width: 0; border-radius: var(--r-m); }
+.cover { position: relative; overflow: hidden; background: var(--bg-raised); border: 1px solid var(--line); isolation: isolate; }
+.cover::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 70% at 50% 55%, var(--glow), transparent 70%); opacity: .8; }
+.cover-art { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(16px, 3vw, 36px); transition: transform var(--d-flow) var(--ease-out); }
+.cover-art svg { width: 100%; height: 100%; }
+.cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile[data-size="l"] .cover, .tile[data-size="m"] .cover { height: 440px; }
+.tile[data-size="s"] .cover { height: 300px; }
+.tile-meta { display: grid; gap: var(--s-2); padding-inline: var(--s-1); }
+.tile-top { display: flex; justify-content: space-between; gap: var(--s-4); }
+.tile-top .label:first-child { color: var(--accent-text); }
+.tile-title { font-size: var(--fs-h3); background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size var(--d-hover) var(--ease-out); width: fit-content; padding-bottom: 2px; }
+.tile-sum { color: var(--ink-2); font-size: var(--fs-small); max-width: 52ch; }
+.tile-stack { color: var(--ink-2); font-size: var(--fs-small); }
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover .cover-art { transform: scale(1.03); }
+  .tile:hover .tile-title { background-size: 100% 1px; }
+}
+.tile:active .cover { transform: scale(0.99); }
+.tile .cover { transition: transform var(--d-press) var(--ease-out); }
+
+/* Обложки рисуются токенами */
+.a-bg { fill: var(--bg); } .a-srf { fill: var(--surface); } .a-hi { fill: var(--surface-hi); }
+.a-ink { fill: var(--ink); } .a-mut { fill: var(--ink-3); } .a-acc { fill: var(--accent); }
+.a-edge { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.a-accedge { fill: var(--accent-soft); stroke: var(--accent-text); stroke-width: 1.5; }
+
+/* История проекта на весь экран */
+.story { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
+.story-cover { height: clamp(240px, 50vh, 560px); border-width: 0 0 1px; }
+.story-close { position: fixed; top: 16px; right: 16px; z-index: 2; background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-glass); }
+.story-body { padding-block: var(--s-8) var(--s-9); row-gap: var(--s-7); }
+.story-body .head { grid-column: 1 / span 7; display: grid; gap: var(--s-4); align-content: start; }
+.story-body .head .label { color: var(--accent-text); }
+.story-body h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; }
+.story-body .sum { font-size: var(--fs-lead); color: var(--ink-2); max-width: 44ch; }
+.story-body .pf-facts { grid-column: 9 / -1; display: grid; gap: var(--s-4); align-content: start; margin: 0; }
+.pf-facts div { display: grid; gap: 2px; padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+.pf-facts dt { font-family: var(--font-mono); font-feature-settings: "calt" 0; font-size: .8125rem; font-weight: 500; letter-spacing: .02em; color: var(--ink-2); }
+.pf-facts dd { margin: 0; }
+.story-text { grid-column: 1 / span 7; display: grid; gap: var(--s-6); }
+.story-text h3 { margin-bottom: var(--s-2); }
+.story-text p { color: var(--ink-2); }
+.story-act { grid-column: 1 / -1; display: grid; gap: var(--s-4); justify-items: start; padding-top: var(--s-6); border-top: 1px solid var(--line); }
+
+/* Блок заказа */
+.pf-cta { margin-top: var(--s-10); display: grid; gap: var(--s-5); justify-items: start; }
+.pf-cta .label { color: var(--accent-text); }
+.pf-cta h2 { font-size: var(--fs-h1); line-height: 1; letter-spacing: -0.03em; max-width: 14ch; }
+
+@media (max-width: 900px) {
+  .pf-head h1, .pf-head .lead { grid-column: 1 / -1; }
+  .story-body .head, .story-body .pf-facts, .story-text { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .pf-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+  .pf-grid > * { grid-column: 1 / -1 !important; }
+  .tile[data-size] .cover { height: 260px; }
+  .filter { margin-top: var(--s-7); }
+  /* Пять сегментов в одну строку; на самых узких экранах строка прокручивается, а не переносится. */
+  .filter .seg { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .filter .seg::-webkit-scrollbar { display: none; }
+  .filter .seg button { flex: 1 0 auto; min-width: 0; padding: 0 8px; letter-spacing: .02em; }
+  .pf-cta { margin-top: var(--s-9); }
+  .pf-cta .btn, .story-act .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-art, .tile .cover { transition: none; }
+  .tile:hover .cover-art { transform: none; }
+}
