@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { defineConfig, devices } from '@playwright/test'
 import { TEST_DATABASE_URL } from './tests/setup/db'
-import { E2E_AUTH_SECRET, E2E_BASE_URL, E2E_PORT, E2E_USERS } from './tests/e2e/support/env'
+import { E2E_AUTH_SECRET, E2E_BASE_URL, E2E_PORT, E2E_TG_OWNER_ID, E2E_TG_TOKEN, E2E_TG_WEBHOOK_SECRET, E2E_USERS } from './tests/e2e/support/env'
 
 const executablePath = process.env.PW_CHROMIUM_PATH
 
@@ -16,6 +16,9 @@ const serverEnv = {
   BETTER_AUTH_SECRET: E2E_AUTH_SECRET,
   BETTER_AUTH_URL: E2E_BASE_URL,
   OWNER_EMAIL: E2E_USERS.owner,
+  TELEGRAM_BOT_TOKEN: E2E_TG_TOKEN,
+  OWNER_TG_ID: String(E2E_TG_OWNER_ID),
+  TELEGRAM_WEBHOOK_SECRET: E2E_TG_WEBHOOK_SECRET,
   // Тесты разводят лимиты по IP заголовком X-Forwarded-For: сервер считает себя за прокси на loopback.
   TRUSTED_PROXY: '127.0.0.1,::1',
 }

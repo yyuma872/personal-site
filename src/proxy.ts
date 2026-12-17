@@ -37,6 +37,6 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Всё, кроме /api, /trpc, /_next, /_vercel, /media (картинки работ), иконок (/icon, /apple-icon без расширения) и путей с точкой (файлы).
-  matcher: '/((?!api|trpc|_next|_vercel|media|icon|apple-icon|.*\\..*).*)',
+  // Всё, кроме /api, /tma (Mini App вне [locale], только ru), /trpc, /_next, /_vercel, /media (картинки работ), иконок (/icon, /apple-icon без расширения) и путей с точкой (файлы).
+  matcher: '/((?!api|trpc|_next|_vercel|media|tma(?:/|$)|icon|apple-icon|.*\\..*).*)',
 }

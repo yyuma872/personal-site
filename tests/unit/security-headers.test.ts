@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NextRequest } from 'next/server'
 import proxy from '@/proxy'
-import { commonHeaders, dashboardCsp, publicCsp } from '@/config/security-headers'
+import { commonHeaders, dashboardCsp, publicCsp, tmaCsp } from '@/config/security-headers'
 
 const directive = (csp: string, name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `))
 
@@ -88,5 +88,20 @@ describe('proxy: CSP кабинета', () => {
 
   it('публичные страницы nonce не получают (статические, CSP в next.config)', () => {
     expect(run('/ru').headers.get('content-security-policy')).toBeNull()
+  })
+})
+
+describe('CSP Mini App (/tma)', () => {
+  const csp = tmaCsp(false)
+
+  it('скрипты: свои и telegram.org, больше ничего чужого', () => {
+    expect(directive(csp, 'script-src')).toBe("script-src 'self' 'unsafe-inline' https://telegram.org")
+    expect(csp.match(/https?:\/\/[^\s;]+/g)).toEqual(['https://telegram.org', 'https://web.telegram.org', 'https://*.telegram.org'])
+  })
+
+  it('показ только внутри клиента Telegram, остальное как у сайта', () => {
+    expect(directive(csp, 'frame-ancestors')).toBe('frame-ancestors https://web.telegram.org https://*.telegram.org')
+    expect(directive(csp, 'connect-src')).toBe("connect-src 'self'")
+    expect(directive(csp, 'object-src')).toBe("object-src 'none'")
   })
 })

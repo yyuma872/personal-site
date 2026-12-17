@@ -1,0 +1,584 @@
+/* Mini App владельца (/tma). Перенос из design/mockups/20-miniapp.html.
+   Цвета страницы: сначала то, что прислал Telegram (--tg-theme-*), потом наши токены текущей темы. Тема на <html data-theme>. */
+:root {
+  --app-bg: var(--tg-theme-bg-color, var(--bg));
+  --app-outer: var(--tg-theme-secondary-bg-color, var(--bg-raised));
+  --app-cell: var(--tg-theme-section-bg-color, var(--surface));
+  --app-ink: var(--tg-theme-text-color, var(--ink));
+  --app-ink-2: var(--tg-theme-subtitle-text-color, var(--ink-2));
+  --app-hint: var(--tg-theme-hint-color, var(--ink-3));
+  --app-line: var(--tg-theme-section-separator-color, var(--line));
+  --app-button: var(--tg-theme-button-color, var(--accent));
+  --app-button-ink: var(--tg-theme-button-text-color, var(--accent-ink));
+  --app-accent-text: var(--tg-theme-accent-text-color, var(--accent-text));
+  --app-link: var(--tg-theme-link-color, var(--accent-text));
+  --app-danger: var(--tg-theme-destructive-text-color, var(--danger));
+}
+html {
+  background: var(--app-outer);
+}
+body {
+  background: var(--app-outer);
+}
+[hidden] {
+  display: none !important;
+}
+
+.tg-stage {
+  min-height: var(--tg-viewport-stable-height, 100dvh);
+  display: flex;
+  justify-content: center;
+  background: var(--app-outer);
+}
+.tg-app {
+  position: relative;
+  width: min(100%, 430px);
+  height: var(--tg-viewport-stable-height, 100dvh);
+  overflow: hidden;
+  background: var(--app-bg);
+  color: var(--app-ink);
+}
+@media (min-width: 431px) {
+  .tg-app {
+    box-shadow: 0 0 0 1px var(--app-line);
+  }
+}
+.tg-body {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 0 20px calc(28px + env(safe-area-inset-bottom));
+}
+.tg-body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Вкладки */
+.tabs-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 12px 0 10px;
+  background: var(--app-bg);
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--app-ink-2);
+  cursor: pointer;
+  font: 600 0.875rem/1 var(--font-text);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--d-pop) var(--ease-out),
+    background-color var(--d-pop) var(--ease-out),
+    box-shadow var(--d-pop) var(--ease-out);
+}
+.tab[aria-selected="true"] {
+  color: var(--app-ink);
+  background: var(--app-cell);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--app-button);
+  color: var(--app-button-ink);
+  font: 700 0.6875rem/1 var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tab[aria-selected="false"]:hover {
+    color: var(--app-ink);
+  }
+}
+
+.panel {
+  padding-top: 22px;
+}
+.tg-h1 {
+  font: 600 2.375rem/1 var(--font-display);
+  letter-spacing: -0.035em;
+  color: var(--app-ink);
+}
+.tg-h1 .hl {
+  color: var(--app-accent-text);
+}
+.intro {
+  margin-top: 14px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--app-ink-2);
+  max-width: 34ch;
+}
+.sec {
+  margin-top: 34px;
+}
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.sec-head h2 {
+  font: 600 0.75rem/1.3 var(--font-text);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-ink-2);
+}
+.count {
+  font: 600 0.75rem/1 var(--font-text);
+  color: var(--app-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.alert {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: var(--r-s);
+  background: var(--app-cell);
+  color: var(--app-danger);
+  font: 500 0.9375rem/1.4 var(--font-text);
+}
+
+.cells {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--r-m);
+  background: var(--app-cell);
+  overflow: hidden;
+}
+.cells > li + li > * {
+  box-shadow: inset 0 1px 0 var(--app-line);
+}
+.cell {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+/* Заметка */
+.composer {
+  margin-top: 26px;
+  border-radius: var(--r-m);
+  background: var(--app-cell);
+  padding: 14px 16px 12px;
+  transition: box-shadow var(--d-hover) var(--ease-out);
+}
+.composer:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--app-accent-text);
+}
+.composer .label {
+  display: block;
+  color: var(--app-ink-2);
+}
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 148px;
+  margin-top: 8px;
+  padding: 0;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--app-ink);
+  font: 400 1.0625rem/1.5 var(--font-text);
+  field-sizing: content;
+  max-height: 280px;
+}
+.composer textarea::placeholder {
+  color: var(--app-ink-2);
+  opacity: 0.75;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-line);
+}
+.chip {
+  position: relative;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--app-line);
+  background: transparent;
+  color: var(--app-ink);
+  font: 500 0.875rem/1 var(--font-text);
+  cursor: pointer;
+  transition:
+    background-color var(--d-pop) var(--ease-out),
+    border-color var(--d-pop) var(--ease-out),
+    color var(--d-pop) var(--ease-out),
+    transform var(--d-press) var(--ease-out);
+}
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.chip:active {
+  transform: scale(0.96);
+}
+.chip[aria-pressed="true"] {
+  background: var(--app-ink);
+  border-color: var(--app-ink);
+  color: var(--app-bg);
+}
+.note-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.meta {
+  font: 500 0.8125rem/1.35 var(--font-text);
+  color: var(--app-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.meta .tag {
+  color: var(--app-accent-text);
+}
+
+/* Загрузка */
+.picks {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
+  margin-top: 26px;
+}
+.pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 148px;
+  padding: 16px;
+  border-radius: var(--r-m);
+  background: var(--app-cell);
+  color: var(--app-ink);
+  cursor: pointer;
+  transition:
+    transform var(--d-press) var(--ease-out),
+    background-color var(--d-hover) var(--ease-out);
+}
+.pick:active {
+  transform: scale(0.98);
+}
+.pick:focus-within {
+  outline: 2px solid var(--app-accent-text);
+  outline-offset: 3px;
+}
+.pick .ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-pill);
+  background: var(--app-bg);
+  color: var(--app-ink);
+}
+.pick[data-pick="photo"] .ico {
+  background: var(--app-button);
+  color: var(--app-button-ink);
+}
+.pick b {
+  display: block;
+  font: 600 1.25rem/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.pick small {
+  display: block;
+  margin-top: 6px;
+  font: 400 0.8125rem/1.35 var(--font-text);
+  color: var(--app-ink-2);
+}
+.pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pick:hover {
+    box-shadow: inset 0 0 0 100vmax var(--fill);
+  }
+}
+.docs-note {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 2px 4px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--app-ink-2);
+}
+.docs-note svg {
+  margin-top: 1px;
+}
+.up {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 8px 12px 14px;
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-s);
+  overflow: hidden;
+  background: var(--app-bg);
+  color: var(--app-ink-2);
+  font: 700 0.625rem/1 var(--font-text);
+  letter-spacing: 0.06em;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.up-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 0.9375rem/1.3 var(--font-text);
+}
+.up .meta {
+  margin-top: 3px;
+}
+.up[data-state="error"] .meta {
+  color: var(--app-danger);
+}
+.bar {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--app-accent-text);
+  transform-origin: left;
+  transition: transform 120ms linear;
+}
+.done-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--app-accent-text);
+}
+
+/* Лента */
+.feed-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.feed-top .text-btn {
+  margin-right: -8px;
+  margin-bottom: -10px;
+}
+.text-btn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--app-link);
+  cursor: pointer;
+  font: 600 0.875rem/1 var(--font-text);
+  border-radius: var(--r-xs);
+  transition: opacity var(--d-press) var(--ease-out);
+}
+.text-btn:active {
+  opacity: 0.55;
+}
+.text-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.notif {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 14px 14px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--d-hover) var(--ease-out);
+}
+.notif:active {
+  background: var(--fill);
+}
+.notif:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--r-m);
+}
+@media (hover: hover) and (pointer: fine) {
+  .notif:hover {
+    background: var(--fill);
+  }
+}
+.n-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+  background: var(--app-bg);
+  color: var(--app-ink);
+}
+.n-title {
+  display: block;
+  font: 600 0.9375rem/1.3 var(--font-text);
+}
+.n-text {
+  margin-top: 3px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--app-ink-2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.n-side {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 8px;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-accent-text);
+}
+.day {
+  margin: 26px 0 10px;
+  font: 600 0.75rem/1.3 var(--font-text);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-ink-2);
+}
+.empty {
+  margin-top: 26px;
+  padding: 22px 16px;
+  border-radius: var(--r-m);
+  background: var(--app-cell);
+  color: var(--app-ink-2);
+  font-size: 0.9375rem;
+}
+.more {
+  display: flex;
+  margin: 16px auto 0;
+}
+
+/* Вне Telegram и отказ в доступе */
+.gate {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  min-height: var(--tg-viewport-stable-height, 100dvh);
+  padding: 32px 28px;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  text-align: left;
+}
+.gate p {
+  color: var(--app-ink-2);
+  font-size: 1rem;
+  line-height: 1.5;
+  max-width: 30ch;
+}
+
+/* Тост */
+.toast-zone {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 7;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--r-pill);
+  background: var(--app-ink);
+  color: var(--app-bg);
+  font: 500 0.9375rem/1.3 var(--font-text);
+  box-shadow: var(--shadow-1);
+  animation: toast-in var(--d-pop) var(--ease-out);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+/* Скелетон: та же геометрия, что у экрана заметки */
+.sk {
+  display: grid;
+  padding: 12px 20px 0;
+}
+.bone {
+  background-color: var(--skel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick:active,
+  .chip:active {
+    transform: none;
+  }
+  .bar i {
+    transition: none;
+  }
+  .toast {
+    animation: none;
+  }
+}

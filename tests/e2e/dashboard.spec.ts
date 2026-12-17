@@ -45,8 +45,9 @@ test.describe('главная панель', () => {
 
     // Страницы базы знаний общие для спеков: виджет показывает либо список, либо пустое состояние.
     await expect(page.locator('[data-widget="recentNotes"]').getByRole('link', { name: 'База знаний' }).first()).toHaveAttribute('href', '/dashboard/knowledge')
-    await expect(page.locator('[data-widget="botStatus"]')).toContainText('Не подключён')
-    await expect(page.locator('[data-widget="botStatus"]')).toContainText('Токен бота не задан')
+    // Сервер e2e запущен с тестовым токеном бота (Mini App /tma требует его): виджет не «выключен», а ждёт первого update.
+    await expect(page.locator('[data-widget="botStatus"]')).toContainText(/Update ещё не приходил|Последний update/)
+    await expect(page.locator('[data-widget="botStatus"]')).not.toContainText('Токен бота не задан')
     // Содержимое этих двух блоков (настоящие документы) проверяет documents.spec.ts: он идёт параллельно и меняет таблицу.
     await expect(page.locator('[data-widget="recentDocs"]').getByRole('link', { name: 'Все документы' })).toHaveAttribute('href', '/dashboard/documents')
     await expect(page.locator('[data-widget="quickUpload"] [data-quick-upload]')).toBeVisible()

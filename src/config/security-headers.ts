@@ -27,6 +27,14 @@ export function publicCsp(isDev: boolean): string {
   ])
 }
 
+// Mini App (/tma): тот же статический CSP, плюс SDK с telegram.org и показ внутри клиента Telegram (frame-ancestors).
+// Данные уходят только на свой origin; initData уходит заголовком Authorization на /api/tma/*.
+export function tmaCsp(isDev: boolean): string {
+  return publicCsp(isDev)
+    .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://telegram.org")
+    .replace("frame-ancestors 'none'", 'frame-ancestors https://web.telegram.org https://*.telegram.org')
+}
+
 export function dashboardCsp(nonce: string, isDev: boolean): string {
   return join([
     "default-src 'self'",

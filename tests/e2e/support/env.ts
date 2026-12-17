@@ -5,6 +5,10 @@ import type { TestInfo } from '@playwright/test'
 export const E2E_PORT = Number(process.env.PORT ?? 3000)
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`
 export const E2E_AUTH_SECRET = 'e2e-only-better-auth-secret-not-for-production'
+// Бот и Mini App (этап 2d): тестовый токен и владелец. Подпись initData в тестах делается этим токеном, сервер проверяет им же.
+export const E2E_TG_TOKEN = '123456:E2E-TEST-TOKEN-abcdefghijklmnop'
+export const E2E_TG_OWNER_ID = 4242
+export const E2E_TG_WEBHOOK_SECRET = 'e2e-webhook-secret'
 export const E2E_PASSWORD = 'e2e-password-not-secret'
 
 export const E2E_USERS = {
