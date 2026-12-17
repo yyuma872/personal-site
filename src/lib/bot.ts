@@ -41,6 +41,12 @@ export function noteBlock(body: string, now: Date) {
   return { id: id(), type: 'paragraph' as const, props: {}, content: [text(stampLabel(now), { bold: true }), ...toInline(body)], children: [] as unknown[] }
 }
 
+// Файл «Входящих»: имя ссылкой на маршрут раздачи (только для владельца кабинета). Имя файла приходит от пользователя, поэтому всегда текст.
+export function fileBlock(name: string, href: string, now: Date) {
+  const link: Link = { type: 'link', href, content: [text(name)] }
+  return { id: id(), type: 'paragraph' as const, props: {}, content: [text(stampLabel(now), { bold: true }), text('Файл: '), link], children: [] as unknown[] }
+}
+
 export function imageBlock(url: string, caption: string) {
   return { id: id(), type: 'image' as const, props: { url, caption, name: '', showPreview: true }, children: [] as unknown[] }
 }

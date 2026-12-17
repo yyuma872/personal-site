@@ -2,9 +2,10 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { imageBlock, noteBlock } from '@/lib/bot'
+import { fileBlock, imageBlock, noteBlock } from '@/lib/bot'
 import { getDb } from '@/server/db/client'
 import { botStatus, pages } from '@/server/db/schema'
+import { inboxFileUrl } from '@/server/inbox-file'
 import { imageKey, imageUrl } from '@/server/kb-image'
 import { extractPlain } from '@/server/kb-text'
 import { getStorage } from '@/server/storage'
@@ -68,11 +69,12 @@ export async function addInboxPhoto(buffer: Buffer, caption = ''): Promise<void>
   await appendBlock(imageBlock(imageUrl(pageId, imageId), caption))
 }
 
-// Файл лежит в private/inbox/<uuid>.<ext>; во «Входящих» его имя и ключ. Ссылки на скачивание пока нет (раздача файлов не входит в задачу).
+// Файл лежит в private/inbox/<uuid>.<ext>; во «Входящих» имя ссылкой на GET /api/inbox/files/<uuid>.<ext> (только владелец кабинета).
 export async function addInboxFile(buffer: Buffer, name: string, now = new Date()): Promise<string> {
   const ext = /\.([a-z0-9]{1,8})$/i.exec(name)?.[1].toLowerCase()
-  const key = `private/inbox/${randomUUID()}${ext ? `.${ext}` : ''}`
+  const file = `${randomUUID()}${ext ? `.${ext}` : ''}`
+  const key = `private/inbox/${file}`
   await getStorage().put(key, buffer, 'application/octet-stream')
-  await appendBlock(noteBlock(`Файл: ${name.slice(0, 200)} (${key})`, now))
+  await appendBlock(fileBlock(name.slice(0, 200), inboxFileUrl(file), now))
   return key
 }
