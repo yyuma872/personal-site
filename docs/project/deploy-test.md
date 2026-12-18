@@ -1,86 +1,226 @@
-# Выкладка на тестовый стенд (Vercel Hobby)
+# Выкладка на тестовый стенд: пошаговая инструкция
 
-Стенд тестовый: без коммерческого использования и без настоящих личных документов (brief.md, КТ1). Секреты вводятся только в настройках Vercel и на машине владельца, не в чат и не в репозиторий.
+Время: около часа. Нужны компьютер (Windows, macOS или Linux) и браузер.
 
-## 0. Ключи, которые владелец генерирует сам
+Стенд тестовый. Загружайте в него только тестовые файлы, настоящие документы туда не кладите.
 
-На своей машине (Linux или macOS):
+**Главное правило:** секреты (ключи, токены, пароли, строку подключения к базе) никому не отправляйте: ни в чат, ни в почту, ни в мессенджер. Они вставляются только в настройки Vercel и в терминал на вашем компьютере. Если секрет случайно куда-то ушёл, сгенерируйте новый и замените его.
+
+Пока идёте по шагам, открывайте блокнот **на своём компьютере** (не облачный) и записывайте туда значения. Удалите этот файл, когда закончите.
+
+---
+
+## Шаг 1. Слить pull request в `main`
+
+1. Откройте https://github.com/yyuma872/personal-site/pull/1.
+2. Прокрутите вниз до зелёной кнопки **Merge pull request** и нажмите её, затем **Confirm merge**.
+3. Ветку можно не удалять.
+
+После этого в `main` лежит весь код сайта.
+
+---
+
+## Шаг 2. Подготовить компьютер
+
+Это понадобится в шаге 3 и в шагах 9–10.
+
+1. Установите **Node.js 22 LTS** с https://nodejs.org (кнопка LTS). Проверка в терминале: `node -v` должен показать `v22…`.
+   - Терминал на Windows: «PowerShell». На macOS: «Терминал».
+2. Установите **Git** с https://git-scm.com (на macOS он обычно уже есть). Проверка: `git --version`.
+3. Скачайте проект:
+   ```bash
+   git clone https://github.com/yyuma872/personal-site.git
+   cd personal-site
+   npm ci
+   ```
+   Команда `npm ci` идёт пару минут. Если репозиторий приватный, Git попросит войти в GitHub, войдите.
+
+---
+
+## Шаг 3. Сгенерировать секреты
+
+В папке `personal-site` выполните:
 
 ```bash
-openssl rand -base64 32   # DOCS_KEK — главный ключ документов
-openssl rand -base64 32   # BETTER_AUTH_SECRET
-openssl rand -hex 24      # TELEGRAM_WEBHOOK_SECRET
-openssl rand -hex 24      # CRON_SECRET
+npm run secrets:generate
 ```
 
-Копию `DOCS_KEK` сохраните в менеджере паролей и на бумаге. Без неё загруженные документы не восстановить.
+Появятся четыре значения: `DOCS_KEK`, `BETTER_AUTH_SECRET`, `TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`. Скопируйте их в блокнот.
 
-## 1. Neon
+**`DOCS_KEK` сохраните дополнительно** в менеджере паролей (1Password, Bitwarden, Keychain и т. п.) и на бумаге. Без него загруженные документы прочитать нельзя: восстановить его не сможет никто.
 
-1. Создайте проект в регионе **Frankfurt (eu-central-1)** с базой `personal_site`.
-2. Скопируйте строку подключения **pooled** с `?sslmode=require`. Это `DATABASE_URL`.
+Старые значения, которые вы отправили в чат, не используйте.
 
-## 2. Cloudflare R2
+---
 
-1. Создайте бакет `personal-site-test`.
-2. Создайте API-токен «Object Read & Write» **только для этого бакета**. Получите `S3_ACCESS_KEY_ID` и `S3_SECRET_ACCESS_KEY`.
-3. `S3_ENDPOINT` = `https://<account_id>.r2.cloudflarestorage.com`, `S3_BUCKET` = `personal-site-test`.
+## Шаг 4. Neon (база данных)
 
-## 3. Telegram
+1. Войдите на https://console.neon.tech.
+2. **New Project**:
+   - Name: `personal-site-test`;
+   - Postgres version: 16 или новее;
+   - Region: **AWS Europe Central 1 (Frankfurt)**;
+   - **Create project**.
+3. На странице проекта нажмите **Connect** (или «Connection Details»):
+   - Database: `neondb` (по умолчанию, оставьте);
+   - включите **Connection pooling** (pooled);
+   - скопируйте строку, она начинается с `postgresql://` и заканчивается `?sslmode=require`.
+4. Запишите её в блокнот как **`DATABASE_URL`**.
 
-1. @BotFather: `/newbot`, лучше отдельный тестовый бот. Получите `TELEGRAM_BOT_TOKEN`.
-2. @userinfobot: ваш числовой id. Это `OWNER_TG_ID`.
+---
 
-## 4. Vercel
+## Шаг 5. Cloudflare R2 (хранилище файлов)
 
-1. Import Git Repository, выберите `personal-site`. Framework: Next.js.
-2. Production Branch — та, что будет выкладываться (см. вопрос о ветке в чате).
-3. Environment Variables (Production). Значения с пометкой sensitive отметьте **Sensitive**:
+1. Войдите на https://dash.cloudflare.com, слева выберите **R2 Object Storage**. Если R2 ещё не подключён, нажмите **Purchase/Enable R2**. Бесплатный тариф даёт 10 ГБ, но Cloudflare может попросить карту.
+2. **Create bucket**:
+   - Bucket name: `personal-site-test`;
+   - Location: Automatic;
+   - **Create bucket**.
+3. Вернитесь на главную R2. Справа есть блок **Account details**, скопируйте **Account ID**. Запишите в блокнот:
+   **`S3_ENDPOINT`** = `https://<Account ID>.r2.cloudflarestorage.com`.
+4. На главной R2 нажмите **Manage API tokens** (или «API» → «Manage R2 API Tokens»), затем **Create API token**:
+   - Token name: `personal-site-test`;
+   - Permissions: **Object Read & Write**;
+   - Specify bucket(s): **Apply to specific buckets only**, выберите `personal-site-test`;
+   - TTL: Forever (или срок, после которого вы его обновите);
+   - **Create API Token**.
+5. На следующем экране значения показываются один раз. Скопируйте в блокнот:
+   - **Access Key ID** — это `S3_ACCESS_KEY_ID`;
+   - **Secret Access Key** — это `S3_SECRET_ACCESS_KEY`.
 
-| Переменная | Значение |
+---
+
+## Шаг 6. Telegram
+
+1. В Telegram откройте **@BotFather**, отправьте `/newbot`:
+   - имя, например `DEPLOY test`;
+   - username с окончанием `bot`, например `deploy_test_xxxx_bot`.
+2. BotFather пришлёт токен вида `123456789:AA…`. Это **`TELEGRAM_BOT_TOKEN`**.
+3. Откройте **@userinfobot** и отправьте `/start`. Число в строке `Id` — это **`OWNER_TG_ID`**.
+4. Ваш username в Telegram (без `@`) — это **`NEXT_PUBLIC_TG_USERNAME`**. На него ведёт кнопка «Заказать» на сайте.
+
+---
+
+## Шаг 7. Vercel: создать проект и вписать переменные
+
+1. Войдите на https://vercel.com, нажмите **Add New… → Project**.
+2. В «Import Git Repository» найдите `personal-site` и нажмите **Import**. Если его нет в списке, нажмите **Adjust GitHub App Permissions** и дайте доступ к репозиторию.
+3. На экране настройки:
+   - Project Name: `personal-site-test`. Адрес будет `https://personal-site-test.vercel.app`. Если имя занято, Vercel предложит другое, запишите итоговый адрес;
+   - Framework Preset: **Next.js** (определится сам);
+   - Root Directory, Build Command, Install Command: оставьте по умолчанию.
+4. Раскройте **Environment Variables** и добавьте по одной. Слева Key, справа Value, затем **Add**:
+
+| Key | Value | Откуда |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://…?sslmode=require` | шаг 4 |
+| `DOCS_KEK` | значение из шага 3 | шаг 3 |
+| `BETTER_AUTH_SECRET` | значение из шага 3 | шаг 3 |
+| `TELEGRAM_WEBHOOK_SECRET` | значение из шага 3 | шаг 3 |
+| `CRON_SECRET` | значение из шага 3 | шаг 3 |
+| `BETTER_AUTH_URL` | `https://personal-site-test.vercel.app` | адрес проекта |
+| `NEXT_PUBLIC_SITE_URL` | `https://personal-site-test.vercel.app` | адрес проекта |
+| `OWNER_EMAIL` | ваша почта для входа в кабинет | — |
+| `TRUSTED_PROXY` | `vercel` | — |
+| `STORAGE_DRIVER` | `s3` | — |
+| `S3_ENDPOINT` | `https://<Account ID>.r2.cloudflarestorage.com` | шаг 5 |
+| `S3_BUCKET` | `personal-site-test` | шаг 5 |
+| `S3_ACCESS_KEY_ID` | Access Key ID | шаг 5 |
+| `S3_SECRET_ACCESS_KEY` | Secret Access Key | шаг 5 |
+| `S3_REGION` | `auto` | — |
+| `TELEGRAM_BOT_TOKEN` | токен от BotFather | шаг 6 |
+| `OWNER_TG_ID` | число из @userinfobot | шаг 6 |
+| `NEXT_PUBLIC_TG_USERNAME` | ваш username без `@` | шаг 6 |
+
+5. Нажмите **Deploy**. Сборка идёт 3–6 минут. В это время Vercel сам создаёт таблицы в Neon и заполняет работы портфолио.
+
+**Если сборка упала:** откройте лог (Deployments → упавший деплой → Building). Чаще всего это опечатка в `DATABASE_URL`. Скопируйте из лога **только текст ошибки, без строк с секретами** и пришлите мне.
+
+---
+
+## Шаг 8. Отметить секреты как Sensitive и проверить адрес
+
+1. Vercel → проект → **Settings → Environment Variables**.
+2. У каждой переменной из списка ниже нажмите «⋯ → Edit», включите **Sensitive** и сохраните: `DATABASE_URL`, `DOCS_KEK`, `BETTER_AUTH_SECRET`, `TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `TELEGRAM_BOT_TOKEN`.
+3. На вкладке **Settings → Domains** посмотрите адрес проекта. Если он отличается от `https://personal-site-test.vercel.app`, исправьте `BETTER_AUTH_URL` и `NEXT_PUBLIC_SITE_URL`.
+4. После любых правок переменных: **Deployments → последний деплой → ⋯ → Redeploy**.
+
+Проверка: откройте адрес стенда. Должна появиться главная с DEPLOY.
+
+---
+
+## Шаг 9. Создать владельца и включить код из приложения
+
+Делается сразу после первого деплоя, до того как вы кому-либо покажете адрес.
+
+1. Установите на телефон приложение-аутентификатор: Google Authenticator, 1Password, Aegis и т. п.
+2. В терминале в папке `personal-site` подставьте значения из блокнота **в кавычках**:
+
+   macOS и Linux:
+   ```bash
+   DATABASE_URL='…' BETTER_AUTH_SECRET='…' BETTER_AUTH_URL='https://personal-site-test.vercel.app' \
+   OWNER_EMAIL='…' DOCS_KEK='…' TRUSTED_PROXY=vercel npm run owner:create
+   ```
+
+   Windows (PowerShell):
+   ```powershell
+   $env:DATABASE_URL='…'; $env:BETTER_AUTH_SECRET='…'; $env:BETTER_AUTH_URL='https://personal-site-test.vercel.app'
+   $env:OWNER_EMAIL='…'; $env:DOCS_KEK='…'; $env:TRUSTED_PROXY='vercel'
+   npm run owner:create
+   ```
+3. Скрипт попросит дважды ввести пароль (минимум 12 символов, на экране он не отображается). Потом покажет QR-код: отсканируйте его приложением-аутентификатором и введите 6 цифр.
+4. Скрипт напечатает **резервные коды**. Сохраните их в менеджере паролей: они нужны, если потеряете телефон.
+5. Убедитесь, что в конце написано **«Второй фактор включён»**. Если скрипт прервался, запустите его снова.
+6. Закройте терминал, чтобы секреты не остались в его истории. На macOS и Linux дополнительно выполните `history -c`.
+
+Проверка: откройте `https://personal-site-test.vercel.app/dashboard`. Войдите по почте и паролю, затем введите код из приложения.
+
+---
+
+## Шаг 10. Подключить бота
+
+В той же папке:
+
+macOS и Linux:
+```bash
+TELEGRAM_BOT_TOKEN='…' TELEGRAM_WEBHOOK_SECRET='…' OWNER_TG_ID='…' BETTER_AUTH_URL='https://personal-site-test.vercel.app' npm run bot:set-webhook
+```
+
+Windows (PowerShell):
+```powershell
+$env:TELEGRAM_BOT_TOKEN='…'; $env:TELEGRAM_WEBHOOK_SECRET='…'; $env:OWNER_TG_ID='…'; $env:BETTER_AUTH_URL='https://personal-site-test.vercel.app'
+npm run bot:set-webhook
+```
+
+Проверка:
+- напишите боту «тест». Он должен ответить «Сохранено во Входящие»;
+- у бота в меню должна появиться кнопка Mini App.
+
+---
+
+## Шаг 11. Сообщить мне
+
+Пришлите в чат **только адрес стенда**, например `https://personal-site-test.vercel.app`. Секреты не присылайте.
+
+Дальше я попрошу у вас отдельное «да» и проверю стенд:
+- страницы и обе темы;
+- вход;
+- загрузку тестового документа в R2;
+- портфолио;
+- бот и Mini App;
+- заголовки безопасности.
+
+Нагрузочного теста не будет.
+
+---
+
+## Если что-то пошло не так
+
+| Что видно | Что сделать |
 |---|---|
-| `DATABASE_URL` | из Neon (sensitive) |
-| `DOCS_KEK` | из шага 0 (sensitive) |
-| `BETTER_AUTH_SECRET` | из шага 0 (sensitive) |
-| `BETTER_AUTH_URL` | `https://<проект>.vercel.app` |
-| `OWNER_EMAIL` | ваша почта для входа |
-| `TRUSTED_PROXY` | `vercel` |
-| `STORAGE_DRIVER` | `s3` |
-| `S3_ENDPOINT`, `S3_BUCKET` | из шага 2 |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | из шага 2 (sensitive) |
-| `S3_REGION` | `auto` |
-| `TELEGRAM_BOT_TOKEN` | из шага 3 (sensitive) |
-| `TELEGRAM_WEBHOOK_SECRET` | из шага 0 (sensitive) |
-| `OWNER_TG_ID` | из шага 3 |
-| `CRON_SECRET` | из шага 0 (sensitive; Vercel Cron передаёт его сам) |
-| `NEXT_PUBLIC_SITE_URL` | `https://<проект>.vercel.app` |
-| `NEXT_PUBLIC_TG_USERNAME` | ваш username в Telegram без @ (для кнопки «Заказать») |
-
-4. Build Command оставьте по умолчанию. Миграции и seed работ запускаются в `vercel-build` (см. `package.json`) до `next build`.
-5. Deploy.
-
-## 5. Владелец и второй фактор (сразу после первого деплоя)
-
-На своей машине с Node 22, из клона репозитория:
-
-```bash
-npm ci
-DATABASE_URL='<из Neon>' BETTER_AUTH_SECRET='<тот же>' BETTER_AUTH_URL='https://<проект>.vercel.app' \
-OWNER_EMAIL='<почта>' DOCS_KEK='<тот же>' TRUSTED_PROXY=vercel npm run owner:create
-```
-
-Доведите скрипт до строки «Второй фактор включён». Сохраните резервные коды. Пока это не сделано, не давайте никому адрес стенда.
-
-## 6. Бот
-
-```bash
-TELEGRAM_BOT_TOKEN='…' TELEGRAM_WEBHOOK_SECRET='…' NEXT_PUBLIC_SITE_URL='https://<проект>.vercel.app' npm run bot:set-webhook
-```
-
-## 7. Проверка (делает оркестратор после «да» владельца)
-
-- Главная, портфолио, резюме и политика открываются, консоль чистая, обе темы.
-- Вход по паролю и коду, кабинет, загрузка тестового (не настоящего) документа в R2, предпросмотр, удаление.
-- Работа в портфолио: добавить и снять с сайта.
-- Бот: заметка, фото, PDF (отказ). Mini App из меню бота.
-- Заголовки и CSP на стенде. Нагрузочного теста по стенду нет (brief.md).
+| Сборка падает на `db:migrate` | Проверьте `DATABASE_URL`: целиком, с `?sslmode=require`, pooled |
+| Главная открывается, вход пишет ошибку | `BETTER_AUTH_URL` должен точно совпадать с адресом стенда, с `https://` и без `/` в конце. Затем Redeploy |
+| «Слишком много попыток» при входе | Подождите 15 минут. Проверьте, что `TRUSTED_PROXY=vercel` |
+| Документ не загружается | Проверьте `S3_*`: endpoint с Account ID, токен на нужный бакет с правами Read & Write |
+| Бот молчит | Повторите шаг 10. Проверьте, что `OWNER_TG_ID` — ваше число из @userinfobot |
+| Mini App пишет «Нет доступа» | Это `OWNER_TG_ID`. После исправления сделайте Redeploy |
