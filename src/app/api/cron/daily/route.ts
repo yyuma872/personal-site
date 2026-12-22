@@ -6,13 +6,15 @@ import { notifyOwner } from '@/server/bot/notify'
 import { secretEquals } from '@/server/bot/secret'
 import { getDb } from '@/server/db/client'
 import { syncAllProjects } from '@/server/projects-sync'
-import { orderClicks, processedUpdates } from '@/server/db/schema'
+import { orderClicks, processedUpdates, vaultHistory } from '@/server/db/schema'
 
 // Ежедневная задача (Vercel Cron шлёт GET с Authorization: Bearer $CRON_SECRET; на VPS то же делает системный cron).
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 const SYNC_BUDGET_MS = 30_000 // после него новые проекты не начинаются
 const KEEP_UPDATES_DAYS = 7
+// Старые обёртки открываются старым паролем: храним, только пока владелец может заметить чужую замену.
+const KEEP_VAULT_DAYS = 30
 
 export async function GET(request: Request): Promise<Response> {
   const secret = getEnv().CRON_SECRET
@@ -27,6 +29,7 @@ export async function GET(request: Request): Promise<Response> {
     .delete(processedUpdates)
     .where(lt(processedUpdates.at, sql`now() - make_interval(days => ${KEEP_UPDATES_DAYS})`))
     .returning({ id: processedUpdates.updateId })
+  await db.delete(vaultHistory).where(lt(vaultHistory.replacedAt, sql`now() - make_interval(days => ${KEEP_VAULT_DAYS})`))
   await notifyOwner('daily', clicksText(row?.count ?? 0))
   // Проекты после отчёта бота: долгий или упавший GitHub его не задерживает.
   const sync = await syncAllProjects(SYNC_BUDGET_MS)

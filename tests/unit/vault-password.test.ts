@@ -41,5 +41,11 @@ describe('passwordStrength', () => {
   it.each([
     ['', 0], ['короткий', 0], ['aaaaaaaaaaaaaa', 1], ['123456789012', 1], ['passwordpassword', 1], ['qwertyuiop12', 1], ['парольпароль', 1],
     ['кот на крыше', 1], ['мой кот любит', 1], ['мой кот любит рыбу', 2], ['кактус-7 играет на гармони', 3], ['xK9#mQ2$vL7!pR4z', 3],
+    // Имя, слово и дата: перебираются по словарю.
+    ['Марина04051990', 1], ['Alexander1995!', 1], ['Astana2024!!!', 1], ['P@ssw0rd2024!', 1], ['мой кот барсик!', 1], ['Марина Иванова 1990', 1],
   ] as const)('%s → %i', (p, level) => expect(passwordStrength(p)).toBe(level))
+  it('случайный пароль из генератора проходит', () => {
+    const all = { lower: true, upper: true, digits: true, symbols: true }
+    for (let i = 0; i < 5000; i++) expect(passwordStrength(generatePassword(20, all))).toBeGreaterThanOrEqual(2)
+  })
 })

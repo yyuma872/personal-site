@@ -53,6 +53,7 @@ describe('миграции на пустой БД', () => {
       'two_factor',
       'user',
       'vault',
+      'vault_history',
       'vault_items',
       'verification',
       'works',

@@ -140,6 +140,7 @@ export function ChangeForm({ by: initial, onDone, onBack }: { by: WrapKind; onDo
           {by === 'password' ? 'Ввести код восстановления вместо пароля' : 'Ввести текущий пароль вместо кода'}
         </button>
       )}
+      <p className="small">Если старый пароль мог кто-то узнать, смените и сами пароли и ключи в записях: копию, открытую раньше, новый мастер-пароль не закроет.</p>
       <NewPassword onSubmit={prepare} busy={busy} label="Сменить пароль" />
       {onBack && <button type="button" className="text-btn v-swap" disabled={busy} onClick={onBack}>Назад</button>}
     </>

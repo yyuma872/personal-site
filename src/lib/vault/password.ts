@@ -25,7 +25,7 @@ export function generatePassword(length: number, use: Record<SetName, boolean>):
   }
 }
 
-const COMMON = /password|passw0rd|пароль|qwerty|йцукен|admin|letmein|welcome|iloveyou|asdf|zxcv|фыва/g
+const COMMON = /password|пароль|qwerty|йцукен|admin|letmein|welcome|iloveyou|asdf|zxcv|фыва/gi
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', 'йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбю']
 
 // Знак добавляет стойкость, если он не повтор, не соседний по алфавиту или клавиатуре.
@@ -34,18 +34,28 @@ function predictable(a: string, b: string) {
   return ROWS.some((r) => r.includes(a) && r.indexOf(b) === r.indexOf(a) + 1)
 }
 
+// P@ssw0rd → Password: замена букв похожими знаками стойкости не добавляет. Знак внутри числа не трогаем.
+const LEET: Record<string, string> = { '@': 'a', '0': 'o', '1': 'i', '3': 'e', $: 's' }
+const unleet = (s: string) => s.replace(/(?<=[a-z@$])[@013$](?=[a-z])/gi, (c) => LEET[c])
+
 /** 0 короче 12 знаков, 1 угадываемый, 2 годится, 3 крепкий. Грубая оценка перебора, без словарей. */
 export function passwordStrength(password: string): 0 | 1 | 2 | 3 {
   const chars = [...password]
   if (chars.length < MIN_PASSWORD) return 0
   // Фразу из обычных слов подбирают словами, а не буквами: меньше четырёх слов мало, крепко от шести.
   const words = password.trim().split(/\s+/)
-  const phrase = words.length > 1 && words.every((w) => /^\p{L}+$/u.test(w))
-  if (phrase && words.length < 4) return 1
-  const rest = [...password.toLowerCase().replace(COMMON, '•')]
-  const useful = rest.filter((c, i) => i === 0 || !predictable(rest[i - 1], c))
-  const effective = Math.min(useful.length, new Set(rest).size * 2)
-  const pool = [/[a-z]/, /[A-Z]/, /\d/, /[а-яё]/, /[А-ЯЁ]/, /[^a-zA-Zа-яёА-ЯЁ\d]/].reduce((n, re, i) => n + (re.test(password) ? [26, 26, 10, 33, 33, 20][i] : 0), 0)
-  const bits = effective * Math.log2(pool)
-  return bits < 45 ? 1 : bits < 80 || (phrase && words.length < 6) ? 2 : 3
+  if (words.length > 1 && words.every((w) => /^\p{L}+\p{P}*$/u.test(w))) return words.length < 4 ? 1 : words.length < 6 ? 2 : 3
+  let bits = 0
+  const known = (price: number) => () => ((bits += price), ' ')
+  // «Имя и дата» перебирают по словарю: дата, год и слово стоят столько, сколько вариантов, а не по знакам.
+  const rest = unleet(password)
+    .replace(COMMON, ' ')
+    .replace(/(?<!\d)(\d{8}|\d{6}|\d{4})(?!\d)/g, known(12))
+    .replace(/(?<!\p{L})\p{L}?(\p{Ll}{4,11}|\p{Lu}{4,11})(?!\p{L})/gu, known(16))
+  const rests = [...rest.toLowerCase()]
+  const useful = rests.filter((c, i) => i === 0 || !predictable(rests[i - 1], c))
+  const effective = Math.min(useful.length, new Set(rests).size * 2)
+  const pool = [/[a-z]/, /[A-Z]/, /\d/, /[а-яё]/, /[А-ЯЁ]/, /[^a-zA-Zа-яёА-ЯЁ\d]/].reduce((n, re, i) => n + (re.test(rest) ? [26, 26, 10, 33, 33, 20][i] : 0), 0)
+  bits += effective * Math.log2(Math.max(pool, 1))
+  return bits < 60 ? 1 : bits < 80 ? 2 : 3
 }

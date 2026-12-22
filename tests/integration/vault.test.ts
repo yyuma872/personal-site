@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { getDb, getPool } from '@/server/db/client'
-import { botStatus, pages, pageTags, tags, vault, vaultItems } from '@/server/db/schema'
+import { botStatus, notifications, pages, pageTags, tags, vault, vaultHistory, vaultItems } from '@/server/db/schema'
 import { OwnerError } from '@/server/guard-core'
 import { SECRET_TITLE } from '@/lib/kb'
 
@@ -30,6 +30,8 @@ const clean = async () => {
   await db.delete(pages)
   await db.delete(tags)
   await db.delete(vault)
+  await db.delete(vaultHistory)
+  await db.delete(notifications)
   await db.delete(botStatus)
 }
 beforeEach(async () => {
@@ -85,6 +87,16 @@ describe('сейф', () => {
     expect(await v.replaceVault({ version: 1, ...next })).toEqual({ version: 2 })
     expect(await v.replaceVault({ version: 1, ...wraps() })).toEqual({ conflict: true })
     expect(await v.getVault()).toEqual({ version: 2, ...next })
+  })
+
+  it('прежние обёртки сохраняются в истории, владелец получает уведомление, повтор ничего не добавляет', async () => {
+    const [first, next] = [wraps(), wraps()]
+    await v.createVault(first)
+    await v.replaceVault({ version: 1, ...next })
+    await v.replaceVault({ version: 1, ...next })
+    await v.replaceVault({ version: 1, ...wraps() })
+    expect(await db.select().from(vaultHistory)).toMatchObject([{ version: 1, ...first }])
+    expect((await db.select().from(notifications)).filter((n) => n.kind === 'vault')).toHaveLength(1)
   })
 
   it('замена без сейфа не создаёт его', async () => {

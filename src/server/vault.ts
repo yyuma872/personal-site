@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { SECRET_TITLE } from '@/lib/kb'
 import { MIN_ITERATIONS } from '@/lib/vault/crypto'
 import { getDb } from './db/client'
-import { pages, vault, vaultItems } from './db/schema'
+import { notifyOwner } from './bot/notify'
+import { pages, vault, vaultHistory, vaultItems } from './db/schema'
 import { requireOwner } from './guard'
 
 // Сейф: сервер хранит обёртки ключа и шифротекст и ничего из этого не может прочитать. Шифрование: src/lib/vault/crypto.ts.
@@ -46,11 +47,20 @@ export async function createVault(input: unknown): Promise<{ version: number } |
 export async function replaceVault(input: unknown): Promise<{ version: number } | { conflict: true }> {
   await requireOwner()
   const { version: from, ...data } = wraps.extend({ version }).parse(input)
-  const [row] = await getDb()
-    .update(vault)
-    .set({ ...data, version: sql`${vault.version} + 1`, updatedAt: sql`now()` })
-    .where(eq(vault.version, from))
-    .returning({ version: vault.version })
+  const row = await getDb().transaction(async (tx) => {
+    const [old] = await tx.select().from(vault).where(eq(vault.version, from)).for('update')
+    if (!old) return null
+    const wrapped = { password: old.password, recovery: old.recovery }
+    // Номер может повториться, если сейф удалили вручную и создали заново.
+    await tx.insert(vaultHistory).values({ version: old.version, ...wrapped }).onConflictDoUpdate({ target: vaultHistory.version, set: { ...wrapped, replacedAt: sql`now()` } })
+    const [next] = await tx
+      .update(vault)
+      .set({ ...data, version: sql`${vault.version} + 1`, updatedAt: sql`now()` })
+      .where(eq(vault.version, from))
+      .returning({ version: vault.version })
+    return next
+  })
+  if (row) await notifyOwner('vault', 'Мастер-пароль сейфа сменён, прежний код восстановления больше не действует. Если это были не вы, завершите чужие сессии и верните прежние данные: docs/project/env.md, «Восстановление доступа».')
   return row ?? (await sameWraps(data)) ?? { conflict: true }
 }
 

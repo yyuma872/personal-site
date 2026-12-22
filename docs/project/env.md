@@ -104,6 +104,32 @@ OWNER_EMAIL=you@example.com
 
 Порядок первого запуска: миграции → `npm run owner:create`. Скрипт сразу настраивает второй фактор в терминале (QR, ключ, проверка кода, резервные коды), поэтому вход одним паролем невозможен с первого дня.
 
+### Восстановление доступа
+
+Почту или мастер-пароль сейфа сменил кто-то другой. Нужен доступ к базе (Neon: SQL Editor). Сначала сделать копию базы.
+
+**Почта.** Смена `OWNER_EMAIL` не поможет: `owner_email` в базе важнее. Подставить свою почту вместо `you@example.com`:
+
+```sql
+begin;
+delete from session;
+update "user" set email = 'you@example.com' where email = (select value #>> '{}' from site_settings where key = 'owner_email');
+delete from site_settings where key = 'owner_email';
+delete from email_change;
+commit;
+```
+
+`OWNER_EMAIL` должна совпадать с этой почтой. Раз чужой знал пароль и код, оба надо заменить: `delete from "user" where email = 'you@example.com';`, затем `npm run owner:create`. Документы, заметки, проекты и сейф к пользователю не привязаны и останутся; расстановка блоков главной сбросится.
+
+**Сейф.** Записи не тронуты, заменены только обёртки ключа. Прежние лежат в `vault_history` 30 дней. Завершить сессии (`delete from session;`), найти нужную версию (`select version, replaced_at from vault_history order by version;`) и вернуть её:
+
+```sql
+update vault set password = h.password, recovery = h.recovery, version = vault.version + 1
+from vault_history h where h.version = 1; -- номер нужной версии
+```
+
+После этого снова действуют прежние мастер-пароль и код восстановления.
+
 ### IP клиента (`TRUSTED_PROXY`)
 
 Лимиты по IP: вход и шаги второго фактора в Better Auth (5 в минуту, `advanced.ipAddress`), счётчик «Заказать» и загрузка документов (30 в минуту, свои лимитеры). Все берут IP из одной функции `src/server/client-ip.ts` (`clientIp(req)` и `ipAddressOptions` для Better Auth), источник задаёт `TRUSTED_PROXY`:

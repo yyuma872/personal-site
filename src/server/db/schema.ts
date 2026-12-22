@@ -184,6 +184,14 @@ export const vault = pgTable(
   (t) => [check('vault_single_check', sql`${t.id} = 1`)],
 )
 
+// Прежние обёртки ключа. Замену можно сделать с украденной сессией, не зная пароля: отсюда их возвращают. Чистит daily cron.
+export const vaultHistory = pgTable('vault_history', {
+  version: integer('version').primaryKey(),
+  password: jsonb('password').$type<Wrap>().notNull(),
+  recovery: jsonb('recovery').$type<Wrap>().notNull(),
+  replacedAt: timestamp('replaced_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 // Содержимое защищённых записей: AES-256-GCM, открытый текст дополнен до блоков 1 КБ (плюс 16 байт метки).
 export const vaultItems = pgTable(
   'vault_items',
