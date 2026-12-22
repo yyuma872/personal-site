@@ -68,7 +68,7 @@ export function KbProvider({ initial, initialTags, initialSort, children }: { in
   // Выбор сразу виден, на сервере сохраняется следом: не сохранился — в этой вкладке он всё равно действует.
   const setSort = useCallback((m: SortMode) => {
     setSortState(m)
-    void setKbSort(m)
+    setKbSort(m).catch(() => {})
   }, [])
   const value = useMemo(
     () => ({ nodes, status, setStatus, addNode, renameNode, patchNode, reload, removeSubtree, descendants, childrenOf, tags, setTags, sort, setSort }),
