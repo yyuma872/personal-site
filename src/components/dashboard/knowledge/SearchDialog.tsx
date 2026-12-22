@@ -3,11 +3,12 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { recentPages, searchPages } from '@/server/kb'
+import type { PageKind } from '@/lib/kb'
 import { IconSearch } from './icons'
 import { DEFAULT_TITLE } from './kb-context'
 import { PageGlyph } from './Tree'
 
-type Hit = { id: string; title: string; icon?: string | null; snippet?: string }
+type Hit = { id: string; title: string; icon: string | null; kind: PageKind; snippet?: string }
 const DEBOUNCE_MS = 150
 
 // Сниппет приходит текстом с маркерами ⟦ ⟧: нечётные куски становятся <mark>, HTML не вставляется.
@@ -85,7 +86,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
         <ul id={listId} role="listbox" aria-label={q.trim() ? 'Найдено' : 'Недавние страницы'}>
           {list.map((h, i) => (
             <li key={h.id} id={`${listId}-${i}`} role="option" aria-selected={i === sel} className="sr-opt" data-search-hit="" onMouseMove={() => setSel(i)} onClick={() => open(h.id)}>
-              <PageGlyph icon={h.icon ?? null} size={18} />
+              <PageGlyph icon={h.icon} kind={h.kind} size={18} />
               <span>
                 <b>{h.title || DEFAULT_TITLE}</b>
                 {h.snippet && <small><Highlight text={h.snippet} /></small>}

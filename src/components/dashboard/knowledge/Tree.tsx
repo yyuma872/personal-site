@@ -1,82 +1,79 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { createPage, movePage } from '@/server/kb'
-import { IconChevron, IconDoc, IconMore, IconPlus } from './icons'
+import { sortNodes, type PageKind } from '@/lib/kb'
+import { IconChevron, IconDoc, IconFolder, IconMore, IconPlus } from './icons'
 import { DEFAULT_TITLE, useKb, type KbNode } from './kb-context'
-import { usePopover } from './usePopover'
+import { TreeMenu } from './TreeMenu'
 
-// Создаёт страницу и открывает её. Общий для дерева, пустого экрана и пункта «Страница» в редакторе.
+// Создаёт страницу или папку и открывает её. Общий для дерева, экрана папки, пустого экрана и пункта «Страница» в редакторе.
 export function useNewPage() {
   const { addNode } = useKb()
   const router = useRouter()
-  return async (parentId: string | null, open = true) => {
-    const row = await createPage({ parentId })
-    addNode({ id: row.id, parentId: row.parentId, title: row.title, icon: row.icon, position: row.position })
-    if (open) router.push(`/dashboard/knowledge/${row.id}`)
+  return async (parentId: string | null, open = true, kind: 'page' | 'folder' = 'page') => {
+    const { id, parentId: parent, title, icon, position, createdAt, updatedAt, tagIds } = await createPage({ parentId, kind })
+    const row = { id, parentId: parent, title, icon, position, kind, createdAt, updatedAt, tagIds }
+    addNode(row)
+    if (open) router.push(`/dashboard/knowledge/${id}`)
     return row
   }
 }
 
-export function NewPageButton({ className = 'btn btn-primary', children = 'Новая страница' }: { className?: string; children?: string }) {
+export function NewPageButton({ className = 'btn btn-primary', kind = 'page', parentId = null }: { className?: string; kind?: 'page' | 'folder'; parentId?: string | null }) {
   const newPage = useNewPage()
   const [busy, setBusy] = useState(false)
   return (
-    <button type="button" className={className} disabled={busy} data-new-page="" onClick={() => { setBusy(true); newPage(null).finally(() => setBusy(false)) }}>
-      {children}
+    <button type="button" className={className} disabled={busy} data-new-page={kind} onClick={() => { setBusy(true); newPage(parentId, true, kind).finally(() => setBusy(false)) }}>
+      {kind === 'folder' ? 'Новая папка' : 'Новая страница'}
     </button>
   )
 }
 
-export function PageGlyph({ icon, size = 16 }: { icon: string | null; size?: number }) {
-  return icon ? <span className="t-emoji" aria-hidden="true">{icon}</span> : <IconDoc size={size} />
+export function PageGlyph({ icon, kind = 'page', size = 16 }: { icon: string | null; kind?: PageKind; size?: number }) {
+  if (icon) return <span className="t-emoji" aria-hidden="true">{icon}</span>
+  return kind === 'folder' ? <IconFolder size={size} /> : <IconDoc size={size} />
 }
 
-// Меню страницы: «Переместить в…» открывает выбор родителя, «Выше» и «Ниже» двигают среди соседей.
+// Меню «Страница / Папка» для корня и любого узла.
+export function CreateMenu({ parentId, label, onCreated }: { parentId: string | null; label: string; onCreated: () => void }) {
+  const newPage = useNewPage()
+  const add = (kind: 'page' | 'folder') => newPage(parentId, true, kind).then(onCreated)
+  return (
+    <TreeMenu label={label} menuLabel="Что создать" className="t-add" data-tree-new="" items={[{ label: 'Страница', onSelect: () => add('page') }, { label: 'Папка', onSelect: () => add('folder') }]}>
+      <IconPlus size={14} />
+    </TreeMenu>
+  )
+}
+
+// Меню узла: «Переместить в…» открывает выбор родителя, «Выше» и «Ниже» двигают среди соседей (только в ручном порядке).
 function NodeMenu({ node, siblings, onMove }: { node: KbNode; siblings: KbNode[]; onMove: () => void }) {
-  const { open, setOpen, root } = usePopover()
-  const { reload } = useKb()
-  const pop = useRef<HTMLDivElement>(null)
-  // Дерево прокручивается и обрезает всё внутри себя: меню живёт в top layer (popover) и ставится по координатам кнопки.
-  useLayoutEffect(() => {
-    const el = pop.current
-    const btn = root.current?.querySelector('button')
-    if (!open || !el || !btn) return
-    const r = btn.getBoundingClientRect()
-    el.showPopover()
-    el.style.top = `${Math.min(r.bottom + 4, window.innerHeight - el.offsetHeight - 8)}px`
-    el.style.left = `${Math.max(8, Math.min(r.right - el.offsetWidth, window.innerWidth - el.offsetWidth - 8))}px`
-  }, [open, root])
+  const { reload, sort } = useKb()
   const at = siblings.findIndex((s) => s.id === node.id)
   const shift = async (to: number) => {
-    setOpen(false)
     try {
       await movePage({ id: node.id, parentId: node.parentId, position: to })
     } finally {
       await reload()
     }
   }
+  const items = [{ label: 'Переместить в…', onSelect: onMove }]
+  const order = [
+    { label: 'Выше', disabled: at <= 0, onSelect: () => shift(at - 1) },
+    { label: 'Ниже', disabled: at < 0 || at >= siblings.length - 1, onSelect: () => shift(at + 1) },
+  ]
   return (
-    <div className="t-menu-wrap" ref={root}>
-      <button type="button" className="t-add t-more" aria-haspopup="menu" aria-expanded={open} aria-label={`Меню страницы «${node.title}»`} data-page-menu="" onClick={() => setOpen((o) => !o)}>
-        <IconMore size={14} />
-      </button>
-      {open && (
-        <div ref={pop} popover="manual" className="menu-pop node-pop" role="menu" aria-label="Действия со страницей">
-          <button type="button" role="menuitem" onClick={() => { setOpen(false); onMove() }}>Переместить в…</button>
-          <button type="button" role="menuitem" disabled={at <= 0} onClick={() => shift(at - 1)}>Выше</button>
-          <button type="button" role="menuitem" disabled={at < 0 || at >= siblings.length - 1} onClick={() => shift(at + 1)}>Ниже</button>
-        </div>
-      )}
-    </div>
+    <TreeMenu label={`Меню «${node.title}»`} menuLabel="Действия" className="t-add t-more" data-page-menu="" items={sort === 'manual' ? [...items, ...order] : items}>
+      <IconMore size={14} />
+    </TreeMenu>
   )
 }
 
-// Выбор нового родителя: корень и все страницы, кроме самой и её потомков (сервер всё равно отклонит цикл).
+// Выбор нового родителя: корень и все узлы, кроме самого и его потомков (сервер всё равно отклонит цикл).
 function MoveDialog({ node, onClose }: { node: KbNode | null; onClose: () => void }) {
-  const { nodes, descendants, reload } = useKb()
+  const { nodes, childrenOf, descendants, reload } = useKb()
   const ref = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -88,7 +85,7 @@ function MoveDialog({ node, onClose }: { node: KbNode | null; onClose: () => voi
     const banned = new Set([node.id, ...descendants(node.id).map((d) => d.id)])
     const out: { n: KbNode; depth: number }[] = []
     const walk = (pid: string | null, depth: number) => {
-      for (const n of nodes.filter((x) => x.parentId === pid).sort((a, b) => a.position - b.position)) {
+      for (const n of childrenOf(pid)) {
         if (banned.has(n.id)) continue
         out.push({ n, depth })
         walk(n.id, depth + 1)
@@ -96,7 +93,7 @@ function MoveDialog({ node, onClose }: { node: KbNode | null; onClose: () => voi
     }
     walk(null, 0)
     return out
-  }, [node, nodes, descendants])
+  }, [node, childrenOf, descendants])
   const go = async (parentId: string | null) => {
     if (!node) return
     setError(false)
@@ -122,7 +119,7 @@ function MoveDialog({ node, onClose }: { node: KbNode | null; onClose: () => voi
             {targets.map(({ n, depth }) => (
               <li key={n.id}>
                 <button type="button" style={{ paddingLeft: 12 + depth * 16 }} disabled={n.id === node.parentId} onClick={() => go(n.id)} data-move-target={n.id}>
-                  <PageGlyph icon={n.icon} size={15} />
+                  <PageGlyph icon={n.icon} kind={n.kind} size={15} />
                   <span>{n.title || DEFAULT_TITLE}</span>
                 </button>
               </li>
@@ -137,37 +134,98 @@ function MoveDialog({ node, onClose }: { node: KbNode | null; onClose: () => voi
   )
 }
 
+const FINE = '(hover: hover) and (pointer: fine)'
+const usePointerFine = () =>
+  useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(FINE)
+      mq.addEventListener('change', cb)
+      return () => mq.removeEventListener('change', cb)
+    },
+    () => window.matchMedia(FINE).matches,
+    () => false,
+  )
+
+type Zone = 'before' | 'inside' | 'after'
+type Over = { id: string | null; zone: Zone }
+const END = 100_000 // сервер прижимает позицию к концу списка
+
 export function Tree({ onNavigate }: { onNavigate: () => void }) {
-  const { nodes } = useKb()
+  const { nodes, childrenOf, descendants, reload, sort } = useKb()
   const params = useParams<{ id?: string }>()
   const current = params.id ?? null
-  const newPage = useNewPage()
   const [closed, setClosed] = useState<Set<string>>(new Set())
   const [moving, setMoving] = useState<KbNode | null>(null)
-  const byParent = useMemo(() => {
-    const m = new Map<string | null, KbNode[]>()
-    for (const n of [...nodes].sort((a, b) => a.position - b.position)) m.set(n.parentId, [...(m.get(n.parentId) ?? []), n])
-    return m
-  }, [nodes])
+  const [drag, setDrag] = useState<string | null>(null)
+  const [over, setOver] = useState<Over | null>(null)
+  const [failed, setFailed] = useState(false)
+  const fine = usePointerFine()
 
   const toggle = (id: string) => setClosed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const add = async (pid: string) => {
-    setClosed((c) => { const n = new Set(c); n.delete(pid); return n })
-    await newPage(pid)
-    onNavigate()
+  const expand = (id: string) => setClosed((c) => { if (!c.has(id)) return c; const n = new Set(c); n.delete(id); return n })
+
+  const end = () => { setDrag(null); setOver(null) }
+  // Середина строки — внутрь; верхний и нижний край — порядок (только в ручной сортировке).
+  const zoneOf = (e: DragEvent): Zone => {
+    if (sort !== 'manual') return 'inside'
+    const r = e.currentTarget.getBoundingClientRect()
+    const y = (e.clientY - r.top) / r.height
+    return y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'inside'
+  }
+  const banned = (target: string) => !drag || target === drag || descendants(drag).some((d) => d.id === target)
+  const overRow = (e: DragEvent, id: string) => {
+    if (banned(id)) return setOver(null)
+    e.preventDefault()
+    const zone = zoneOf(e)
+    if (over?.id !== id || over.zone !== zone) setOver({ id, zone })
+  }
+  const drop = async (parentId: string | null, position: number) => {
+    const id = drag
+    end()
+    if (!id) return
+    setFailed(false)
+    try {
+      await movePage({ id, parentId, position })
+      if (parentId) expand(parentId)
+    } catch {
+      setFailed(true)
+    }
+    await reload()
+  }
+  const dropRow = (e: DragEvent, n: KbNode) => {
+    e.preventDefault()
+    if (banned(n.id)) return end()
+    const zone = zoneOf(e)
+    if (zone === 'inside') return void drop(n.id, END)
+    // Позиция считается среди соседей без переносимого — так же, как на сервере.
+    const siblings = sortNodes(nodes.filter((x) => x.parentId === n.parentId && x.id !== drag), 'manual')
+    void drop(n.parentId, siblings.findIndex((s) => s.id === n.id) + (zone === 'after' ? 1 : 0))
   }
 
   const list = (pid: string | null) => {
-    const kids = byParent.get(pid)
-    if (!kids?.length) return null
+    const kids = childrenOf(pid)
+    if (!kids.length) return null
     return (
       <ul>
         {kids.map((n) => {
-          const has = byParent.has(n.id)
+          const has = childrenOf(n.id).length > 0
           const open = !closed.has(n.id)
+          const mark = over?.id === n.id ? ` drop-${over.zone}` : ''
           return (
-            <li key={n.id} data-tree-node={n.id}>
-              <div className={'t-row' + (n.id === current ? ' is-current' : '')}>
+            <li key={n.id} data-tree-node={n.id} data-kind={n.kind}>
+              <div
+                className={'t-row' + (n.id === current ? ' is-current' : '') + (drag === n.id ? ' is-dragged' : '') + mark}
+                draggable={fine}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('application/x-kb-page', n.id)
+                  setDrag(n.id)
+                }}
+                onDragEnd={end}
+                onDragOver={(e) => overRow(e, n.id)}
+                onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null) }}
+                onDrop={(e) => dropRow(e, n)}
+              >
                 {has ? (
                   <button type="button" className="t-chev" aria-expanded={open} aria-label={`${open ? 'Свернуть' : 'Развернуть'} «${n.title}»`} onClick={() => toggle(n.id)}>
                     <IconChevron />
@@ -175,13 +233,11 @@ export function Tree({ onNavigate }: { onNavigate: () => void }) {
                 ) : (
                   <span className="t-chev" aria-hidden="true" style={{ pointerEvents: 'none' }} />
                 )}
-                <Link className="t-link" href={`/dashboard/knowledge/${n.id}`} aria-current={n.id === current ? 'page' : undefined} onClick={onNavigate}>
-                  <PageGlyph icon={n.icon} />
+                <Link className="t-link" draggable={false} href={`/dashboard/knowledge/${n.id}`} aria-current={n.id === current ? 'page' : undefined} onClick={() => { if (n.kind === 'folder') expand(n.id); onNavigate() }}>
+                  <PageGlyph icon={n.icon} kind={n.kind} />
                   <span>{n.title || DEFAULT_TITLE}</span>
                 </Link>
-                <button type="button" className="t-add" aria-label={`Новая страница внутри «${n.title}»`} onClick={() => add(n.id)}>
-                  <IconPlus size={14} />
-                </button>
+                <CreateMenu parentId={n.id} label={`Создать внутри «${n.title}»`} onCreated={() => { expand(n.id); onNavigate() }} />
                 <NodeMenu node={n} siblings={kids} onMove={() => setMoving(n)} />
               </div>
               {has && open && list(n.id)}
@@ -197,6 +253,18 @@ export function Tree({ onNavigate }: { onNavigate: () => void }) {
       <div className="tree">
         {list(null)}
       </div>
+      {drag && (
+        <div
+          className={'t-root-drop' + (over && over.id === null ? ' is-over' : '')}
+          data-drop-root=""
+          onDragOver={(e) => { e.preventDefault(); if (over?.id !== null) setOver({ id: null, zone: 'inside' }) }}
+          onDragLeave={() => setOver(null)}
+          onDrop={(e) => { e.preventDefault(); void drop(null, END) }}
+        >
+          В корень
+        </div>
+      )}
+      {failed && <p className="t-error" role="alert">Не получилось переместить.</p>}
       <MoveDialog key={moving?.id ?? 'none'} node={moving} onClose={() => setMoving(null)} />
     </nav>
   )

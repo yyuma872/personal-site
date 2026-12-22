@@ -1,49 +1,22 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { deletePage } from '@/server/kb'
+import { useState } from 'react'
+import { DeleteDialog } from './DeleteDialog'
 import { EditorLoader } from './EditorLoader'
 import { DEFAULT_TITLE, useKb } from './kb-context'
 import { PageHeader } from './PageHeader'
+import { plural } from './plural'
 import { useAutosave } from './useAutosave'
+import { usePageMeta } from './usePageMeta'
 
 export type PageData = { id: string; title: string; icon: string | null; cover: string | null; content: unknown[]; version: number; updatedAt: string }
 
-const plural = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'вложенную страницу' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'вложенные страницы' : 'вложенных страниц')
-
 export function PageView({ page }: { page: PageData }) {
-  const router = useRouter()
-  const { renameNode, patchNode, removeSubtree, descendants, status } = useKb()
-  const [title, setTitle] = useState(page.title)
-  const [icon, setIcon] = useState(page.icon)
-  const [confirm, setConfirm] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const { descendants, status } = useKb()
   const save = useAutosave(page)
+  const meta = usePageMeta(page, save)
+  const [confirm, setConfirm] = useState(false)
   const kids = descendants(page.id).length
-
-  const open = () => {
-    setConfirm(true)
-    dialog.current?.showModal()
-  }
-  const close = () => {
-    setConfirm(false)
-    dialog.current?.close()
-  }
-  const remove = async () => {
-    setBusy(true)
-    setFailed(false)
-    try {
-      await deletePage(page.id)
-      removeSubtree(page.id)
-      router.push('/dashboard/knowledge')
-    } catch {
-      setFailed(true)
-      setBusy(false)
-    }
-  }
 
   return (
     <div className="kb-page" data-editor="">
@@ -55,44 +28,16 @@ export function PageView({ page }: { page: PageData }) {
           </button>
         </div>
       )}
-      <PageHeader
-        id={page.id}
-        title={title}
-        icon={icon}
-        onIcon={(i) => {
-          setIcon(i)
-          patchNode(page.id, { icon: i })
-          save.setIcon(i)
-        }}
-        onTitle={(t) => {
-          setTitle(t)
-          renameNode(page.id, t || DEFAULT_TITLE)
-          save.setTitle(t)
-        }}
-        onEnter={() => document.querySelector<HTMLElement>('.bn-editor [contenteditable="true"]')?.focus()}
-        onDelete={open}
-      />
+      <PageHeader id={page.id} kind="page" {...meta} onEnter={() => document.querySelector<HTMLElement>('.bn-editor [contenteditable="true"]')?.focus()} onDelete={() => setConfirm(true)} />
       <EditorLoader pageId={page.id} initial={page.content} onChange={save.setContent} />
-      <dialog ref={dialog} className="kb-confirm" aria-labelledby="kb-del-title" onClose={() => setConfirm(false)} data-confirm="">
-        {confirm && (
-          <>
-            <h2 id="kb-del-title">Удалить «{title || DEFAULT_TITLE}»?</h2>
-            <p>
-              {kids > 0 ? `Вместе с ней удалятся ${kids} ${plural(kids)} и все картинки. ` : 'Картинки страницы тоже удалятся. '}
-              Это нельзя отменить.
-            </p>
-            {failed && <p role="alert" style={{ color: 'var(--danger)' }}>Не получилось удалить, попробуйте ещё раз.</p>}
-            <form method="dialog">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={close} disabled={busy}>
-                Отмена
-              </button>
-              <button type="button" className="btn btn-danger btn-sm" onClick={remove} disabled={busy} data-confirm-delete="">
-                Удалить
-              </button>
-            </form>
-          </>
-        )}
-      </dialog>
+      {confirm && (
+        <DeleteDialog
+          id={page.id}
+          title={meta.title || DEFAULT_TITLE}
+          text={kids > 0 ? `Вместе с ней удалятся ${kids} ${plural(kids, 'вложенную страницу', 'вложенные страницы', 'вложенных страниц')} и все картинки.` : 'Картинки страницы тоже удалятся.'}
+          onClose={() => setConfirm(false)}
+        />
+      )}
     </div>
   )
 }

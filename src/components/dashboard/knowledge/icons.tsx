@@ -25,3 +25,9 @@ export const IconMore = ({ size = 16 }: { size?: number }) => (
 export const IconDownload = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} {...props}><path d="M10 3.5v9M6.5 9.5 10 13l3.5-3.5M4 16h12" /></svg>
 )
+export const IconFolder = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} {...props}><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.9 2h6.5a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5z" /></svg>
+)
+export const IconClose = ({ size = 12 }: { size?: number }) => (
+  <svg width={size} height={size} {...props}><path d="m5 5 10 10M15 5 5 15" /></svg>
+)

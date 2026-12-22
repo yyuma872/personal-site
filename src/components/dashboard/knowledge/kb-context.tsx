@@ -1,9 +1,10 @@
 'use client'
 
-import { listTree } from '@/server/kb'
+import { listTree, setKbSort } from '@/server/kb'
+import { sortNodes, type SortableNode, type SortMode, type Tag } from '@/lib/kb'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
-export type KbNode = { id: string; parentId: string | null; title: string; icon: string | null; position: number }
+export type KbNode = SortableNode & { icon: string | null }
 export type SaveState = { kind: 'idle' } | { kind: 'dirty' } | { kind: 'saved'; at: string } | { kind: 'error' } | { kind: 'conflict' }
 
 type Ctx = {
@@ -16,6 +17,12 @@ type Ctx = {
   reload: () => Promise<void>
   removeSubtree: (id: string) => void
   descendants: (id: string) => KbNode[]
+  /** Дети в порядке выбранной сортировки. */
+  childrenOf: (id: string | null) => KbNode[]
+  tags: Tag[]
+  setTags: (f: (t: Tag[]) => Tag[]) => void
+  sort: SortMode
+  setSort: (m: SortMode) => void
 }
 
 const KbContext = createContext<Ctx | null>(null)
@@ -27,8 +34,10 @@ export function useKb(): Ctx {
 }
 
 // Дерево живёт на клиенте: сервер отдаёт первый снимок, дальше правят действия (создание, удаление, заголовок).
-export function KbProvider({ initial, children }: { initial: KbNode[]; children: ReactNode }) {
+export function KbProvider({ initial, initialTags, initialSort, children }: { initial: KbNode[]; initialTags: Tag[]; initialSort: SortMode; children: ReactNode }) {
   const [nodes, setNodes] = useState(initial)
+  const [tags, setTags] = useState(initialTags)
+  const [sort, setSortState] = useState(initialSort)
   const [status, setStatus] = useState<SaveState>({ kind: 'idle' })
   const addNode = useCallback((n: KbNode) => setNodes((ns) => (ns.some((x) => x.id === n.id) ? ns : [...ns, n])), [])
   const renameNode = useCallback((id: string, title: string) => setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, title } : n))), [])
@@ -50,7 +59,21 @@ export function KbProvider({ initial, children }: { initial: KbNode[]; children:
     },
     [descendants],
   )
-  const value = useMemo(() => ({ nodes, status, setStatus, addNode, renameNode, patchNode, reload, removeSubtree, descendants }), [nodes, status, addNode, renameNode, patchNode, reload, removeSubtree, descendants])
+  const sorted = useMemo(() => {
+    const m = new Map<string | null, KbNode[]>()
+    for (const n of sortNodes(nodes, sort)) m.set(n.parentId, [...(m.get(n.parentId) ?? []), n])
+    return m
+  }, [nodes, sort])
+  const childrenOf = useCallback((id: string | null) => sorted.get(id) ?? [], [sorted])
+  // Выбор сразу виден, на сервере сохраняется следом: не сохранился — в этой вкладке он всё равно действует.
+  const setSort = useCallback((m: SortMode) => {
+    setSortState(m)
+    void setKbSort(m)
+  }, [])
+  const value = useMemo(
+    () => ({ nodes, status, setStatus, addNode, renameNode, patchNode, reload, removeSubtree, descendants, childrenOf, tags, setTags, sort, setSort }),
+    [nodes, status, addNode, renameNode, patchNode, reload, removeSubtree, descendants, childrenOf, tags, sort, setSort],
+  )
   return <KbContext.Provider value={value}>{children}</KbContext.Provider>
 }
 

@@ -2,11 +2,14 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useParams } from 'next/navigation'
-import { IconPanel, IconPlus, IconSearch } from './icons'
+import type { SortMode, Tag } from '@/lib/kb'
+import { IconPanel, IconSearch } from './icons'
 import { SearchDialog } from './SearchDialog'
 import { DEFAULT_TITLE, KbProvider, useKb, type KbNode } from './kb-context'
 import { SaveStatus } from './SaveStatus'
-import { Tree, useNewPage } from './Tree'
+import { SortSelect } from './SortSelect'
+import { FilterList, TagFilter } from './Tags'
+import { CreateMenu, Tree } from './Tree'
 import Link from 'next/link'
 
 const NARROW = '(max-width: 1023px)'
@@ -45,7 +48,9 @@ function Frame({ children }: { children: ReactNode }) {
   const searchBtn = useRef<HTMLButtonElement>(null)
   const treeId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
-  const newPage = useNewPage()
+  const { tags } = useKb()
+  const [picked, setPicked] = useState<string[]>([])
+  const selected = picked.filter((id) => tags.some((t) => t.id === id)) // удалённые теги выпадают из фильтра
   const shown = narrow ? drawer : wide
   const close = () => setDrawer(false)
 
@@ -81,11 +86,11 @@ function Frame({ children }: { children: ReactNode }) {
       <aside id={treeId} className={'kb-tree' + (drawer ? ' is-open' : '')} aria-label="Страницы базы знаний" inert={!shown} data-kb-tree="">
         <div className="kb-tree-head">
           <span className="label">Страницы</span>
-          <button type="button" className="t-add" style={{ opacity: 1 }} aria-label="Новая страница" data-tree-new="" onClick={() => newPage(null).then(close)}>
-            <IconPlus size={14} />
-          </button>
+          <CreateMenu parentId={null} label="Создать в корне" onCreated={close} />
         </div>
-        <Tree onNavigate={close} />
+        <SortSelect />
+        <TagFilter selected={selected} onToggle={(id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))} onReset={() => setPicked([])} />
+        {selected.length ? <FilterList selected={selected} onNavigate={close} /> : <Tree onNavigate={close} />}
       </aside>
       {narrow && drawer && <div className="kb-scrim" aria-hidden="true" onClick={close} />}
       <div className="kb-doc">
@@ -108,9 +113,9 @@ function Frame({ children }: { children: ReactNode }) {
   )
 }
 
-export function KbFrame({ initial, children }: { initial: KbNode[]; children: ReactNode }) {
+export function KbFrame({ initial, tags, sort, children }: { initial: KbNode[]; tags: Tag[]; sort: SortMode; children: ReactNode }) {
   return (
-    <KbProvider initial={initial}>
+    <KbProvider initial={initial} initialTags={tags} initialSort={sort}>
       <Frame>{children}</Frame>
     </KbProvider>
   )

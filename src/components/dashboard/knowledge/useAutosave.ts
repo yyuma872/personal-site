@@ -13,7 +13,7 @@ const clock = (d: Date) => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minu
 
 // Автосохранение с дебаунсом 800 мс. Один запрос за раз: следующий уходит, когда вернулся предыдущий, уже с новой версией.
 // Конфликт версии ({conflict:true}) останавливает сохранение и ничего не стирает: ввод остаётся в редакторе.
-function createSaver(init: Init, setStatus: (s: SaveState) => void) {
+function createSaver(init: Init, setStatus: (s: SaveState) => void, onSaved: (at: Date) => void) {
   const v = { ...init, dirty: false, saving: false, conflict: false }
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -32,6 +32,7 @@ function createSaver(init: Init, setStatus: (s: SaveState) => void) {
             setStatus({ kind: 'conflict' })
           } else {
             v.version = res.version
+            onSaved(new Date(res.updatedAt))
             setStatus(v.dirty ? { kind: 'dirty' } : { kind: 'saved', at: clock(new Date(res.updatedAt)) })
           }
         } catch {
@@ -72,8 +73,8 @@ function createSaver(init: Init, setStatus: (s: SaveState) => void) {
 }
 
 export function useAutosave(init: Init) {
-  const { setStatus } = useKb()
-  const [saver] = useState(() => createSaver(init, setStatus))
+  const { setStatus, patchNode } = useKb()
+  const [saver] = useState(() => createSaver(init, setStatus, (updatedAt) => patchNode(init.id, { updatedAt })))
 
   useEffect(() => {
     setStatus({ kind: 'saved', at: clock(new Date(init.updatedAt)) })
