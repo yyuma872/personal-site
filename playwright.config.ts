@@ -22,6 +22,8 @@ const serverEnv = {
   // Тесты разводят лимиты по IP заголовком X-Forwarded-For: сервер считает себя за прокси на loopback.
   TRUSTED_PROXY: '127.0.0.1,::1',
   MAIL_CAPTURE_FILE: E2E_MAIL_FILE,
+  // Пустое значение перекрывает переменную окружения машины: тесты не ходят в GitHub с чужим токеном.
+  GITHUB_TOKEN: '',
 }
 
 const worksAdmin = /portfolio-admin\.spec\.ts/
@@ -41,7 +43,8 @@ export default defineConfig({
   use: {
     baseURL: E2E_BASE_URL,
     trace: 'off',
-    launchOptions: executablePath ? { executablePath } : {},
+    // Без UTF-8 в локали Chromium называет скачанный файл с кириллицей просто «download».
+    launchOptions: { ...(executablePath ? { executablePath } : {}), env: { ...(process.env as Record<string, string>), LANG: 'C.UTF-8' } },
   },
   projects: [
     // Первый вход владельца через экран (настройка TOTP); остальные проекты берут его секрет.
