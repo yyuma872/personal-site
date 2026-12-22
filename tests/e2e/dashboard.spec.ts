@@ -14,7 +14,7 @@ const pool = new Pool({ connectionString: TEST_DATABASE_URL })
 
 
 const order = (page: Page) => page.locator('[data-dash-grid] > [data-widget]').evaluateAll((els) => els.map((e) => e.getAttribute('data-widget')))
-const editOrder = (page: Page) => page.locator('[data-editing] li[data-widget]').evaluateAll((els) => els.map((e) => e.getAttribute('data-widget')))
+const sizeOf = (page: Page, id: string) => page.locator(`[data-widget="${id}"]`).getAttribute('data-size')
 
 test.describe('главная панель', () => {
   // Один владелец и один порядок блоков: тесты идут по очереди в одном воркере.
@@ -46,7 +46,7 @@ test.describe('главная панель', () => {
     // Страницы базы знаний общие для спеков: виджет показывает либо список, либо пустое состояние.
     await expect(page.locator('[data-widget="recentNotes"]').getByRole('link', { name: 'База знаний' }).first()).toHaveAttribute('href', '/dashboard/knowledge')
     // Сервер e2e запущен с тестовым токеном бота (Mini App /tma требует его): виджет не «выключен», а ждёт первого update.
-    await expect(page.locator('[data-widget="botStatus"]')).toContainText(/Update ещё не приходил|Последний update/)
+    await expect(page.locator('[data-widget="botStatus"]')).toContainText(/Подключён|Нет связи/)
     await expect(page.locator('[data-widget="botStatus"]')).not.toContainText('Токен бота не задан')
     // Содержимое этих двух блоков (настоящие документы) проверяет documents.spec.ts: он идёт параллельно и меняет таблицу.
     await expect(page.locator('[data-widget="recentDocs"]').getByRole('link', { name: 'Все документы' })).toHaveAttribute('href', '/dashboard/documents')
@@ -68,43 +68,66 @@ test.describe('главная панель', () => {
   test('перестановка с клавиатуры сохраняется после перезагрузки', async ({ page }) => {
     await page.goto('/dashboard')
     await page.locator('[data-edit-layout]').click()
-    expect(await editOrder(page)).toEqual(DEFAULT)
-    await page.locator('li[data-widget="orderClicks"] [data-drag-handle]').press('Alt+ArrowDown')
-    await expect.poll(() => editOrder(page)).toEqual(['botStatus', 'orderClicks', 'quickUpload', 'recentDocs', 'recentNotes'])
+    await page.getByRole('group', { name: 'Клики по «Заказать»' }).press('Alt+ArrowDown')
+    const moved = ['botStatus', 'orderClicks', 'quickUpload', 'recentDocs', 'recentNotes']
+    await expect.poll(() => order(page)).toEqual(moved)
     await page.locator('[data-edit-layout]').click()
     await expect(page.locator('[data-edit-layout]')).toHaveText('Изменить блоки')
     await page.reload()
-    expect(await order(page)).toEqual(['botStatus', 'orderClicks', 'quickUpload', 'recentDocs', 'recentNotes'])
+    expect(await order(page)).toEqual(moved)
   })
 
-  test('перетаскивание мышью за ручку меняет порядок', async ({ page }) => {
+  test('перетаскивание мышью за блок меняет порядок', async ({ page }) => {
     await page.goto('/dashboard')
     await page.locator('[data-edit-layout]').click()
-    const from = await page.locator('li[data-widget="recentNotes"] [data-drag-handle]').boundingBox()
-    const to = await page.locator('li[data-widget="botStatus"]').boundingBox()
-    await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2)
+    const from = await page.locator('[data-widget="quickUpload"]').boundingBox()
+    const to = await page.locator('[data-widget="botStatus"]').boundingBox()
+    await page.mouse.move(from!.x + 60, from!.y + 60)
     await page.mouse.down()
-    await page.mouse.move(from!.x + 4, to!.y + 4, { steps: 20 })
+    await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 20 })
     await page.mouse.up()
-    await expect.poll(() => editOrder(page)).toEqual(['orderClicks', 'recentNotes', 'botStatus', 'quickUpload', 'recentDocs'])
+    const moved = ['orderClicks', 'quickUpload', 'botStatus', 'recentDocs', 'recentNotes']
+    await expect.poll(() => order(page)).toEqual(moved)
     await page.locator('[data-edit-layout]').click()
+    await expect(page.locator('[data-edit-layout]')).toHaveText('Изменить блоки')
     await page.reload()
-    expect((await order(page)).slice(0, 3)).toEqual(['orderClicks', 'recentNotes', 'botStatus'])
+    expect(await order(page)).toEqual(moved)
+  })
+
+  test('размер меняется за уголок и с клавиатуры, сохраняется', async ({ page }) => {
+    await page.goto('/dashboard')
+    await page.locator('[data-edit-layout]').click()
+    const grip = await page.locator('[data-widget="botStatus"] .tile-grip').boundingBox()
+    await page.mouse.move(grip!.x + 26, grip!.y + 26)
+    await page.mouse.down()
+    await page.mouse.move(grip!.x + 460, grip!.y + 260, { steps: 15 })
+    await page.mouse.up()
+    await expect.poll(() => sizeOf(page, 'botStatus')).toBe('L')
+    await page.locator('[data-widget="recentDocs"] .tile-grip').press('ArrowLeft')
+    await expect.poll(() => sizeOf(page, 'recentDocs')).toBe('S')
+    await page.locator('[data-edit-layout]').click()
+    await expect(page.locator('[data-edit-layout]')).toHaveText('Изменить блоки')
+    await page.reload()
+    expect(await sizeOf(page, 'botStatus')).toBe('L')
+    expect(await sizeOf(page, 'recentDocs')).toBe('S')
   })
 
   test('«Добавить блок» возвращает убранный виджет и сохраняется', async ({ page }) => {
+    // Покачивание блоков в правке не даёт кликеру дождаться неподвижной кнопки; с reduced-motion его нет.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/dashboard')
     await page.locator('[data-edit-layout]').click()
     await page.getByRole('button', { name: 'Убрать «Последние заметки»' }).click()
-    expect(await editOrder(page)).toEqual(DEFAULT.slice(0, 4))
+    await expect.poll(() => order(page)).toEqual(DEFAULT.slice(0, 4))
     await page.locator('[data-widget-add]').click()
     await page.locator('[data-widget-type="recentNotes"]').click()
-    expect(await editOrder(page)).toEqual(DEFAULT)
+    await expect.poll(() => order(page)).toEqual(DEFAULT)
     await page.locator('[data-widget-add]').click()
     await expect(page.locator('[data-widget-picker]')).toContainText('Все блоки уже на панели')
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Убрать «Бот в Telegram»' }).click()
     await page.locator('[data-edit-layout]').click()
+    await expect(page.locator('[data-edit-layout]')).toHaveText('Изменить блоки')
     await page.reload()
     expect(await order(page)).toEqual(['orderClicks', 'quickUpload', 'recentDocs', 'recentNotes'])
   })

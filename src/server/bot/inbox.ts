@@ -10,7 +10,7 @@ import { imageKey, imageUrl } from '@/server/kb-image'
 import { extractPlain } from '@/server/kb-text'
 import { getStorage } from '@/server/storage'
 import { toPublicWebp } from '@/server/works-image'
-import { INBOX_KEY } from './status'
+import { getState, INBOX_KEY } from './status'
 
 // «Входящие»: страница базы знаний в корне. Бот пишет в неё напрямую (kb.ts требует сессию кабинета, у бота её нет),
 // владелец уже проверен в middleware бота. Правила записи те же, что у savePage: условие version в UPDATE.
@@ -77,4 +77,19 @@ export async function addInboxFile(buffer: Buffer, name: string, now = new Date(
   await getStorage().put(key, buffer, 'application/octet-stream')
   await appendBlock(fileBlock(name.slice(0, 200), inboxFileUrl(file), now))
   return key
+}
+
+// Последние записи «Входящих» для блока главной, новые сверху. Только чтение: страницу не создаёт.
+export async function recentInbox(limit: number): Promise<string[]> {
+  const known = uuid.safeParse(await getState(INBOX_KEY))
+  if (!known.success) return []
+  const [p] = await getDb().select({ content: pages.content }).from(pages).where(eq(pages.id, known.data))
+  return (p?.content ?? [])
+    .slice(-limit)
+    .reverse()
+    .map((b) => {
+      const block = b as { type?: string; props?: { caption?: string } }
+      return block.type === 'image' ? block.props?.caption || 'Фото' : extractPlain([b]).replace(/\s+/g, ' ').trim()
+    })
+    .filter(Boolean)
 }

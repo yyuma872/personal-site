@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react'
 import { motion } from 'motion/react'
-import { SIZE_NAME, WIDGETS, type WidgetId } from '@/lib/dashboard/layout'
+import { WIDGETS, type WidgetId } from '@/lib/dashboard/layout'
 import { EASE_OUT } from '@/components/shell/motion'
 
 type Props = { options: WidgetId[]; onPick: (id: WidgetId) => void; onClose: (refocus: boolean) => void; anchor: RefObject<HTMLButtonElement | null> }
@@ -51,7 +51,7 @@ export function WidgetPicker({ options, onPick, onClose, anchor }: Props) {
                 <span className={`size-glyph s-${WIDGETS[id].size}`} aria-hidden="true" />
                 <span>
                   <b>{WIDGETS[id].title}</b>
-                  <span className="small">{WIDGETS[id].desc || SIZE_NAME[WIDGETS[id].size]}</span>
+                  <span className="small">{WIDGETS[id].desc}</span>
                 </span>
               </button>
             </li>

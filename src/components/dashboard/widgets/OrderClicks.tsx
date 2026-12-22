@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import type { ClicksData } from '@/lib/dashboard/clicks'
 import { EASE_OUT } from '@/components/shell/motion'
+import type { WidgetSize } from '@/lib/dashboard/layout'
 import { WidgetHead } from './parts'
 
 type Range = 7 | 30
@@ -11,7 +12,7 @@ const sum = (a: number[]) => a.reduce((s, v) => s + v, 0)
 // День приходит строкой «2026-12-14»: форматируем в UTC, чтобы сервер и браузер выдали одно и то же.
 const fmt = (day: string, opts: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00Z`).toLocaleDateString('ru-RU', { ...opts, timeZone: 'UTC' })
 
-export function OrderClicks({ data }: { data: ClicksData }) {
+export function OrderClicks({ data, size }: { data: ClicksData; size: WidgetSize }) {
   const [range, setRange] = useState<Range>(7)
   const [hover, setHover] = useState<number | null>(null)
   const n = data.counts.length
@@ -26,7 +27,8 @@ export function OrderClicks({ data }: { data: ClicksData }) {
 
   return (
     <>
-      <WidgetHead id="orderClicks">
+      <WidgetHead id="orderClicks" size={size}>
+        {size === 'L' && (
         <div className="seg seg-s" role="group" aria-label="Период">
           {([7, 30] as const).map((r) => (
             <button
@@ -43,6 +45,7 @@ export function OrderClicks({ data }: { data: ClicksData }) {
             </button>
           ))}
         </div>
+        )}
       </WidgetHead>
       <div className="clk-sum" aria-live="polite">
         <span className="clk-num" data-clicks-total="">{hover == null ? total : cur[hover]}</span>
@@ -62,6 +65,7 @@ export function OrderClicks({ data }: { data: ClicksData }) {
           )}
         </span>
       </div>
+      {size !== 'S' && (
       <div className={'clk-chart' + r30} role="img" aria-label={`Клики за ${range} дней: всего ${total}, больше всего ${Math.max(...cur)} в день`} onPointerLeave={() => setHover(null)}>
         {cur.map((v, i) => (
           <div key={`${range}-${i}`} className="clk-col" onPointerEnter={() => setHover(i)}>
@@ -76,11 +80,14 @@ export function OrderClicks({ data }: { data: ClicksData }) {
           </div>
         ))}
       </div>
+      )}
+      {size === 'L' && (
       <div className={'clk-axis' + r30} aria-hidden="true">
         {axis.map((a, i) => (
           <span key={i}>{a}</span>
         ))}
       </div>
+      )}
     </>
   )
 }

@@ -83,12 +83,12 @@ export const works = pgTable('works', {
   ...timestamps,
 })
 
-// Порядок виджетов главной панели: массив WidgetId (задача 4).
+// Расстановка главной панели: массив { id, size }; старые строки-id читает sanitizeLayout.
 export const dashboardLayout = pgTable('dashboard_layout', {
   userId: text('user_id')
     .primaryKey()
     .references(() => user.id, { onDelete: 'cascade' }),
-  widgets: jsonb('widgets').$type<string[]>().notNull(),
+  widgets: jsonb('widgets').$type<unknown[]>().notNull(),
   updatedAt: timestamps.updatedAt,
 })
 

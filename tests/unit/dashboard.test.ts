@@ -1,22 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, layoutSchema, sanitizeLayout } from '@/lib/dashboard/layout'
+import { DEFAULT_LAYOUT, sanitizeLayout } from '@/lib/dashboard/layout'
+import { layoutSchema } from '@/lib/dashboard/layout-schema'
 import { almatyDay, fillClicks, lastDays } from '@/lib/dashboard/clicks'
 
 describe('layoutSchema', () => {
-  it('принимает известные виджеты в любом порядке', () => {
-    expect(layoutSchema.parse(['recentNotes', 'orderClicks'])).toEqual(['recentNotes', 'orderClicks'])
+  it('принимает блоки с размерами в любом порядке', () => {
+    const v = [{ id: 'recentNotes', size: 'S' }, { id: 'orderClicks', size: 'M' }]
+    expect(layoutSchema.parse(v)).toEqual(v)
     expect(layoutSchema.parse([])).toEqual([])
   })
-  it('отклоняет неизвестный виджет, повтор и не массив', () => {
-    expect(layoutSchema.safeParse(['orderClicks', 'hack']).success).toBe(false)
-    expect(layoutSchema.safeParse(['orderClicks', 'orderClicks']).success).toBe(false)
+  it('отклоняет неизвестный блок, чужой размер, повтор и не массив', () => {
+    expect(layoutSchema.safeParse([{ id: 'hack', size: 'S' }]).success).toBe(false)
+    expect(layoutSchema.safeParse([{ id: 'botStatus', size: 'XL' }]).success).toBe(false)
+    expect(layoutSchema.safeParse([{ id: 'botStatus', size: 'S' }, { id: 'botStatus', size: 'M' }]).success).toBe(false)
     expect(layoutSchema.safeParse('orderClicks').success).toBe(false)
   })
 })
 
 describe('sanitizeLayout', () => {
-  it('выбрасывает чужое и повторы, при мусоре даёт порядок по умолчанию', () => {
-    expect(sanitizeLayout(['botStatus', 'x', 'botStatus', 'orderClicks'])).toEqual(['botStatus', 'orderClicks'])
+  it('старая расстановка из строк получает размеры по умолчанию', () => {
+    expect(sanitizeLayout(['botStatus', 'orderClicks'])).toEqual([{ id: 'botStatus', size: 'S' }, { id: 'orderClicks', size: 'L' }])
+  })
+  it('выбрасывает чужое и повторы, чинит размер, при мусоре даёт расстановку по умолчанию', () => {
+    expect(sanitizeLayout([{ id: 'botStatus', size: 'L' }, { id: 'x', size: 'S' }, 'botStatus', { id: 'recentDocs', size: '?' }, null])).toEqual([
+      { id: 'botStatus', size: 'L' },
+      { id: 'recentDocs', size: 'M' },
+    ])
     expect(sanitizeLayout(null)).toEqual(DEFAULT_LAYOUT)
   })
 })

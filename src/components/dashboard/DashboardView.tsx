@@ -1,42 +1,39 @@
 'use client'
 
 import { useCallback, useRef, useState, useTransition } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { AnimatePresence, MotionConfig } from 'motion/react'
 import type { BotStatusView } from '@/server/bot/status'
 import type { ClicksData } from '@/lib/dashboard/clicks'
 import type { DocItem } from '@/lib/documents'
-import { WIDGET_IDS, type WidgetId } from '@/lib/dashboard/layout'
+import { tileOf, WIDGET_IDS, type Tile } from '@/lib/dashboard/layout'
 import { saveLayout } from '@/server/dashboard'
-import { EASE_OUT } from '@/components/shell/motion'
-import { EditLayout } from './EditLayout'
 import { WidgetPicker } from './WidgetPicker'
+import { useTiles } from './useTiles'
 import type { NoteItem } from './widgets/RecentNotes'
-import { Widget } from './widgets/Widget'
+import { Widget, type WidgetData } from './widgets/Widget'
 
-type Props = { initial: WidgetId[]; clicks: ClicksData; docs: DocItem[]; notes: NoteItem[]; bot: BotStatusView; dateLabel: string; greeting: { lead: string; word: string } }
+type Props = WidgetData & { initial: Tile[]; dateLabel: string; greeting: { lead: string; word: string } }
 
-const exit = { opacity: 0, transition: { duration: 0.15 } }
-
-export function DashboardView({ initial, clicks, docs, notes, bot, dateLabel, greeting }: Props) {
-  const [order, setOrder] = useState(initial)
+export function DashboardView({ initial, dateLabel, greeting, ...data }: Props) {
   const [editing, setEditing] = useState(false)
   const [picker, setPicker] = useState(false)
   const [error, setError] = useState(false)
   const [pending, start] = useTransition()
   const addRef = useRef<HTMLButtonElement>(null)
-  const options = WIDGET_IDS.filter((id) => !order.includes(id))
+  const { grid, tiles, change, reset, resize, press, gripKey, moveKey } = useTiles(initial, () => setEditing(true))
+  const options = WIDGET_IDS.filter((id) => !tiles.some((t) => t.id === id))
   const closePicker = useCallback((refocus: boolean) => {
     setPicker(false)
     if (refocus) addRef.current?.focus()
   }, [])
 
-  // «Готово» сохраняет порядок на сервере; пока не сохранилось, правка не закрывается.
+  // «Готово» сохраняет расстановку на сервере; пока не сохранилось, правка не закрывается.
   const toggle = () => {
     setPicker(false)
     if (!editing) return setEditing(true)
     start(async () => {
       try {
-        setOrder(await saveLayout(order))
+        reset(await saveLayout(tiles))
         setError(false)
         setEditing(false)
       } catch {
@@ -44,7 +41,6 @@ export function DashboardView({ initial, clicks, docs, notes, bot, dateLabel, gr
       }
     })
   }
-
   return (
     <MotionConfig reducedMotion="user">
       <header className="page-head">
@@ -75,7 +71,7 @@ export function DashboardView({ initial, clicks, docs, notes, bot, dateLabel, gr
                 anchor={addRef}
                 onClose={closePicker}
                 onPick={(id) => {
-                  setOrder((o) => [...o, id])
+                  change((t) => [...t, tileOf(id)])
                   closePicker(true)
                 }}
               />
@@ -83,22 +79,29 @@ export function DashboardView({ initial, clicks, docs, notes, bot, dateLabel, gr
           </AnimatePresence>
         </div>
       </header>
-      <div className="stack">
-        <AnimatePresence initial={false}>
-          {editing ? (
-            <motion.div key="edit" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={exit} transition={{ duration: 0.3, ease: EASE_OUT }}>
-              <EditLayout order={order} setOrder={setOrder} onRemove={(id) => setOrder((o) => o.filter((x) => x !== id))} />
-            </motion.div>
-          ) : (
-            <motion.div key="grid" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={exit} transition={{ duration: 0.3, ease: EASE_OUT }}>
-              <div className="dash-grid" data-dash-grid="">
-                {order.map((id) => (
-                  <Widget key={id} id={id} clicks={clicks} docs={docs} notes={notes} bot={bot} />
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      {editing && <p className="small edit-hint">Тяните за дугу в уголке, чтобы изменить размер, за сам блок, чтобы переставить. С клавиатуры: стрелки на дуге и Alt со стрелками на блоке.</p>}
+      <div
+        ref={grid}
+        className={`dash-grid${editing ? ' is-editing' : ''}`}
+        data-dash-grid=""
+        data-editing={editing ? '' : undefined}
+        // Отпускание после долгого нажатия не должно открыть ссылку внутри блока.
+        onClickCapture={(e) => editing && !(e.target as HTMLElement).closest('button') && e.preventDefault()}
+      >
+        {tiles.map(({ id, size }) => (
+          <Widget
+            key={id}
+            id={id}
+            size={size}
+            editing={editing}
+            {...data}
+            onPress={(e) => press(id, editing, e)}
+            onGrip={(e) => resize(id, e)}
+            onGripKey={(e) => gripKey(id, e)}
+            onMoveKey={(e) => editing && moveKey(id, e)}
+            onRemove={() => change((t) => t.filter((x) => x.id !== id))}
+          />
+        ))}
       </div>
     </MotionConfig>
   )

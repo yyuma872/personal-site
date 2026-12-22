@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'motion/react'
 import { EASE_OUT } from '@/components/shell/motion'
 import { uploadDocument } from '@/components/dashboard/documents/upload'
+import { EXT_LABEL, type DocItem } from '@/lib/documents'
+import type { WidgetSize } from '@/lib/dashboard/layout'
 import { WidgetHead } from './parts'
 
 // Быстрая загрузка в раздел «Прочее». После ответа панель перечитывается: обновится «Последние документы».
-export function QuickUpload() {
+export function QuickUpload({ size, docs }: { size: WidgetSize; docs: DocItem[] }) {
   const router = useRouter()
   const [over, setOver] = useState(false)
   const [file, setFile] = useState<{ name: string; key: number; pct: number; done: boolean } | null>(null)
@@ -31,7 +33,7 @@ export function QuickUpload() {
 
   return (
     <>
-      <WidgetHead id="quickUpload" />
+      <WidgetHead id="quickUpload" size={size} />
       <div
         className={'up-zone' + (over ? ' is-over' : '')}
         data-quick-upload=""
@@ -59,13 +61,22 @@ export function QuickUpload() {
             {error}
           </span>
         ) : (
-          <span className="up-hint">Перетащите файл сюда</span>
+          size !== 'S' && <span className="up-hint">Перетащите файл сюда</span>
         )}
         <label className="btn btn-primary btn-sm">
           Загрузить
           <input type="file" className="sr-only" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ''))} />
         </label>
       </div>
+      {size === 'L' && docs.length > 0 && (
+        <ul className="w-list w-lines">
+          {docs.slice(0, 3).map((d) => (
+            <li key={d.id}>
+              {EXT_LABEL[d.mime]} · {d.name}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   )
 }
