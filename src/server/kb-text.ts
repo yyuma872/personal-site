@@ -1,4 +1,6 @@
-// Текст блоков BlockNote для полнотекстового поиска. Чистая функция: без доступа к БД и окружению.
+// Разбор блоков BlockNote: текст для полнотекстового поиска и ссылки на страницы. Чистые функции: без доступа к БД и окружению.
+import { linkedPageId } from '../lib/kb'
+
 type Node = { type?: unknown; text?: unknown; content?: unknown; children?: unknown }
 
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null
@@ -25,6 +27,20 @@ export function extractPlain(blocks: unknown): string {
   const out: string[] = []
   collect(blocks, out)
   return out.join('\n')
+}
+
+// Id страниц, на которые ведут ссылки: где угодно в блоках, включая ячейки таблиц. Без повторов, в порядке появления.
+export function extractPageLinks(blocks: unknown): string[] {
+  const out = new Set<string>()
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) return v.forEach(walk)
+    if (!isNode(v)) return
+    const id = v.type === 'link' ? linkedPageId((v as { href?: unknown }).href) : null
+    if (id) out.add(id)
+    Object.values(v).forEach(walk)
+  }
+  walk(blocks)
+  return [...out]
 }
 
 // Имя файла экспорта: буквы и цифры любого алфавита, остальное в «-»; пустой заголовок даёт «page».

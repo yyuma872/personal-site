@@ -3,10 +3,11 @@
 import { and, asc, desc, eq, getTableColumns, isNull, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { SORT_MODES, TAG_COLORS, type PageKind, type SortMode, type Tag } from '@/lib/kb'
+import type { GraphData } from '@/lib/kb-graph'
 import { getDb } from './db/client'
 import { pages, pageTags, siteSettings, tags } from './db/schema'
 import { requireOwner } from './guard'
-import { extractPlain } from './kb-text'
+import { extractPageLinks, extractPlain } from './kb-text'
 import { getStorage } from './storage'
 
 // Server actions базы знаний. Каждая начинается с requireOwner и проверяет вход через zod.
@@ -195,6 +196,40 @@ export async function recentPages(limit: unknown) {
     .where(eq(pages.kind, 'page'))
     .orderBy(desc(pages.updatedAt))
     .limit(n)
+}
+
+// Связи не хранятся отдельно: они читаются из content. SQL отсеивает страницы без адреса, разбор блоков проверяет.
+export async function listBacklinks(id: unknown) {
+  await requireOwner()
+  const target = pageId.parse(id).toLowerCase()
+  const rows = await getDb()
+    .select({ id: pages.id, title: pages.title, icon: pages.icon, kind: pages.kind, content: pages.content })
+    .from(pages)
+    // У защищённой записи content всегда пуст (check в базе): в списке её не бывает.
+    .where(and(ne(pages.id, target), ne(pages.kind, 'secret'), sql`position(${`/dashboard/knowledge/${target}`} in lower(${pages.content}::text)) > 0`))
+    .orderBy(sql`lower(${pages.title})`, asc(pages.createdAt))
+  return rows.filter((r) => extractPageLinks(r.content).includes(target)).map(({ id, title, icon, kind }) => ({ id, title, icon, kind }))
+}
+
+// Граф: узлы и связи без содержимого. Названия берутся из базы, где у защищённой записи оно всегда «Защищённая запись».
+export async function getGraph(): Promise<GraphData> {
+  await requireOwner()
+  const db = getDb()
+  const [nodes, linking, allTags] = await Promise.all([
+    db
+      .select({ id: pages.id, kind: pages.kind, title: pages.title, icon: pages.icon, parentId: pages.parentId, tagIds })
+      .from(pages)
+      .orderBy(asc(pages.position), asc(pages.createdAt)),
+    db
+      .select({ id: pages.id, content: pages.content })
+      .from(pages)
+      .where(sql`position('/dashboard/knowledge/' in ${pages.content}::text) > 0`)
+      .orderBy(asc(pages.position), asc(pages.createdAt)),
+    listTags(),
+  ])
+  const known = new Set(nodes.map((n) => n.id))
+  const links = linking.flatMap((p) => extractPageLinks(p.content).filter((t) => t !== p.id && known.has(t)).map((target) => ({ source: p.id, target })))
+  return { pages: nodes, links, tags: allTags }
 }
 
 export async function listTags(): Promise<Tag[]> {

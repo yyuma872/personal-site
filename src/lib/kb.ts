@@ -40,3 +40,10 @@ export function pathOf<T extends SortableNode>(nodes: T[], id: string): T[] {
   for (let p = byId.get(byId.get(id)?.parentId ?? ''); p; p = byId.get(p.parentId ?? '')) out.unshift(p)
   return out
 }
+
+export const pageHref = (id: string) => `/dashboard/knowledge/${id}`
+// Адрес страницы базы знаний: относительный (так вставляет редактор) или полный (так копируют из строки браузера).
+const PAGE_HREF = /^(?:https?:\/\/[^/?#]+)?\/dashboard\/knowledge\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:[?#].*)?$/i
+export function linkedPageId(href: unknown): string | null {
+  return typeof href === 'string' ? (PAGE_HREF.exec(href)?.[1].toLowerCase() ?? null) : null
+}
