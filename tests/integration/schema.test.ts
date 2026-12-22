@@ -6,7 +6,11 @@ import { migrateDatabase, TEST_DATABASE_URL } from '../setup/db'
 const db = getDb()
 const pool = getPool()
 
-afterAll(() => pool.end())
+// Поддельные документы не должны доставаться следующим файлам (список документов их не расшифрует): порядок файлов не фиксирован.
+afterAll(async () => {
+  await db.delete(documents)
+  await pool.end()
+})
 
 const doc = {
   category: 'resume' as const,
@@ -32,6 +36,7 @@ describe('миграции на пустой БД', () => {
       'bot_status',
       'dashboard_layout',
       'documents',
+      'email_change',
       'notifications',
       'order_clicks',
       'pages',

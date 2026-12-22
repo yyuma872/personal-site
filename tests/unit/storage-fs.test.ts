@@ -14,6 +14,13 @@ afterEach(() => rm(root, { recursive: true, force: true }))
 const BODY = Buffer.from([0, 1, 2, 250, 251, 252])
 
 describe('fs-хранилище', () => {
+  it('ping: проходит и для ещё не созданного каталога, ничего не создаёт; файл вместо каталога даёт ошибку', async () => {
+    await createFsStorage(path.join(root, 'none', 'yet')).ping()
+    expect(await readdir(root)).toEqual([])
+    await createFsStorage(root).put('file', BODY, 'x/y')
+    await expect(createFsStorage(path.join(root, 'file')).ping()).rejects.toThrow()
+  })
+
   it('list возвращает ключи под префиксом, для отсутствующего префикса пусто', async () => {
     const s = createFsStorage(root)
     await s.put('public/works/w1/a.webp', BODY, 'image/webp')

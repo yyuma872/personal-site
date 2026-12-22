@@ -118,6 +118,18 @@ export const siteSettings = pgTable('site_settings', {
   value: jsonb('value').notNull(),
 })
 
+// Ожидающая смена почты владельца: одна на пользователя. Кода в БД нет, только HMAC-SHA256 (src/server/email-change.ts).
+export const emailChange = pgTable('email_change', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  newEmail: text('new_email').notNull(),
+  codeHmac: text('code_hmac').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 const tsvector = customType<{ data: string }>({
   dataType: () => 'tsvector',
 })

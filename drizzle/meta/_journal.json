@@ -50,6 +50,13 @@
       "when": 1797484342773,
       "tag": "0006_charming_captain_america",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797966992236,
+      "tag": "0007_settings_email_change",
+      "breakpoints": true
     }
   ]
 }

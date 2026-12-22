@@ -150,3 +150,14 @@ describe('переменные бота', () => {
     expect(() => parseEnv({ ...base, CRON_SECRET: 'short' })).toThrow(/CRON_SECRET/)
   })
 })
+
+describe('почта (необязательна)', () => {
+  it('без SMTP_URL и MAIL_FROM окружение верно', () => {
+    expect(parseEnv({ ...base, SMTP_URL: '', MAIL_FROM: '' }).SMTP_URL).toBeUndefined()
+  })
+  it('принимает smtp и smtps, отклоняет другое и не печатает значение', () => {
+    expect(parseEnv({ ...base, SMTP_URL: 'smtps://u:p@host:465', MAIL_FROM: 'Сайт <a@b.co>' }).MAIL_FROM).toBe('Сайт <a@b.co>')
+    expect(() => parseEnv({ ...base, SMTP_URL: 'https://u:topsecret@host' })).toThrow(/SMTP_URL/)
+    expect(() => parseEnv({ ...base, SMTP_URL: 'https://u:topsecret@host' })).not.toThrow(/topsecret/)
+  })
+})

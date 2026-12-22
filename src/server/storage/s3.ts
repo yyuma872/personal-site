@@ -28,6 +28,9 @@ export function createS3Storage({ client, bucket }: { client: Sender; bucket: st
       assertStorageKey(key)
       await send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
     },
+    async ping() {
+      await send(new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 }))
+    },
     async list(prefix) {
       assertStoragePrefix(prefix)
       const keys: string[] = []
