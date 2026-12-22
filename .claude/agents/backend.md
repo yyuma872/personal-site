@@ -3,6 +3,7 @@ name: backend
 description: Пишет серверную часть: API, база данных, автоматизация, интеграции, приём платежей. Вызывать для сайтов под ключ, веб-панелей и бэкенда ботов и Mini Apps.
 tools: Read, Grep, Glob, Write, Edit, Bash, Skill, WebFetch
 model: sonnet
+effort: medium
 skills: [test-driven-development]
 ---
 

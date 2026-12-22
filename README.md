@@ -17,7 +17,7 @@ npm run dev            # http://localhost:3000, корень / уводит на
 
 ### Переменные окружения
 
-Описаны в `.env.example`. Локально кладутся в `.env.local` (в git не попадает), на Vercel — в настройки проекта. Код читает:
+Полный список — `docs/project/env.md` (база, вход, хранилище, бот), шаблон — `.env.example`. Локально кладутся в `.env.local` (в git не попадает), на Vercel — в настройки проекта. Публичная часть и тесты читают:
 
 | Переменная | Где | Зачем | Без неё |
 |---|---|---|---|
@@ -36,7 +36,7 @@ npm run dev            # http://localhost:3000, корень / уводит на
 ```bash
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
-npm test               # юнит-тесты (Vitest, tests/unit)
+npm test               # unit и integration (Vitest); нужен локальный Postgres: npm run db:local
 npm run build          # продакшен-сборка; публичные страницы в выводе помечены ● (SSG) или ○ (static)
 npm start              # запуск собранного сайта
 ```

@@ -3,6 +3,7 @@ name: qa-handoff
 description: Финальная проверка перед сдачей (тесты, сборка, браузер на десктопе и мобильном, отчёты security и performance закрыты), подготовка деплоя на хостинг клиента, инструкция и передача доступов.
 tools: Read, Grep, Glob, Write, Edit, Bash, Skill, mcp__playwright__browser_navigate, mcp__playwright__browser_resize, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_console_messages, mcp__playwright__browser_snapshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_wait_for, mcp__playwright__browser_evaluate, mcp__playwright__browser_close
 model: sonnet
+effort: medium
 skills: [verification-before-completion]
 ---
 
