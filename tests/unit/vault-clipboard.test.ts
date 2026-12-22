@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CLIPBOARD_MS, copySecret } from '@/lib/vault/browser'
 
@@ -8,8 +9,8 @@ let focused: boolean
 let win: EventTarget
 const later = async (ms = CLIPBOARD_MS) => {
   await vi.advanceTimersByTimeAsync(ms)
-  await new Promise((r) => setImmediate(r))
-  await new Promise((r) => setImmediate(r))
+  // crypto.subtle.digest считается в пуле потоков: пары тиков цикла ему не всегда хватает. Эти таймеры не подменены.
+  await sleep(20)
 }
 
 beforeEach(() => {
