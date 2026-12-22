@@ -1,6 +1,8 @@
 // Общее для сервера и клиента базы знаний: виды страниц, цвета тегов, сортировка и фильтр. Без зависимостей.
 export const PAGE_KINDS = ['page', 'folder', 'secret'] as const
 export type PageKind = (typeof PAGE_KINDS)[number]
+/** Название защищённой записи в базе всегда такое: настоящее лежит внутри шифротекста. */
+export const SECRET_TITLE = 'Защищённая запись'
 
 export const TAG_COLORS = ['gray', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple'] as const
 export type TagColor = (typeof TAG_COLORS)[number]
