@@ -40,7 +40,7 @@ export default async function DashboardPage() {
       docs={docs.slice(0, 4)}
       docsTotal={docs.length}
       notes={notes}
-      notesTotal={tree.length}
+      notesTotal={tree.filter((n) => n.kind !== 'folder').length}
       bot={bot}
       botRecords={botRecords}
       dateLabel={dateLabel}

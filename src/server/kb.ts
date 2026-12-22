@@ -1,9 +1,10 @@
 'use server'
 
-import { and, asc, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, isNull, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { SORT_MODES, TAG_COLORS, type PageKind, type SortMode, type Tag } from '@/lib/kb'
 import { getDb } from './db/client'
-import { pages } from './db/schema'
+import { pages, pageTags, siteSettings, tags } from './db/schema'
 import { requireOwner } from './guard'
 import { extractPlain } from './kb-text'
 import { getStorage } from './storage'
@@ -11,13 +12,19 @@ import { getStorage } from './storage'
 // Server actions базы знаний. Каждая начинается с requireOwner и проверяет вход через zod.
 const MAX_CONTENT_BYTES = 1024 * 1024
 const DEFAULT_TITLE = 'Без названия'
+const FOLDER_TITLE = 'Новая папка'
+const SORT_KEY = 'kb_sort' // только для кабинета: в публичный кэш настроек не входит
 // Все движения по дереву берут один advisory-lock: две параллельные переносы не могут вместе замкнуть цикл.
 const TREE_LOCK = 7_002_001
 
 const pageId = z.string().uuid()
 const title = z.string().trim().min(1).max(200)
 
-const createInput = z.object({ parentId: pageId.nullable(), title: title.optional() })
+// secret здесь нет намеренно: защищённые страницы создаются только через сейф.
+const createInput = z.object({ parentId: pageId.nullable(), title: title.optional(), kind: z.enum(['page', 'folder']).default('page') })
+const tagName = z.string().trim().min(1).max(40)
+const tagColor = z.enum(TAG_COLORS)
+const tagCols = { id: tags.id, name: tags.name, color: tags.color }
 const saveInput = z.object({
   id: pageId,
   version: z.number().int().min(1),
@@ -33,11 +40,22 @@ const moveInput = z.object({ id: pageId, parentId: pageId.nullable(), position: 
 // Всё, кроме search: вектор клиенту не нужен.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { search: _search, ...pageCols } = getTableColumns(pages)
-const treeNode = { id: pages.id, parentId: pages.parentId, title: pages.title, icon: pages.icon, position: pages.position }
+const treeNode = {
+  id: pages.id,
+  parentId: pages.parentId,
+  title: pages.title,
+  icon: pages.icon,
+  position: pages.position,
+  kind: pages.kind,
+  createdAt: pages.createdAt,
+  updatedAt: pages.updatedAt,
+}
+// Имена колонок написаны явно: внутри подзапроса drizzle не добавляет имя таблицы.
+const tagIds = sql<string[]>`array(select t.tag_id::text from page_tags t where t.page_id = pages.id order by t.tag_id)`
 
 export async function listTree() {
   await requireOwner()
-  return getDb().select(treeNode).from(pages).orderBy(asc(pages.position), asc(pages.createdAt))
+  return getDb().select({ ...treeNode, tagIds }).from(pages).orderBy(asc(pages.position), asc(pages.createdAt))
 }
 
 export async function getPage(id: unknown) {
@@ -48,7 +66,7 @@ export async function getPage(id: unknown) {
 
 export async function createPage(input: unknown) {
   await requireOwner()
-  const { parentId, title: t } = createInput.parse(input)
+  const { parentId, title: t, kind } = createInput.parse(input)
   const db = getDb()
   if (parentId) {
     const [p] = await db.select({ id: pages.id }).from(pages).where(eq(pages.id, parentId))
@@ -59,11 +77,12 @@ export async function createPage(input: unknown) {
     .insert(pages)
     .values({
       parentId,
-      title: t ?? DEFAULT_TITLE,
+      kind,
+      title: t ?? (kind === 'folder' ? FOLDER_TITLE : DEFAULT_TITLE),
       position: sql`(select coalesce(max(${pages.position}) + 1, 0) from ${pages} where ${siblings})`,
     })
     .returning({ ...treeNode, version: pages.version })
-  return row
+  return { ...row, tagIds: [] as string[] }
 }
 
 // updated_at ставит БД (now()), а не $onUpdate с JS-временем: часы Node и Postgres не расходятся, порядок «свежие первыми» стабилен.
@@ -106,10 +125,12 @@ export async function movePage(input: unknown): Promise<void> {
       .orderBy(asc(pages.position), asc(pages.createdAt))
     const order = siblings.map((s) => s.id)
     order.splice(Math.min(position, order.length), 0, id)
+    // updatedAt оставляем прежним: перенос не правка, иначе сортировка «недавно изменённые» собьётся у всех соседей.
+    const updatedAt = sql`${pages.updatedAt}`
     for (const [i, sid] of order.entries()) {
       await tx
         .update(pages)
-        .set(sid === id ? { parentId, position: i } : { position: i })
+        .set(sid === id ? { parentId, position: i, updatedAt } : { position: i, updatedAt })
         .where(eq(pages.id, sid))
     }
   })
@@ -138,16 +159,19 @@ export async function deletePage(id: unknown): Promise<void> {
 }
 
 // ⟦ и ⟧ вместо HTML-тегов: сниппет остаётся обычным текстом, интерфейс сам решает, как подсветить.
-export async function searchPages(q: unknown): Promise<{ id: string; title: string; snippet: string }[]> {
+// Совпадение по названию тега — подстрока без учёта регистра (position, а не like: % и _ обычные знаки).
+export async function searchPages(q: unknown) {
   await requireOwner()
   const query = z.string().trim().max(200).parse(q)
   if (!query) return []
-  const { rows } = await getDb().execute<{ id: string; title: string; snippet: string }>(sql`
-    select id, title,
+  const { rows } = await getDb().execute<{ id: string; title: string; icon: string | null; kind: PageKind; snippet: string }>(sql`
+    select id, title, icon, kind,
       ts_headline('russian', coalesce(nullif(plain, ''), title), websearch_to_tsquery('russian', ${query}),
         'StartSel=⟦, StopSel=⟧, MaxFragments=1, MinWords=5, MaxWords=25') as snippet
     from pages
     where search @@ websearch_to_tsquery('russian', ${query})
+      or exists (select 1 from page_tags pt join tags t on t.id = pt.tag_id
+        where pt.page_id = pages.id and position(lower(${query}) in lower(t.name)) > 0)
     order by ts_rank(search, websearch_to_tsquery('russian', ${query})) desc, updated_at desc
     limit 20`)
   return rows
@@ -157,8 +181,63 @@ export async function recentPages(limit: unknown) {
   await requireOwner()
   const n = z.number().int().min(1).max(50).parse(limit)
   return getDb()
-    .select({ ...treeNode, updatedAt: pages.updatedAt })
+    .select(treeNode)
     .from(pages)
+    .where(ne(pages.kind, 'folder'))
     .orderBy(desc(pages.updatedAt))
     .limit(n)
+}
+
+export async function listTags(): Promise<Tag[]> {
+  await requireOwner()
+  return (await getDb().select(tagCols).from(tags).orderBy(sql`lower(${tags.name})`)) as Tag[]
+}
+
+// Тег с таким именем (без учёта регистра) уже есть: возвращаем его.
+export async function createTag(input: unknown): Promise<Tag> {
+  await requireOwner()
+  const { name, color } = z.object({ name: tagName, color: tagColor.optional() }).parse(input)
+  const db = getDb()
+  const n = await db.$count(tags)
+  await db.insert(tags).values({ name, color: color ?? TAG_COLORS[n % TAG_COLORS.length] }).onConflictDoNothing()
+  const [row] = await db.select(tagCols).from(tags).where(sql`lower(${tags.name}) = lower(${name})`)
+  return row as Tag
+}
+
+export async function updateTag(input: unknown): Promise<Tag | { taken: true }> {
+  await requireOwner()
+  const { id, ...patch } = z.object({ id: pageId, name: tagName.optional(), color: tagColor.optional() }).parse(input)
+  try {
+    const [row] = await getDb().update(tags).set(patch).where(eq(tags.id, id)).returning(tagCols)
+    if (!row) throw new Error('тег не найден')
+    return row as Tag
+  } catch (e) {
+    if ((e as { cause?: { code?: string } }).cause?.code === '23505') return { taken: true }
+    throw e
+  }
+}
+
+export async function deleteTag(id: unknown): Promise<void> {
+  await requireOwner()
+  await getDb().delete(tags).where(eq(tags.id, pageId.parse(id)))
+}
+
+export async function setPageTag(input: unknown): Promise<void> {
+  await requireOwner()
+  const { pageId: page, tagId, on } = z.object({ pageId, tagId: pageId, on: z.boolean() }).parse(input)
+  const db = getDb()
+  if (on) await db.insert(pageTags).values({ pageId: page, tagId }).onConflictDoNothing()
+  else await db.delete(pageTags).where(and(eq(pageTags.pageId, page), eq(pageTags.tagId, tagId)))
+}
+
+export async function getKbSort(): Promise<SortMode> {
+  await requireOwner()
+  const [row] = await getDb().select().from(siteSettings).where(eq(siteSettings.key, SORT_KEY))
+  return z.enum(SORT_MODES).catch('manual').parse(row?.value)
+}
+
+export async function setKbSort(mode: unknown): Promise<void> {
+  await requireOwner()
+  const value = z.enum(SORT_MODES).parse(mode)
+  await getDb().insert(siteSettings).values({ key: SORT_KEY, value }).onConflictDoUpdate({ target: siteSettings.key, set: { value } })
 }

@@ -42,7 +42,7 @@ describe('создание и чтение', () => {
     expect(c).toMatchObject({ parentId: a.id, position: 0 })
     // Плоский список: порядок важен только внутри одного родителя, клиент группирует по parentId.
     const byId = (x: { id: string }, y: { id: string }) => x.id.localeCompare(y.id)
-    expect((await kb.listTree()).sort(byId)).toEqual([
+    expect((await kb.listTree()).sort(byId)).toMatchObject([
       { id: a.id, parentId: null, title: 'Без названия', icon: null, position: 0 },
       { id: b.id, parentId: null, title: 'Вторая', icon: null, position: 1 },
       { id: c.id, parentId: a.id, title: 'Дочерняя', icon: null, position: 0 },

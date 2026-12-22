@@ -10,12 +10,14 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import { PAGE_KINDS } from '../../lib/kb'
 import { user } from './auth-schema'
 
 // Таблицы Better Auth генерирует CLI: `npm run auth:generate`, руками не править.
@@ -134,6 +136,9 @@ const tsvector = customType<{ data: string }>({
   dataType: () => 'tsvector',
 })
 
+// secret — защищённая паролем страница (сейф), через createPage не создаётся.
+export const pageKind = pgEnum('page_kind', PAGE_KINDS)
+
 // База знаний (этап 2c). content: блоки BlockNote; plain: их текст (extractPlain) для поиска.
 // Конкурентность: version в условии UPDATE (savePage). Картинки лежат в хранилище под private/kb/<id>/.
 export const pages = pgTable(
@@ -141,6 +146,7 @@ export const pages = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     parentId: uuid('parent_id').references((): AnyPgColumn => pages.id, { onDelete: 'cascade' }),
+    kind: pageKind('kind').notNull().default('page'),
     position: integer('position').notNull().default(0),
     title: text('title').notNull(),
     icon: text('icon'),
@@ -152,6 +158,26 @@ export const pages = pgTable(
     ...timestamps,
   },
   (t) => [index('pages_search_idx').using('gin', t.search), index('pages_parent_idx').on(t.parentId, t.position)],
+)
+
+// Теги базы знаний. Имя уникально без учёта регистра, цвет из TAG_COLORS (проверяет zod).
+export const tags = pgTable(
+  'tags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    color: text('color').notNull(),
+  },
+  (t) => [uniqueIndex('tags_name_uq').on(sql`lower(${t.name})`), check('tags_name_check', sql`char_length(${t.name}) between 1 and 40`)],
+)
+
+export const pageTags = pgTable(
+  'page_tags',
+  {
+    pageId: uuid('page_id').notNull().references(() => pages.id, { onDelete: 'cascade' }),
+    tagId: uuid('tag_id').notNull().references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.pageId, t.tagId] }), index('page_tags_tag_idx').on(t.tagId)],
 )
 
 // Бот (этап 2d). processed_updates: идемпотентность webhook (update_id от Telegram), старше 7 дней чистит daily cron.
