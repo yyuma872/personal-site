@@ -50,9 +50,9 @@ type Failure = { status: number; code?: string; retryAfter: number | null }
 async function call<T>(run: (onError: (ctx: { response: Response }) => void) => Promise<{ data: T | null; error: { status: number; code?: string } | null }>) {
   let retryAfter: number | null = null
   const { data, error } = await run(({ response }) => {
-    const v = Number(response.headers.get('x-retry-after'))
+    const v = Number(response?.headers.get('x-retry-after'))
     retryAfter = Number.isFinite(v) && v > 0 ? v : null
-  })
+  }).catch(() => ({ data: null, error: { status: 0 } as { status: number; code?: string } })) // нет сети: fetch бросает исключение
   if (error) return { data: null, failure: { status: error.status, code: error.code, retryAfter } satisfies Failure }
   return { data, failure: null }
 }
@@ -63,6 +63,15 @@ function tooMany(f: Failure) {
   const wait = f.retryAfter > 120 ? `${Math.ceil(f.retryAfter / 60)} мин.` : `${f.retryAfter} с.`
   return `Слишком много попыток. Повторите через ${wait}`
 }
+
+// Неверными данными называем только отказ по данным. Сбой сервера и чужой адрес — отдельные причины, пароль ни при чём.
+function signInError(f: Failure) {
+  if (f.status === 429) return tooMany(f)
+  if (f.status === 400 || f.status === 401) return 'Неверная почта или пароль'
+  if (f.status === 403) return 'Сайт открыт не по основному адресу или адрес не совпадает с BETTER_AUTH_URL'
+  return serverError(f)
+}
+const serverError = (f: Failure) => (f.status ? `Сервер не отвечает как надо (ошибка ${f.status}). Пароль ни при чём, попробуйте позже` : 'Нет связи с сервером')
 
 function PasswordStep({ onTotp, onSetup }: { onTotp: () => void; onSetup: (password: string) => void }) {
   const [email, setEmail] = useState('')
@@ -83,7 +92,7 @@ function PasswordStep({ onTotp, onSetup }: { onTotp: () => void; onSetup: (passw
     const { data, failure } = await call((onError) => authClient.signIn.email({ email, password }, { onError }))
     setBusy(false)
     if (failure) {
-      setError(failure.status === 429 ? tooMany(failure) : 'Неверная почта или пароль')
+      setError(signInError(failure))
       pwRef.current?.focus()
       return
     }
@@ -160,6 +169,7 @@ function useVerify(onRestart: () => void) {
     if (failure.status === 429) return setError(tooMany(failure))
     // Срок cookie второго шага (10 минут) истёк или попытки на неё кончились: нужен пароль заново.
     if (failure.code === 'INVALID_TWO_FACTOR_COOKIE' || failure.code === 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE') return onRestart()
+    if (!failure.status || failure.status >= 500) return setError(serverError(failure))
     setError(kind === 'totp' ? 'Неверный код. Введите новый из приложения.' : 'Неверный резервный код.')
   }
   return { error, ok, busy, attempt, verify }
