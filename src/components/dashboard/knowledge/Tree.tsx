@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { createPage, movePage } from '@/server/kb'
 import { sortNodes, type PageKind } from '@/lib/kb'
-import { IconChevron, IconDoc, IconFolder, IconMore, IconPlus } from './icons'
+import { IconChevron, IconDoc, IconFolder, IconLock, IconMore, IconPlus } from './icons'
 import { DEFAULT_TITLE, useKb, type KbNode } from './kb-context'
 import { TreeMenu } from './TreeMenu'
 
@@ -34,15 +34,17 @@ export function NewPageButton({ className = 'btn btn-primary', kind = 'page', pa
 
 export function PageGlyph({ icon, kind = 'page', size = 16 }: { icon: string | null; kind?: PageKind; size?: number }) {
   if (icon) return <span className="t-emoji" aria-hidden="true">{icon}</span>
+  if (kind === 'secret') return <IconLock size={size} />
   return kind === 'folder' ? <IconFolder size={size} /> : <IconDoc size={size} />
 }
 
-// Меню «Страница / Папка» для корня и любого узла.
+// Меню «Страница / Папка / Защищённая запись» для корня и любого узла.
 export function CreateMenu({ parentId, label, onCreated }: { parentId: string | null; label: string; onCreated: () => void }) {
   const newPage = useNewPage()
+  const { setSecretParent } = useKb()
   const add = (kind: 'page' | 'folder') => newPage(parentId, true, kind).then(onCreated)
   return (
-    <TreeMenu label={label} menuLabel="Что создать" className="t-add" data-tree-new="" items={[{ label: 'Страница', onSelect: () => add('page') }, { label: 'Папка', onSelect: () => add('folder') }]}>
+    <TreeMenu label={label} menuLabel="Что создать" className="t-add" data-tree-new="" items={[{ label: 'Страница', onSelect: () => add('page') }, { label: 'Папка', onSelect: () => add('folder') }, { label: 'Защищённая запись', onSelect: () => { onCreated(); setSecretParent(parentId) } }]}>
       <IconPlus size={14} />
     </TreeMenu>
   )
@@ -86,7 +88,7 @@ function MoveDialog({ node, onClose }: { node: KbNode | null; onClose: () => voi
     const out: { n: KbNode; depth: number }[] = []
     const walk = (pid: string | null, depth: number) => {
       for (const n of childrenOf(pid)) {
-        if (banned.has(n.id)) continue
+        if (banned.has(n.id) || n.kind === 'secret') continue
         out.push({ n, depth })
         walk(n.id, depth + 1)
       }
@@ -155,7 +157,9 @@ export function Tree({ onNavigate }: { onNavigate: () => void }) {
   const params = useParams<{ id?: string }>()
   const current = params.id ?? null
   const [closed, setClosed] = useState<Set<string>>(new Set())
-  const [moving, setMoving] = useState<KbNode | null>(null)
+  // Только id: копия узла пережила бы блокировку сейфа вместе с настоящим названием.
+  const [movingId, setMovingId] = useState<string | null>(null)
+  const moving = nodes.find((n) => n.id === movingId) ?? null
   const [drag, setDrag] = useState<string | null>(null)
   const [over, setOver] = useState<Over | null>(null)
   const [failed, setFailed] = useState(false)
@@ -173,10 +177,13 @@ export function Tree({ onNavigate }: { onNavigate: () => void }) {
     return y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'inside'
   }
   const banned = (target: string) => !drag || target === drag || descendants(drag).some((d) => d.id === target)
+  // Внутри защищённой записи страниц не бывает: они хранились бы открыто.
+  const isSecret = (id: string) => nodes.some((n) => n.id === id && n.kind === 'secret')
   const overRow = (e: DragEvent, id: string) => {
     if (banned(id)) return setOver(null)
-    e.preventDefault()
     const zone = zoneOf(e)
+    if (zone === 'inside' && isSecret(id)) return setOver(null)
+    e.preventDefault()
     if (over?.id !== id || over.zone !== zone) setOver({ id, zone })
   }
   const drop = async (parentId: string | null, position: number) => {
@@ -196,7 +203,7 @@ export function Tree({ onNavigate }: { onNavigate: () => void }) {
     e.preventDefault()
     if (banned(n.id)) return end()
     const zone = zoneOf(e)
-    if (zone === 'inside') return void drop(n.id, END)
+    if (zone === 'inside') return n.kind === 'secret' ? end() : void drop(n.id, END)
     // Позиция считается среди соседей без переносимого — так же, как на сервере.
     const siblings = sortNodes(nodes.filter((x) => x.parentId === n.parentId && x.id !== drag), 'manual')
     void drop(n.parentId, siblings.findIndex((s) => s.id === n.id) + (zone === 'after' ? 1 : 0))
@@ -237,8 +244,8 @@ export function Tree({ onNavigate }: { onNavigate: () => void }) {
                   <PageGlyph icon={n.icon} kind={n.kind} />
                   <span>{n.title || DEFAULT_TITLE}</span>
                 </Link>
-                <CreateMenu parentId={n.id} label={`Создать внутри «${n.title}»`} onCreated={() => { expand(n.id); onNavigate() }} />
-                <NodeMenu node={n} siblings={kids} onMove={() => setMoving(n)} />
+                {n.kind !== 'secret' && <CreateMenu parentId={n.id} label={`Создать внутри «${n.title}»`} onCreated={() => { expand(n.id); onNavigate() }} />}
+                <NodeMenu node={n} siblings={kids} onMove={() => setMovingId(n.id)} />
               </div>
               {has && open && list(n.id)}
             </li>
@@ -265,7 +272,7 @@ export function Tree({ onNavigate }: { onNavigate: () => void }) {
         </div>
       )}
       {failed && <p className="t-error" role="alert">Не получилось переместить.</p>}
-      <MoveDialog key={moving?.id ?? 'none'} node={moving} onClose={() => setMoving(null)} />
+      <MoveDialog key={movingId ?? 'none'} node={moving} onClose={() => setMovingId(null)} />
     </nav>
   )
 }

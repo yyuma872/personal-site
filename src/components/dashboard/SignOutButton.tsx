@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { authClient } from '@/lib/auth-client'
+import { announceLock } from '@/lib/vault/browser'
 
 export function SignOutButton() {
   const router = useRouter()
@@ -14,6 +15,7 @@ export function SignOutButton() {
       disabled={busy}
       onClick={async () => {
         setBusy(true)
+        announceLock()
         await authClient.signOut()
         router.replace('/dashboard/login')
       }}

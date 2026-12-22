@@ -1,6 +1,7 @@
 'use client'
 
 import { listTree, setKbSort } from '@/server/kb'
+import { vault, useVault, useVaultWatch } from './vault/useVault'
 import { sortNodes, type SortableNode, type SortMode, type Tag } from '@/lib/kb'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
@@ -23,6 +24,9 @@ type Ctx = {
   setTags: (f: (t: Tag[]) => Tag[]) => void
   sort: SortMode
   setSort: (m: SortMode) => void
+  /** Куда создаётся защищённая запись; undefined — окно сейфа закрыто. */
+  secretParent: string | null | undefined
+  setSecretParent: (id: string | null | undefined) => void
 }
 
 const KbContext = createContext<Ctx | null>(null)
@@ -35,7 +39,12 @@ export function useKb(): Ctx {
 
 // Дерево живёт на клиенте: сервер отдаёт первый снимок, дальше правят действия (создание, удаление, заголовок).
 export function KbProvider({ initial, initialTags, initialSort, children }: { initial: KbNode[]; initialTags: Tag[]; initialSort: SortMode; children: ReactNode }) {
-  const [nodes, setNodes] = useState(initial)
+  const [stored, setNodes] = useState(initial)
+  const { titles } = useVault()
+  useVaultWatch()
+  // Настоящие названия записей накладываются только на время, пока сейф открыт: в самом дереве и на сервере их нет.
+  const nodes = useMemo(() => (titles.size ? stored.map((n) => (n.kind === 'secret' && titles.has(n.id) ? { ...n, title: titles.get(n.id)! } : n)) : stored), [stored, titles])
+  const [secretParent, setSecretParent] = useState<string | null | undefined>()
   const [tags, setTags] = useState(initialTags)
   const [sort, setSortState] = useState(initialSort)
   const [status, setStatus] = useState<SaveState>({ kind: 'idle' })
@@ -55,6 +64,7 @@ export function KbProvider({ initial, initialTags, initialSort, children }: { in
   const removeSubtree = useCallback(
     (id: string) => {
       const gone = new Set([id, ...descendants(id).map((n) => n.id)])
+      vault.forget([...gone])
       setNodes((ns) => ns.filter((n) => !gone.has(n.id)))
     },
     [descendants],
@@ -71,8 +81,8 @@ export function KbProvider({ initial, initialTags, initialSort, children }: { in
     setKbSort(m).catch(() => {})
   }, [])
   const value = useMemo(
-    () => ({ nodes, status, setStatus, addNode, renameNode, patchNode, reload, removeSubtree, descendants, childrenOf, tags, setTags, sort, setSort }),
-    [nodes, status, addNode, renameNode, patchNode, reload, removeSubtree, descendants, childrenOf, tags, sort, setSort],
+    () => ({ nodes, status, setStatus, addNode, renameNode, patchNode, reload, removeSubtree, descendants, childrenOf, tags, setTags, sort, setSort, secretParent, setSecretParent }),
+    [nodes, status, addNode, renameNode, patchNode, reload, removeSubtree, descendants, childrenOf, tags, sort, setSort, secretParent],
   )
   return <KbContext.Provider value={value}>{children}</KbContext.Provider>
 }

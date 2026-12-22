@@ -28,6 +28,15 @@ export const IconDownload = ({ size = 16 }: { size?: number }) => (
 export const IconFolder = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} {...props}><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.9 2h6.5a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5z" /></svg>
 )
+export const IconLock = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} {...props}><rect x="4" y="9" width="12" height="8.5" rx="2" /><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" /></svg>
+)
+export const IconEye = ({ size = 18, off = false }: { size?: number; off?: boolean }) => (
+  <svg width={size} height={size} {...props}><path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z" /><circle cx="10" cy="10" r="2.2" />{off && <path d="M3.5 3.5l13 13" />}</svg>
+)
+export const IconCopy = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} {...props}><rect x="7" y="7" width="9.5" height="9.5" rx="2" /><path d="M13 7V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V11a2 2 0 0 0 2 2H7" /></svg>
+)
 export const IconClose = ({ size = 12 }: { size?: number }) => (
   <svg width={size} height={size} {...props}><path d="m5 5 10 10M15 5 5 15" /></svg>
 )

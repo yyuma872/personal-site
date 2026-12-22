@@ -26,11 +26,12 @@ export function FolderView({ page }: { page: PageData }) {
   const kids = childrenOf(page.id)
   const list = [...kids.filter((n) => n.kind === 'folder'), ...kids.filter((n) => n.kind !== 'folder')]
   const inside = descendants(page.id)
+  const secrets = inside.filter((n) => n.kind === 'secret').length
   const folders = inside.filter((n) => n.kind === 'folder').length
   const count = [
     inside.length - folders && `${inside.length - folders} ${plural(inside.length - folders, 'страница', 'страницы', 'страниц')}`,
     folders && `${folders} ${plural(folders, 'папка', 'папки', 'папок')}`,
-  ].filter(Boolean).join(' и ')
+  ].filter(Boolean).join(' и ') + (secrets ? `, из них защищённых записей: ${secrets}` : '')
 
   return (
     <div className="kb-page kb-folder" data-folder="">

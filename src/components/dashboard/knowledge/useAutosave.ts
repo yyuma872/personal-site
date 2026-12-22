@@ -9,7 +9,7 @@ const RETRY_MS = 5000
 
 type Init = { id: string; updatedAt: string; version: number; title: string; icon: string | null; cover: string | null; content: unknown[] }
 
-const clock = (d: Date) => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+export const clock = (d: Date) => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 
 // Автосохранение с дебаунсом 800 мс. Один запрос за раз: следующий уходит, когда вернулся предыдущий, уже с новой версией.
 // Конфликт версии ({conflict:true}) останавливает сохранение и ничего не стирает: ввод остаётся в редакторе.

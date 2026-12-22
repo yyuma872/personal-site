@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useParams } from 'next/navigation'
 import type { SortMode, Tag } from '@/lib/kb'
-import { IconPanel, IconSearch } from './icons'
+import { IconLock, IconPanel, IconSearch } from './icons'
 import { SearchDialog } from './SearchDialog'
 import { DEFAULT_TITLE, KbProvider, useKb, type KbNode } from './kb-context'
 import { SaveStatus } from './SaveStatus'
@@ -11,6 +11,9 @@ import { SortSelect } from './SortSelect'
 import { FilterList, TagFilter } from './Tags'
 import { CreateMenu, Tree } from './Tree'
 import Link from 'next/link'
+import { useVault, vault } from './vault/useVault'
+import { announceLock } from '@/lib/vault/browser'
+import { NewSecretDialog } from './vault/VaultDialogs'
 
 const NARROW = '(max-width: 1023px)'
 const subscribe = (cb: () => void) => {
@@ -48,7 +51,9 @@ function Frame({ children }: { children: ReactNode }) {
   const searchBtn = useRef<HTMLButtonElement>(null)
   const treeId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
-  const { tags } = useKb()
+  const { tags, secretParent, setSecretParent } = useKb()
+  const vaultOpen = useVault().status === 'open'
+  const closeSecret = useCallback(() => setSecretParent(undefined), [setSecretParent])
   const [picked, setPicked] = useState<string[]>([])
   const selected = picked.filter((id) => tags.some((t) => t.id === id)) // удалённые теги выпадают из фильтра
   const shown = narrow ? drawer : wide
@@ -82,7 +87,7 @@ function Frame({ children }: { children: ReactNode }) {
   }, [drawer])
 
   return (
-    <div className={'kb' + (wide ? '' : ' is-collapsed')} data-kb="">
+    <div className={'kb' + (wide ? '' : ' is-collapsed')} data-kb="" translate={vaultOpen ? 'no' : undefined}>
       <aside id={treeId} className={'kb-tree' + (drawer ? ' is-open' : '')} aria-label="Страницы базы знаний" inert={!shown} data-kb-tree="">
         <div className="kb-tree-head">
           <span className="label">Страницы</span>
@@ -100,6 +105,12 @@ function Frame({ children }: { children: ReactNode }) {
           </button>
           <Crumbs />
           <SaveStatus />
+          {vaultOpen && (
+            <button type="button" className="search-btn v-lock-btn" data-vault-lock="" aria-label="Заблокировать сейф" onClick={() => { vault.lock(); announceLock() }}>
+              <IconLock size={18} />
+              <span className="t">Заблокировать</span>
+            </button>
+          )}
           <button ref={searchBtn} type="button" className="search-btn" data-search-open="" aria-label="Поиск" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'} onClick={() => setSearch(true)}>
             <IconSearch />
             <span className="t">Поиск</span>
@@ -108,6 +119,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
         {children}
       </div>
+      {secretParent !== undefined && <NewSecretDialog parentId={secretParent} onClose={closeSecret} />}
       {search && <SearchDialog onClose={closeSearch} />}
     </div>
   )
