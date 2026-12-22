@@ -1,6 +1,6 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { fileBlock, imageBlock, noteBlock } from '@/lib/bot'
 import { getDb } from '@/server/db/client'
@@ -27,7 +27,7 @@ export function getInboxPageId(): Promise<string> {
     const [st] = await tx.select().from(botStatus).where(eq(botStatus.key, INBOX_KEY))
     const known = uuid.safeParse(st?.value)
     if (known.success) {
-      const [p] = await tx.select({ id: pages.id }).from(pages).where(eq(pages.id, known.data))
+      const [p] = await tx.select({ id: pages.id }).from(pages).where(and(eq(pages.id, known.data), ne(pages.kind, 'secret')))
       if (p) return p.id
     }
     const [row] = await tx

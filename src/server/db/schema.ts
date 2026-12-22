@@ -11,13 +11,15 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
-import { PAGE_KINDS } from '../../lib/kb'
+import { PAGE_KINDS, SECRET_TITLE } from '../../lib/kb'
+import type { Wrap } from '../../lib/vault/crypto'
 import { user } from './auth-schema'
 
 // Таблицы Better Auth генерирует CLI: `npm run auth:generate`, руками не править.
@@ -157,7 +159,44 @@ export const pages = pgTable(
     version: integer('version').notNull().default(1),
     ...timestamps,
   },
-  (t) => [index('pages_search_idx').using('gin', t.search), index('pages_parent_idx').on(t.parentId, t.position)],
+  (t) => [
+    index('pages_search_idx').using('gin', t.search),
+    index('pages_parent_idx').on(t.parentId, t.position),
+    // Последний рубеж сейфа: какой бы код ни писал в pages, открытый текст в защищённую запись не ляжет.
+    check(
+      'pages_secret_empty_check',
+      sql`${t.kind} <> 'secret' or (${t.title} = ${sql.raw(`'${SECRET_TITLE}'`)} and ${t.icon} is null and ${t.cover} is null and ${t.plain} = '' and ${t.content} = '[]'::jsonb)`,
+    ),
+  ],
+)
+
+// Сейф: одна строка. Ключ сейфа, обёрнутый в браузере паролем и кодом восстановления; ни пароля, ни кода, ни ключа сервер не видит.
+export const vault = pgTable(
+  'vault',
+  {
+    id: smallint('id').primaryKey().default(1),
+    password: jsonb('password').$type<Wrap>().notNull(),
+    recovery: jsonb('recovery').$type<Wrap>().notNull(),
+    version: integer('version').notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [check('vault_single_check', sql`${t.id} = 1`)],
+)
+
+// Содержимое защищённых записей: AES-256-GCM, открытый текст дополнен до блоков 1 КБ (плюс 16 байт метки).
+export const vaultItems = pgTable(
+  'vault_items',
+  {
+    pageId: uuid('page_id').primaryKey().references(() => pages.id, { onDelete: 'cascade' }),
+    ciphertext: bytea('ciphertext').notNull(),
+    iv: bytea('iv').notNull(),
+    version: integer('version').notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [
+    check('vault_items_iv_check', sql`octet_length(${t.iv}) = 12`),
+    check('vault_items_ciphertext_check', sql`octet_length(${t.ciphertext}) > 16 and octet_length(${t.ciphertext}) % 1024 = 16`),
+  ],
 )
 
 // Теги базы знаний. Имя уникально без учёта регистра, цвет из TAG_COLORS (проверяет zod).

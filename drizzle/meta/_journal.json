@@ -64,6 +64,13 @@
       "when": 1797967806835,
       "tag": "0008_kb_folders_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797969218623,
+      "tag": "0009_vault",
+      "breakpoints": true
     }
   ]
 }

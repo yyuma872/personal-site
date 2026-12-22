@@ -12,6 +12,8 @@ import { getStorage } from './storage'
 // Server actions базы знаний. Каждая начинается с requireOwner и проверяет вход через zod.
 const MAX_CONTENT_BYTES = 1024 * 1024
 const DEFAULT_TITLE = 'Без названия'
+// Вложенная страница выглядела бы защищённой, а хранилась бы открыто.
+const IN_SECRET = 'в защищённой записи не бывает вложенных страниц'
 const FOLDER_TITLE = 'Новая папка'
 const SORT_KEY = 'kb_sort' // только для кабинета: в публичный кэш настроек не входит
 // Все движения по дереву берут один advisory-lock: две параллельные переносы не могут вместе замкнуть цикл.
@@ -69,8 +71,9 @@ export async function createPage(input: unknown) {
   const { parentId, title: t, kind } = createInput.parse(input)
   const db = getDb()
   if (parentId) {
-    const [p] = await db.select({ id: pages.id }).from(pages).where(eq(pages.id, parentId))
+    const [p] = await db.select({ kind: pages.kind }).from(pages).where(eq(pages.id, parentId))
     if (!p) throw new Error('родительская страница не найдена')
+    if (p.kind === 'secret') throw new Error(IN_SECRET)
   }
   const siblings = parentId ? eq(pages.parentId, parentId) : isNull(pages.parentId)
   const [row] = await db
@@ -90,12 +93,16 @@ export async function createPage(input: unknown) {
 export async function savePage(input: unknown): Promise<{ version: number; updatedAt: Date } | { conflict: true }> {
   await requireOwner()
   const { id, version, title: t, icon, cover, content } = saveInput.parse(input)
-  const [row] = await getDb()
+  const db = getDb()
+  const [row] = await db
     .update(pages)
     .set({ title: t, icon, cover, content, plain: extractPlain(content), version: sql`${pages.version} + 1`, updatedAt: sql`now()` })
-    .where(and(eq(pages.id, id), eq(pages.version, version)))
+    .where(and(eq(pages.id, id), eq(pages.version, version), ne(pages.kind, 'secret')))
     .returning({ version: pages.version, updatedAt: pages.updatedAt })
-  return row ?? { conflict: true }
+  if (row) return row
+  const [page] = await db.select({ kind: pages.kind }).from(pages).where(eq(pages.id, id))
+  if (page?.kind === 'secret') throw new Error('защищённая запись сохраняется только через сейф')
+  return { conflict: true }
 }
 
 export async function movePage(input: unknown): Promise<void> {
@@ -115,8 +122,9 @@ export async function movePage(input: unknown): Promise<void> {
         )
         select 1 as hit from up where id = ${id}`)
       if (up.rows.length) throw new Error('нельзя перенести страницу в саму себя или в её потомка')
-      const [parent] = await tx.select({ id: pages.id }).from(pages).where(eq(pages.id, parentId))
+      const [parent] = await tx.select({ kind: pages.kind }).from(pages).where(eq(pages.id, parentId))
       if (!parent) throw new Error('родительская страница не найдена')
+      if (parent.kind === 'secret') throw new Error(IN_SECRET)
     }
     const siblings = await tx
       .select({ id: pages.id })
@@ -169,21 +177,22 @@ export async function searchPages(q: unknown) {
       ts_headline('russian', coalesce(nullif(plain, ''), title), websearch_to_tsquery('russian', ${query}),
         'StartSel=⟦, StopSel=⟧, MaxFragments=1, MinWords=5, MaxWords=25') as snippet
     from pages
-    where search @@ websearch_to_tsquery('russian', ${query})
+    where kind <> 'secret' and (search @@ websearch_to_tsquery('russian', ${query})
       or exists (select 1 from page_tags pt join tags t on t.id = pt.tag_id
-        where pt.page_id = pages.id and position(lower(${query}) in lower(t.name)) > 0)
+        where pt.page_id = pages.id and position(lower(${query}) in lower(t.name)) > 0))
     order by ts_rank(search, websearch_to_tsquery('russian', ${query})) desc, updated_at desc
     limit 20`)
   return rows
 }
 
+// Только обычные страницы: у папок и защищённых записей показывать нечего.
 export async function recentPages(limit: unknown) {
   await requireOwner()
   const n = z.number().int().min(1).max(50).parse(limit)
   return getDb()
     .select(treeNode)
     .from(pages)
-    .where(ne(pages.kind, 'folder'))
+    .where(eq(pages.kind, 'page'))
     .orderBy(desc(pages.updatedAt))
     .limit(n)
 }
@@ -226,6 +235,9 @@ export async function setPageTag(input: unknown): Promise<void> {
   await requireOwner()
   const { pageId: page, tagId, on } = z.object({ pageId, tagId: pageId, on: z.boolean() }).parse(input)
   const db = getDb()
+  const [target] = await db.select({ kind: pages.kind }).from(pages).where(eq(pages.id, page))
+  // Имя тега хранится открыто и рассказало бы, что внутри.
+  if (on && target?.kind === 'secret') throw new Error('у защищённой записи нет тегов')
   if (on) await db.insert(pageTags).values({ pageId: page, tagId }).onConflictDoNothing()
   else await db.delete(pageTags).where(and(eq(pageTags.pageId, page), eq(pageTags.tagId, tagId)))
 }
