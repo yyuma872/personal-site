@@ -11,6 +11,7 @@ export const SHELL_NAV = [
   { href: '/dashboard/documents', label: 'Документы', short: 'Документы', icon: 'docs' },
   { href: '/dashboard/knowledge', label: 'База знаний', short: 'Знания', icon: 'notes' },
   { href: '/dashboard/portfolio', label: 'Портфолио', short: 'Портфолио', icon: 'work' },
+  { href: '/dashboard/projects', label: 'Проекты', short: 'Проекты', icon: 'projects' },
 ] as const
 const SETTINGS = { href: '/dashboard/settings', label: 'Настройки', short: 'Настройки', icon: 'gear' } as const
 
@@ -34,6 +35,7 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M7 17.5h6M10 14.5v3" />
     </>
   ),
+  projects: <path d="M4.5 17.5v-15M4.5 3.5h9l-2 3 2 3h-9" />,
   gear: (
     <>
       <circle cx="10" cy="10" r="2.6" />
