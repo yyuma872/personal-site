@@ -125,7 +125,7 @@ test.describe('кабинет', () => {
 
   test('разделы кабинета открываются без нарушений CSP', async ({ page }) => {
     const seen = await watch(page)
-    for (const path of ['/dashboard', '/dashboard/documents', '/dashboard/portfolio', '/dashboard/settings']) {
+    for (const path of ['/dashboard', '/dashboard/documents', '/dashboard/portfolio', '/dashboard/knowledge/graph', '/dashboard/settings']) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
     }

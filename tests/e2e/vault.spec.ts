@@ -169,6 +169,46 @@ test('запись не выходит через экспорт, поиск, г
   await expect(page.locator('[data-search]')).toContainText('Ничего не нашлось')
 })
 
+test('настоящее название не попадает в граф, меню «[[» и «Ссылаются сюда», пока сейф открыт', async ({ page, context }) => {
+  const link = JSON.stringify([{ type: 'paragraph', content: [{ type: 'link', href: `/dashboard/knowledge/${id}`, content: [{ type: 'text', text: 'в сейф', styles: {} }] }] }])
+  const add = async (content: string) => (await pool.query("insert into pages (title, content) values ('Сейф E2E заметка', $1) returning id", [content])).rows[0].id as string
+  const note = await add(link)
+  const out = record(context)
+
+  await page.goto(`/dashboard/knowledge/${id}`)
+  await unlock(page, MASTER)
+  await expect(page.getByLabel('Название записи')).toHaveValue(TITLE)
+
+  // Переходы внутри раздела сейф не закрывают: в дереве название настоящее, в графе — нет.
+  await page.locator('[data-graph-link]').click()
+  const graph = page.locator('[data-graph]')
+  await graph.locator('[data-graph-list] summary').click()
+  await expect(graph.locator(`[data-graph-node="${id}"]`)).toContainText('Защищённая запись')
+  await expect(page.locator(`[data-tree-node="${id}"]`)).toContainText(TITLE)
+  await graph.getByLabel('Найти узел').fill('Защищённая')
+  await expect(graph.locator('[data-graph-picked]')).toContainText('Защищённая запись')
+  expect(leaks(await graph.innerHTML(), canaries)).toEqual([])
+
+  await page.locator(`[data-tree-node="${note}"]`).getByRole('link').click()
+  await page.locator('.bn-editor').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' [[')
+  const menu = page.locator('.bn-suggestion-menu')
+  await expect(menu).toContainText('В корне')
+  await expect(menu).not.toContainText(TITLE)
+  await expect(menu).not.toContainText('Защищённая запись')
+  await page.keyboard.type('ZKTITLE')
+  await expect(menu).not.toContainText('Банк')
+  await expect(page.locator(`[data-tree-node="${id}"]`)).toContainText(TITLE) // сейф всё ещё открыт
+  await page.keyboard.press('Escape')
+
+  // На запись ссылаются, но у неё самой «Ссылаются сюда» нет, и в чужих списках её не бывает.
+  await page.locator(`[data-tree-node="${id}"]`).getByRole('link').click()
+  await expect(page.getByLabel('Название записи')).toHaveValue(TITLE)
+  await expect(page.locator('[data-backlinks]')).toHaveCount(0)
+  expect(leaks(out.join('\n'), ['ZKTITLE Банк'])).toEqual([])
+})
+
 test('пять минут без действий закрывают сейф', async ({ page }) => {
   await page.clock.install()
   await page.goto(`/dashboard/knowledge/${id}`)
