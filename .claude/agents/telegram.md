@@ -3,6 +3,7 @@ name: telegram
 description: Делает Telegram-ботов и серверную часть Telegram Mini Apps: webhook, команды, сценарии, проверку initData, платежи (Stars и эквайринг).
 tools: Read, Grep, Glob, Write, Edit, Bash, Skill, WebFetch
 model: sonnet
+effort: medium
 skills: [test-driven-development]
 ---
 

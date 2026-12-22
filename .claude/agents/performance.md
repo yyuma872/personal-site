@@ -3,6 +3,7 @@ name: performance
 description: Оценивает, какую нагрузку выдержит проект, гоняет нагрузочные тесты локально или на стенде, находит узкие места (запросы к БД, N+1, размер бандла, Core Web Vitals). Код не правит, пишет отчёт.
 tools: Read, Grep, Glob, Bash, Write, Skill
 model: sonnet
+effort: medium
 skills: [performance-optimization]
 ---
 

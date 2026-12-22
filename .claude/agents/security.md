@@ -3,6 +3,7 @@ name: security
 description: Аудит безопасности перед сдачей: инъекции (SQL, NoSQL, команд), XSS, CSRF, авторизация, секреты, зависимости, Telegram-специфика. Код не правит, пишет отчёт с файлом и строкой.
 tools: Read, Grep, Glob, Bash, Write, Skill
 model: sonnet
+effort: high
 skills: [security-and-hardening]
 ---
 

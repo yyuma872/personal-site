@@ -3,6 +3,7 @@ name: architect
 description: Подбирает архитектуру и стек под тип проекта и бюджет, даёт 2–3 варианта с компромиссами и оценкой трудоёмкости. Вызывать после brief.md, до сметы.
 tools: Read, Grep, Glob, Write, WebSearch, WebFetch, Skill
 model: sonnet
+effort: medium
 skills: [source-driven-development]
 ---
 
