@@ -6,6 +6,7 @@ import { OWNER_SESSION } from './support/env'
 // Папки, теги, сортировка и перетаскивание. Свои записи с префиксом, в конце убираются вместе с режимом сортировки.
 test.use({ storageState: OWNER_SESSION })
 
+// Не закрывается: блоки файла идут отдельными группами, иногда в одном воркере, и закрытый в первой пул ломал вторую.
 const pool = new Pool({ connectionString: TEST_DATABASE_URL })
 const PREFIX = 'Папки E2E'
 const TAG = 'метка-e2e'
@@ -26,10 +27,7 @@ test.describe('папки, теги, сортировка', () => {
   let childId = ''
 
   test.beforeAll(clean)
-  test.afterAll(async () => {
-    await clean()
-    await pool.end()
-  })
+  test.afterAll(clean)
 
   test('папка из меню в корне: без редактора, страница внутри, список содержимого', async ({ page }) => {
     await page.goto('/dashboard/knowledge')
