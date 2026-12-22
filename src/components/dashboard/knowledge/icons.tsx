@@ -40,3 +40,6 @@ export const IconCopy = ({ size = 18 }: { size?: number }) => (
 export const IconClose = ({ size = 12 }: { size?: number }) => (
   <svg width={size} height={size} {...props}><path d="m5 5 10 10M15 5 5 15" /></svg>
 )
+export const IconGraph = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} {...props}><circle cx="5" cy="14.5" r="2" /><circle cx="15" cy="15" r="2" /><circle cx="11" cy="5" r="2.5" /><path d="m6 12.8 3.8-5.7M11.8 7.4l2.5 5.7M7 14.6l6 .3" /></svg>
+)

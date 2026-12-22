@@ -1,8 +1,9 @@
 'use client'
 
 import { useRef } from 'react'
+import Link from 'next/link'
 import type { PageKind } from '@/lib/kb'
-import { IconDoc, IconDownload, IconFolder, IconTrash } from './icons'
+import { IconDoc, IconDownload, IconFolder, IconGraph, IconTrash } from './icons'
 import { TagRow } from './Tags'
 import { usePopover } from './usePopover'
 
@@ -61,6 +62,10 @@ export function PageHeader({ id, kind, title, icon, onIcon, onTitle, onEnter, on
       <TagRow pageId={id} />
       <div className="kb-meta">
         <span>Видите только вы</span>
+        <Link className="kb-del" href={`/dashboard/knowledge/graph?page=${id}`} data-page-graph="">
+          <IconGraph size={15} />
+          Граф
+        </Link>
         {!folder && (
           <a className="kb-del" href={`/api/kb/${id}/markdown`} download data-page-export="">
             <IconDownload size={15} />

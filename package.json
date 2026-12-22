@@ -38,6 +38,7 @@
     "@mantine/hooks": "8.3.18",
     "@tma.js/init-data-node": "2.0.8",
     "better-auth": "1.7.30",
+    "d3-force": "3.0.0",
     "drizzle-orm": "0.45.4",
     "grammy": "1.48.0",
     "motion": "15.0.2",
@@ -57,6 +58,7 @@
   "devDependencies": {
     "@next/env": "16.5.1",
     "@playwright/test": "1.63.0",
+    "@types/d3-force": "3.0.10",
     "@types/node": "22.20.8",
     "@types/pg": "8.20.0",
     "@types/qrcode": "1.5.6",

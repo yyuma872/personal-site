@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, usePathname } from 'next/navigation'
 import type { SortMode, Tag } from '@/lib/kb'
-import { IconLock, IconPanel, IconSearch } from './icons'
+import { IconGraph, IconLock, IconPanel, IconSearch } from './icons'
 import { SearchDialog } from './SearchDialog'
 import { DEFAULT_TITLE, KbProvider, useKb, type KbNode } from './kb-context'
 import { SaveStatus } from './SaveStatus'
@@ -15,6 +15,7 @@ import { useVault, vault } from './vault/useVault'
 import { announceLock } from '@/lib/vault/browser'
 import { NewSecretDialog } from './vault/VaultDialogs'
 
+const GRAPH = '/dashboard/knowledge/graph'
 const NARROW = '(max-width: 1023px)'
 const subscribe = (cb: () => void) => {
   const mq = window.matchMedia(NARROW)
@@ -29,6 +30,7 @@ function Crumbs() {
   const chain: KbNode[] = []
   for (let n = nodes.find((x) => x.id === id); n; n = nodes.find((x) => x.id === n!.parentId)) chain.unshift(n)
   const last = chain.pop()
+  const root = usePathname() === GRAPH ? 'Граф' : 'База знаний'
   return (
     <nav className="kb-crumbs" aria-label="Путь">
       {chain.map((p) => (
@@ -37,7 +39,7 @@ function Crumbs() {
           <span className="sep" aria-hidden="true">/</span>
         </span>
       ))}
-      <b aria-current={last ? 'page' : undefined}>{last ? last.title || DEFAULT_TITLE : 'База знаний'}</b>
+      <b aria-current={last ? 'page' : undefined}>{last ? last.title || DEFAULT_TITLE : root}</b>
     </nav>
   )
 }
@@ -53,6 +55,7 @@ function Frame({ children }: { children: ReactNode }) {
   const toggleRef = useRef<HTMLButtonElement>(null)
   const { tags, secretParent, setSecretParent } = useKb()
   const vaultOpen = useVault().status === 'open'
+  const onGraph = usePathname() === GRAPH
   const closeSecret = useCallback(() => setSecretParent(undefined), [setSecretParent])
   const [picked, setPicked] = useState<string[]>([])
   const selected = picked.filter((id) => tags.some((t) => t.id === id)) // удалённые теги выпадают из фильтра
@@ -93,6 +96,10 @@ function Frame({ children }: { children: ReactNode }) {
           <span className="label">Страницы</span>
           <CreateMenu parentId={null} label="Создать в корне" onCreated={close} />
         </div>
+        <Link href={GRAPH} className="t-graph" data-graph-link="" aria-current={onGraph ? 'page' : undefined} onClick={close}>
+          <IconGraph />
+          Граф
+        </Link>
         <SortSelect />
         <TagFilter selected={selected} onToggle={(id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))} onReset={() => setPicked([])} />
         {selected.length ? <FilterList selected={selected} onNavigate={close} /> : <Tree onNavigate={close} />}
