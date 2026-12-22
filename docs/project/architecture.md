@@ -412,7 +412,8 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 | `dashboard_layout` | `user_id text pk → user.id on delete cascade`, `widgets jsonb` (массив `WidgetId` по порядку), `updated_at` | Одна строка на пользователя |
 | `pages` | `id uuid pk`, `parent_id uuid null → pages.id on delete cascade`, `position int`, `title text`, `icon text null`, `cover text null`, `content jsonb` (блоки BlockNote, до 1 МБ), `plain text` (текст блоков, `extractPlain`), `search tsvector` (generated stored: `to_tsvector('russian', title || ' ' || plain)`, GIN-индекс), `version int default 1`, `created_at`, `updated_at` | База знаний (этап 2c, задача 1). `savePage` обновляет `WHERE id AND version`, при несовпадении `{conflict:true}`. `movePage` проверяет цикл рекурсивным CTE под advisory-lock, позиции пересчитываются в пределах родителя. Картинки в хранилище под `private/kb/<id>/`, `deletePage` удаляет их до записей. Персональных данных нет, кроме того, что владелец сам напишет в заметках (хранятся у клиента) |
 | `order_clicks` | `day date pk`, `count int default 0` | Только дата и число. IP, user-agent и идентификаторов нет |
-| `site_settings` | `key text pk`, `value jsonb` | Настройки сайта по ключу |
+| `site_settings` | `key text pk`, `value jsonb` | Настройки по ключу: `order_link` (`{kind:'telegram',username}` или `{kind:'url',url}`), `favicon` (`{id}`), `owner_email` (строка, после смены почты), отметка seed. Значения проверяются при чтении, мусор = значение по умолчанию |
+| `email_change` | `user_id text pk → user.id on delete cascade`, `new_email text`, `code_hmac text`, `expires_at timestamptz`, `attempts int default 0`, `sent_at timestamptz default now()` | Ожидающая смена почты (миграция `0007_settings_email_change`), одна на пользователя. Кода нет, только HMAC-SHA256 |
 | `auth_guard` | `user_id text pk → user.id on delete cascade`, `failed_logins int default 0`, `locked_until timestamptz null`, `totp_last_step bigint null` (номер 30-секундного шага последнего принятого кода TOTP), `two_factor_enabled_at timestamp null` (UTC без пояса, как `session.created_at`: момент включения TOTP = `created_at` сессии, выданной после первого кода; миграция `0004_owner_totp_enabled_at`, для уже включённых TOTP заполнена временем миграции), `updated_at` | Защита входа по аккаунту, не по IP (задача 8, миграция `0003_auth_guard`). Строка появляется у существующего пользователя при первой неудаче или первом принятом коде; для несуществующей почты не создаётся. Персональных данных сверх `user_id` нет |
 
 ### 9.1a. Формат шифрования документов (задача 2)
@@ -464,7 +465,8 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 - **Владелец (единственный пользователь):** имя (по умолчанию «Владелец»), email, хэш пароля (scrypt), TOTP-секрет и резервные коды (зашифрованы), а в сессиях IP-адрес и user-agent владельца. Проверено в задаче 3: IP отключается только опцией `advanced.ipAddress.disableIpTracking`, но тогда Better Auth перестаёт ограничивать частоту попыток (без IP лимит пропускается), поэтому запись оставлена. Отдельной опции против user-agent в 1.7.30 нет. Сессия живёт 7 дней (значение Better Auth по умолчанию), при выходе удаляется.
 - **Любой, кто открывает форму входа:** IP-адрес попадает в ключ строки `rate_limit` вместе с путём и числом попыток. Строки старше окна (60 секунд) удаляются при следующих обращениях к лимиту, то есть хранятся минуты, а не дни.
 - **Документы владельца:** содержимое и названия зашифрованы. Открыто хранятся категория, MIME-тип, размер, язык, отметка «на сайте» и даты. В самих файлах (договоры, сертификаты) могут быть персональные данные владельца и третьих лиц (контрагентов): сервер их не читает и не индексирует, поиск идёт только по расшифрованным названиям в памяти. Резюме, отмеченное «на сайте», становится публичным по адресу `/files/resume-{ru,en}.pdf` — в нём персональные данные владельца, которые он сам решил опубликовать.
-- **Посетители сайта:** ничего, кроме суммарного числа кликов «Заказать» за день. Персональных данных посетителей в БД нет.
+- **Посетители сайта:** ничего, кроме суммарного числа кликов «Заказать» за день. Персональных данных посетителей в БД нет. Если владелец в настройках заменит ссылку заказа на внешнюю форму, данные из неё собирает и хранит тот сервис: политику конфиденциальности и тексты про Telegram на сайте тогда нужно поправить.
+- **Смена почты:** новая почта владельца в `email_change` (до подтверждения или следующего запроса) и в `site_settings.owner_email`; текст уведомления с новой почтой в `notifications` и в Telegram. Письма уходят через SMTP-сервис владельца (`SMTP_URL`).
 
 ### 9.4. Вход владельца (задача 3)
 
@@ -502,6 +504,14 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 
 Скрипты `scripts/backup.sh` и `scripts/restore.sh`, инструкция и расписание в `docs/project/backup.md`. `pg_dump --format=custom`, шифрование `age` публичным ключом (приватный ключ на сервере с БД не хранится), файл `backup-YYYYMMDD-HHMM.dump.enc`. Файлы документов (хранилище) и `DOCS_KEK` в дамп не входят. Проверка восстановления автоматизирована в `tests/integration/backup.test.ts`.
 
+
+### 9.8. Настройки кабинета (`/dashboard/settings`)
+
+- Публичное чтение: `src/server/site-settings.ts`, `unstable_cache` с тегом `site-settings` (`revalidate: 3600` как страховка); страницы сайта остаются SSG. Запись: server actions `src/server/settings.ts` (`requireOwner`, проверка входа, `revalidateTag('site-settings', { expire: 0 })`).
+- Favicon: PNG/JPEG/WebP до 1 МБ по сигнатуре, `sharp` делает PNG 64 и 180 без метаданных, ключи `public/site/<uuid>-{64,180}.png`, отдача `GET /media/site/[file]`. Ставится через `generateMetadata` в `[locale]/layout.tsx` (заменяет `app/icon`, `app/apple-icon` только на сайте).
+- Владелец: `getOwnerEmail()` (`src/server/owner-email.ts`) = `site_settings.owner_email`, иначе `OWNER_EMAIL`. Им пользуются `requireOwner` и `npm run owner:create`. Если доступ к новой почте потерян или адрес ошибочен: вход идёт по паролю и TOTP, почту можно сменить снова из кабинета; вручную — удалить строку `owner_email` и вернуть `user.email`.
+- Смена почты (`src/server/email-change.ts`): лимит 5 в минуту на аккаунт (таблица `rate_limit`, ключ `email-change|<userId>`), блокировка аккаунта `auth_guard`, пароль через хеш Better Auth, TOTP с защитой от повтора; код из письма `crypto.randomInt`, 10 минут, 5 попыток, одноразовый; подтверждение одной транзакцией меняет `user.email`, `owner_email` и удаляет остальные сессии.
+- Состояние (`src/server/server-state.ts`): проверки параллельно, тайм-аут 3 с, в ответ не попадают тексты исключений.
 
 ## Бот
 

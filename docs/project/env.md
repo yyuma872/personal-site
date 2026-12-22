@@ -15,7 +15,7 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `DATABASE_URL` | да (рантайм, миграции) | 1 | `postgres://user:password@host:5432/db` или `postgresql://…`. Для Neon в конце `?sslmode=require` |
 | `BETTER_AUTH_SECRET` | да | 3 | случайная строка не короче 32 символов: `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | да | 3 | базовый URL сайта, например `http://localhost:3000`. С него же Better Auth берёт доверенный origin для проверки CSRF |
-| `OWNER_EMAIL` | да | 3 | почта единственного владельца. `requireOwner` пускает в кабинет только сессию с этой почтой (сравнение без учёта регистра). `npm run owner:create` берёт её, если почта не передана аргументом |
+| `OWNER_EMAIL` | да | 3 | почта единственного владельца (после смены почты в кабинете действует `site_settings.owner_email`). `requireOwner` пускает в кабинет только сессию с этой почтой (сравнение без учёта регистра). `npm run owner:create` берёт её, если почта не передана аргументом |
 | `DOCS_KEK` | да (рантайм) | 2 | главный ключ документов: ровно 32 байта в base64 (44 символа с `=` в конце), `openssl rand -base64 32`. Проверка строгая: символы вне base64 и другая длина отклоняются. **Потеря = потеря всех документов**, хранить копию отдельно (architecture.md §2.3) |
 | `STORAGE_DRIVER` | да (рантайм) | 2 | `fs` (локально и в тестах) или `s3` (R2 или сервер). Значения по умолчанию нет намеренно: на Vercel диск временный, и `fs` молча терял бы файлы |
 | `STORAGE_FS_DIR` | нет | 2 | каталог для зашифрованных файлов при `fs`, по умолчанию `.data/storage` (в `.gitignore`). Вне `public/` |
@@ -29,6 +29,9 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `TELEGRAM_WEBHOOK_SECRET` | нет (для бота) | 2d | секрет webhook, 1–256 символов `A-Z a-z 0-9 _ -` (`openssl rand -hex 32`). Тот же уходит в `setWebhook` (`npm run bot:set-webhook`); Telegram шлёт его в `X-Telegram-Bot-Api-Secret-Token`, без совпадения `/api/bot` отвечает 401 |
 | `OWNER_TG_ID` | нет (для бота) | 2d | числовой id владельца в Telegram (узнать у @userinfobot). Бот отвечает только ему; имя пользователя не годится |
 | `CRON_SECRET` | нет (для cron) | 2d | не короче 16 символов (`openssl rand -base64 32`). `/api/cron/daily` принимает только `Authorization: Bearer <CRON_SECRET>`; Vercel Cron подставляет заголовок сам, если переменная задана. `vercel.json`: запуск в 02:00 UTC (07:00 Алматы). На VPS: системный cron с `curl -H "Authorization: Bearer $CRON_SECRET"` |
+| `SMTP_URL` | нет (для смены почты) | настройки | `smtps://user:password@host:465` или `smtp://user:password@host:587` (STARTTLS обязателен). Подходит Gmail с паролем приложения: `smtps://you%40gmail.com:пароль@smtp.gmail.com:465` (`@` в логине пишется как `%40`). Без `SMTP_URL` и `MAIL_FROM` смена почты в кабинете выключена |
+| `MAIL_FROM` | вместе с `SMTP_URL` | настройки | адрес отправителя: `you@gmail.com` или `Сайт <you@gmail.com>` |
+| `MAIL_CAPTURE_FILE` | нет (только тесты) | настройки | письма дописываются в этот файл вместо отправки. Действует только без `VERCEL` и при `BETTER_AUTH_URL` на `localhost`/`127.0.0.1`, иначе игнорируется |
 
 Только для скриптов бэкапа (`scripts/backup.sh`, `scripts/restore.sh`, см. `docs/project/backup.md`); приложение их не читает:
 
@@ -65,6 +68,8 @@ S3_BUCKET=
 S3_ACCESS_KEY_ID=
 S3_SECRET_ACCESS_KEY=
 S3_REGION=
+SMTP_URL=
+MAIL_FROM=
 ```
 
 ## Локальная разработка (без Docker)
