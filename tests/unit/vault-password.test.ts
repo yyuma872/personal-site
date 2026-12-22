@@ -40,6 +40,6 @@ describe('generatePassword', () => {
 describe('passwordStrength', () => {
   it.each([
     ['', 0], ['короткий', 0], ['aaaaaaaaaaaaaa', 1], ['123456789012', 1], ['passwordpassword', 1], ['qwertyuiop12', 1], ['парольпароль', 1],
-    ['мой кот любит', 2], ['кактус-7 играет на гармони', 3], ['xK9#mQ2$vL7!pR4z', 3],
+    ['кот на крыше', 1], ['мой кот любит', 1], ['мой кот любит рыбу', 2], ['кактус-7 играет на гармони', 3], ['xK9#mQ2$vL7!pR4z', 3],
   ] as const)('%s → %i', (p, level) => expect(passwordStrength(p)).toBe(level))
 })

@@ -38,10 +38,14 @@ function predictable(a: string, b: string) {
 export function passwordStrength(password: string): 0 | 1 | 2 | 3 {
   const chars = [...password]
   if (chars.length < MIN_PASSWORD) return 0
+  // Фразу из обычных слов подбирают словами, а не буквами: меньше четырёх слов мало, крепко от шести.
+  const words = password.trim().split(/\s+/)
+  const phrase = words.length > 1 && words.every((w) => /^\p{L}+$/u.test(w))
+  if (phrase && words.length < 4) return 1
   const rest = [...password.toLowerCase().replace(COMMON, '•')]
   const useful = rest.filter((c, i) => i === 0 || !predictable(rest[i - 1], c))
   const effective = Math.min(useful.length, new Set(rest).size * 2)
   const pool = [/[a-z]/, /[A-Z]/, /\d/, /[а-яё]/, /[А-ЯЁ]/, /[^a-zA-Zа-яёА-ЯЁ\d]/].reduce((n, re, i) => n + (re.test(password) ? [26, 26, 10, 33, 33, 20][i] : 0), 0)
   const bits = effective * Math.log2(pool)
-  return bits < 45 ? 1 : bits < 80 ? 2 : 3
+  return bits < 45 ? 1 : bits < 80 || (phrase && words.length < 6) ? 2 : 3
 }
