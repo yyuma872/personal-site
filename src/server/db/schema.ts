@@ -19,6 +19,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { PAGE_KINDS, SECRET_TITLE } from '../../lib/kb'
+import { PROJECT_STATUSES, STAGE_STATUSES } from '../../lib/projects/types'
 import type { Wrap } from '../../lib/vault/crypto'
 import { user } from './auth-schema'
 
@@ -238,4 +239,61 @@ export const notifications = pgTable('notifications', {
 export const botStatus = pgTable('bot_status', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
+})
+
+// Проекты. Коммиты и состояние синхронизации — копия из GitHub: пересобирается заново, поэтому при смене repo удаляется.
+export const projectStatus = pgEnum('project_status', PROJECT_STATUSES)
+export const stageStatus = pgEnum('stage_status', STAGE_STATUSES)
+const projectRef = () => uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' })
+
+export const projects = pgTable('projects', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  status: projectStatus('status').notNull().default('idea'),
+  repo: text('repo'), // owner/name, проверяет isRepo
+  color: text('color').notNull().default('gray'), // из PROJECT_COLORS, проверяет zod
+  startedAt: date('started_at'),
+  dueAt: date('due_at'),
+  position: integer('position').notNull().default(0),
+  ...timestamps,
+})
+
+export const projectStages = pgTable(
+  'project_stages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: projectRef(),
+    title: text('title').notNull(),
+    status: stageStatus('status').notNull().default('todo'),
+    position: integer('position').notNull().default(0),
+    doneAt: timestamp('done_at', { withTimezone: true }),
+  },
+  (t) => [index('project_stages_project_idx').on(t.projectId, t.position)],
+)
+
+export const projectCommits = pgTable(
+  'project_commits',
+  {
+    projectId: projectRef(),
+    sha: text('sha').notNull(),
+    author: text('author').notNull(),
+    login: text('login'),
+    message: text('message').notNull(), // до 500 символов
+    committedAt: timestamp('committed_at', { withTimezone: true }).notNull(),
+    additions: integer('additions'),
+    deletions: integer('deletions'),
+    url: text('url').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.sha] }), index('project_commits_date_idx').on(t.projectId, t.committedAt)],
+)
+
+export const projectSync = pgTable('project_sync', {
+  projectId: projectRef().primaryKey(),
+  syncedAt: timestamp('synced_at', { withTimezone: true }).notNull(), // последняя попытка
+  etag: text('etag'),
+  error: text('error'),
+  defaultBranch: text('default_branch'),
+  openIssues: integer('open_issues'),
+  openPulls: integer('open_pulls'),
 })

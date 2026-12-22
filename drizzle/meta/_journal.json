@@ -71,6 +71,13 @@
       "when": 1797969218623,
       "tag": "0009_vault",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797973121145,
+      "tag": "0010_projects",
+      "breakpoints": true
     }
   ]
 }

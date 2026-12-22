@@ -167,6 +167,8 @@ describe('GITHUB_TOKEN', () => {
     expect(parseEnv(base).GITHUB_TOKEN).toBeUndefined()
     expect(parseEnv({ ...base, GITHUB_TOKEN: '' }).GITHUB_TOKEN).toBeUndefined()
     expect(parseEnv({ ...base, GITHUB_TOKEN: 'github_pat_11ABC_def' }).GITHUB_TOKEN).toBe('github_pat_11ABC_def')
+    // Переменная с этим именем часто уже есть в окружении (CI, облачные среды): формат значения не навязываем.
+    expect(parseEnv({ ...base, GITHUB_TOKEN: 'ghs_a.b-c' }).GITHUB_TOKEN).toBe('ghs_a.b-c')
   })
 
   it('с пробелом или переводом строки отклоняется, значение не печатается', () => {

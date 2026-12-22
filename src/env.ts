@@ -44,7 +44,8 @@ const common = z.object({
   MAIL_FROM: optional(z.string().max(200).regex(/^[^\r\n]*@[^\r\n]*$/, 'нужен адрес отправителя')),
   MAIL_CAPTURE_FILE: optional(z.string()),
   // Синхронизация проектов: токен только на чтение. Без него видны лишь публичные репозитории.
-  GITHUB_TOKEN: optional(z.string().regex(/^\w+$/, 'нужен токен GitHub без пробелов')),
+  // Только видимые ASCII: значение уходит в заголовок. Строже нельзя: переменную с этим именем ставят и CI, и облачные среды.
+  GITHUB_TOKEN: optional(z.string().regex(/^[!-~]+$/, 'нужен токен GitHub без пробелов')),
 })
 
 const required = (name: string) => z.string({ error: `обязателен при STORAGE_DRIVER=s3` }).min(1, `${name} пуст`)
