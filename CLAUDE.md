@@ -4,6 +4,11 @@
 
 ## Стек проекта
 <!-- Заполняется при старте проекта: язык, фреймворк, хостинг, БД. -->
+- Next.js 16 (App Router), React 19, TypeScript; Postgres через Drizzle; Better Auth; Motion, three.js; grammY. Тестовый стенд на Vercel, прод — свой сервер.
+- Проверки: `npm run lint`, `npm run typecheck`, `npm test` (unit и integration, нужен локальный Postgres: `npm run db:local`), `npm run build`, `npm run e2e`.
+- Интеграционные тесты и e2e не запускать одновременно: у них общая тестовая БД.
+- Переменные окружения: `docs/project/env.md`; выкладка: `docs/project/deploy-test.md`.
+
 
 ## Порядок скиллов (кто главный)
 - Программирование: `superpowers` главный (планирование, TDD, отладка, git, ревью). Затем `karpathy-guidelines` (простота, точечные правки). Затем `ponytail` (писать меньше кода).
