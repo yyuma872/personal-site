@@ -30,6 +30,8 @@ export const failingUser = (kind: (typeof FAILING_KINDS)[number], info: TestInfo
   `${kind}-${info.project.name.startsWith('mobile') ? 'mobile' : 'desktop'}@e2e.test`
 
 // Секрет TOTP и резервные коды владельца пишет проект setup (auth.setup.ts) после первой настройки через экран.
+// Письма сервера e2e пишутся сюда вместо отправки (mail-mode.ts): в сеть ничего не уходит.
+export const E2E_MAIL_FILE = 'tests/e2e/.auth/mail.jsonl'
 export const OWNER_STATE = 'tests/e2e/.auth/owner.json'
 // Сессия владельца после первого входа: остальные спецификации кабинета берут её через storageState.
 export const OWNER_SESSION = 'tests/e2e/.auth/owner-session.json'
