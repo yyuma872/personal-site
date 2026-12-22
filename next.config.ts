@@ -6,6 +6,8 @@ const isProd = process.env.NODE_ENV === 'production'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // В dev Next печатает аргументы server actions, а в них бывают пароль и код TOTP.
+  logging: { serverFunctions: false },
   // app/global-not-found.tsx: 404 для путей вне [locale] (/de). В Next 16 включается флагом.
   // serverActions.bodySizeLimit: загрузка обложки работы (до 4 МБ) идёт через server action, по умолчанию лимит 1 МБ.
   // Общие заголовки на всё. CSP публичной части только на страницах сайта: кабинет получает свой CSP с nonce в proxy.ts,

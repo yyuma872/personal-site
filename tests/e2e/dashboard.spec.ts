@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { Pool } from 'pg'
 import { TEST_DATABASE_URL } from '../setup/db'
 import { almatyDay, lastDays } from '../../src/lib/dashboard/clicks'
-import { E2E_PASSWORD, E2E_USERS, OWNER_SESSION, OWNER_STATE, ipFor, type OwnerState } from './support/env'
+import { OWNER_SESSION } from './support/env'
 
 // Кабинет (задача 4): оболочка, главная панель, режим «Изменить блоки». Сессию владельца даёт проект setup.
 // Порядок блоков один на владельца, поэтому всё, что его читает или меняет, идёт только в десктопном проекте.

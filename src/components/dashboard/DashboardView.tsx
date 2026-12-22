@@ -2,14 +2,10 @@
 
 import { useCallback, useRef, useState, useTransition } from 'react'
 import { AnimatePresence, MotionConfig } from 'motion/react'
-import type { BotStatusView } from '@/server/bot/status'
-import type { ClicksData } from '@/lib/dashboard/clicks'
-import type { DocItem } from '@/lib/documents'
 import { tileOf, WIDGET_IDS, type Tile } from '@/lib/dashboard/layout'
 import { saveLayout } from '@/server/dashboard'
 import { WidgetPicker } from './WidgetPicker'
 import { useTiles } from './useTiles'
-import type { NoteItem } from './widgets/RecentNotes'
 import { Widget, type WidgetData } from './widgets/Widget'
 
 type Props = WidgetData & { initial: Tile[]; dateLabel: string; greeting: { lead: string; word: string } }
