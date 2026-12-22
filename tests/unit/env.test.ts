@@ -161,3 +161,18 @@ describe('почта (необязательна)', () => {
     expect(() => parseEnv({ ...base, SMTP_URL: 'https://u:topsecret@host' })).not.toThrow(/topsecret/)
   })
 })
+
+describe('GITHUB_TOKEN', () => {
+  it('необязателен, пустая строка = не задан', () => {
+    expect(parseEnv(base).GITHUB_TOKEN).toBeUndefined()
+    expect(parseEnv({ ...base, GITHUB_TOKEN: '' }).GITHUB_TOKEN).toBeUndefined()
+    expect(parseEnv({ ...base, GITHUB_TOKEN: 'github_pat_11ABC_def' }).GITHUB_TOKEN).toBe('github_pat_11ABC_def')
+  })
+
+  it('с пробелом или переводом строки отклоняется, значение не печатается', () => {
+    for (const bad of ['ghp_abc def', 'ghp_abc\r\nX-Evil: 1']) {
+      expect(() => parseEnv({ ...base, GITHUB_TOKEN: bad })).toThrow(/GITHUB_TOKEN/)
+      expect(() => parseEnv({ ...base, GITHUB_TOKEN: bad })).not.toThrow(/ghp_abc/)
+    }
+  })
+})

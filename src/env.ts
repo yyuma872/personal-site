@@ -43,6 +43,8 @@ const common = z.object({
   SMTP_URL: optional(z.url({ protocol: /^smtps?$/, error: 'нужен URL вида smtps://user:password@host:465' })),
   MAIL_FROM: optional(z.string().max(200).regex(/^[^\r\n]*@[^\r\n]*$/, 'нужен адрес отправителя')),
   MAIL_CAPTURE_FILE: optional(z.string()),
+  // Синхронизация проектов: токен только на чтение. Без него видны лишь публичные репозитории.
+  GITHUB_TOKEN: optional(z.string().regex(/^\w+$/, 'нужен токен GitHub без пробелов')),
 })
 
 const required = (name: string) => z.string({ error: `обязателен при STORAGE_DRIVER=s3` }).min(1, `${name} пуст`)

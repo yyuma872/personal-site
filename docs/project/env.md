@@ -32,6 +32,7 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `SMTP_URL` | нет (для смены почты) | настройки | `smtps://user:password@host:465` или `smtp://user:password@host:587` (STARTTLS обязателен). Подходит Gmail с паролем приложения: `smtps://you%40gmail.com:пароль@smtp.gmail.com:465` (`@` в логине пишется как `%40`). Без `SMTP_URL` и `MAIL_FROM` смена почты в кабинете выключена |
 | `MAIL_FROM` | вместе с `SMTP_URL` | настройки | адрес отправителя: `you@gmail.com` или `Сайт <you@gmail.com>` |
 | `MAIL_CAPTURE_FILE` | нет (только тесты) | настройки | письма дописываются в этот файл вместо отправки. Действует только без `VERCEL` и при `BETTER_AUTH_URL` на `localhost`/`127.0.0.1`, иначе игнорируется |
+| `GITHUB_TOKEN` | нет (для закрытых репозиториев) | проекты | fine-grained personal access token только на чтение: GitHub → Settings → Developer settings → Fine-grained tokens, выбрать нужные репозитории, права **Contents: Read-only**, **Pull requests: Read-only**, **Metadata: Read-only**. Без токена работают только публичные репозитории и лимит 60 запросов в час (с токеном 5000). Уходит только на `https://api.github.com`, не логируется |
 
 Только для скриптов бэкапа (`scripts/backup.sh`, `scripts/restore.sh`, см. `docs/project/backup.md`); приложение их не читает:
 
@@ -70,6 +71,7 @@ S3_SECRET_ACCESS_KEY=
 S3_REGION=
 SMTP_URL=
 MAIL_FROM=
+GITHUB_TOKEN=
 ```
 
 ## Локальная разработка (без Docker)
