@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { CLICKS_TZ } from '@/lib/dashboard/clicks'
+import { Backlinks } from './Backlinks'
 import { DeleteDialog } from './DeleteDialog'
 import { DEFAULT_TITLE, useKb } from './kb-context'
 import { PageHeader } from './PageHeader'
@@ -65,6 +66,7 @@ export function FolderView({ page }: { page: PageData }) {
           <p className="kb-none">В папке пока пусто.</p>
         )}
       </div>
+      <Backlinks pageId={page.id} />
       {confirm && (
         <DeleteDialog
           id={page.id}

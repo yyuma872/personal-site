@@ -357,3 +357,21 @@ button.tag-chip[aria-pressed="true"] { border-color: var(--ink); background: var
   .v-code { grid-template-columns: repeat(2, auto); justify-content: space-evenly; }
   .v-page .kb-del { min-height: 44px; }
 }
+/* --- Граф в боковой панели и «Ссылаются сюда» --- */
+.t-graph { display: flex; flex: none; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px; border-radius: 8px; color: var(--ink); font: 500 .875rem/1.25 var(--font-text); text-decoration: none; }
+.t-graph svg { flex: none; color: var(--ink-2); }
+.t-graph[aria-current="page"] { background: var(--line); font-weight: 600; }
+.kb-backlinks { margin: 40px 0 0 var(--gut); padding-top: 16px; border-top: 1px solid var(--line); }
+.kb-backlinks h2 { margin-bottom: 6px; font-size: .6875rem; }
+.kb-backlinks ul { margin: 0; padding: 0; list-style: none; }
+.kb-backlinks a { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-inline: -8px; padding: 0 8px; border-radius: 8px; color: var(--ink); font-weight: 500; text-decoration: none; }
+.kb-backlinks a > svg { flex: none; color: var(--ink-2); }
+.kb-backlinks a > span:last-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (hover: hover) and (pointer: fine) { .t-graph:not([aria-current]):hover, .kb-backlinks a:hover { background: var(--fill); } }
+@media (max-width: 1023px) { .t-graph, .kb-backlinks a { min-height: 44px; } }
+@media (max-width: 760px) {
+  .kb-backlinks { margin-left: 0; }
+  .kb-meta { row-gap: 0; }
+  .kb-meta > span:first-child { flex-basis: 100%; }
+  .kb-meta a.kb-del, .kb-meta button.kb-del { min-height: 44px; }
+}

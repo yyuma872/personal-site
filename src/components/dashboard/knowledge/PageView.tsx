@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Backlinks } from './Backlinks'
 import { DeleteDialog } from './DeleteDialog'
 import { EditorLoader } from './EditorLoader'
 import { DEFAULT_TITLE, useKb } from './kb-context'
@@ -30,6 +31,7 @@ export function PageView({ page }: { page: PageData }) {
       )}
       <PageHeader id={page.id} kind="page" {...meta} onEnter={() => document.querySelector<HTMLElement>('.bn-editor [contenteditable="true"]')?.focus()} onDelete={() => setConfirm(true)} />
       <EditorLoader pageId={page.id} initial={page.content} onChange={save.setContent} />
+      <Backlinks pageId={page.id} />
       {confirm && (
         <DeleteDialog
           id={page.id}
