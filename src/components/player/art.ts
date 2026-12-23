@@ -14,7 +14,7 @@ export function drawnCover(n: number): string {
     [0, 1, 2, 3, 4].map((i) => `<path d="M-5 ${20 + i * 17}Q25 ${2 + i * 17} 50 ${20 + i * 17}T105 ${20 + i * 17}" stroke="${i === 2 ? c : a}" stroke-width="7" fill="none"/>`).join(''),
     `<path d="M0 0h50v50H0zM50 50h50v50H50z" fill="${a}"/><circle cx="50" cy="50" r="24" fill="${c}"/>`,
     `<path d="M100 0A100 100 0 0 0 0 100h34A66 66 0 0 1 100 34z" fill="${a}"/><circle cx="80" cy="80" r="14" fill="${c}"/>`,
-  ][n % 6]
+  ][Math.floor(n / 8) % 6]
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="100" fill="${b}"/>${art}</svg>`
 }
 

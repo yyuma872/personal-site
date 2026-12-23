@@ -76,8 +76,7 @@ test.beforeEach(async ({ page }) => {
     }
   })
 })
-// «Портфолио» и без плеера даёт один такой отчёт: zod проверяет, доступен ли eval (src/lib/works.ts в клиентской форме).
-test.afterEach(() => expect(problems.filter((p) => !p.startsWith('CSP script-src eval /dashboard/portfolio '))).toEqual([]))
+test.afterEach(() => expect(problems).toEqual([]))
 
 type Probe = { src: string; time: number; paused: boolean; rate: number; count: number }
 const audio = (page: Page) =>

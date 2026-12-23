@@ -36,8 +36,8 @@ export type Incoming = {
 // Теги самого файла: у документа их нет в сообщении.
 async function fileTags(body: Buffer, mimeType: string) {
   try {
-    const { common, format } = await parseBuffer(body, { mimeType, size: body.length }, { duration: true, skipCovers: true })
-    return { title: common.title, performer: common.artist, album: common.album, duration: format.duration }
+    const { common, format } = await parseBuffer(body, { mimeType, size: body.length }, { duration: true })
+    return { title: common.title, performer: common.artist, album: common.album, duration: format.duration, picture: common.picture?.[0]?.data }
   } catch {
     return {}
   }
@@ -55,7 +55,8 @@ export async function importAudio(input: Incoming): Promise<{ result: 'added'; t
   const artist = clean(input.performer) || clean(tags.performer) || named.artist
   const id = randomUUID()
   let cover: Buffer | null = null
-  if (input.thumbnail) cover = await toCoverWebp(input.thumbnail).catch(() => null)
+  // Обложка внутри файла крупнее миниатюры Telegram (до 320 пикселей).
+  for (const image of [tags.picture, input.thumbnail]) if (image && !cover) cover = await toCoverWebp(Buffer.from(image)).catch(() => null)
   try {
     // Сначала файлы, потом сразу готовая запись: сбой хранилища не оставляет трека.
     await getStorage().put(trackKey(id), body, mime)
