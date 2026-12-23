@@ -27,8 +27,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install age (backup rehearsal test)
-        run: sudo apt-get update && sudo apt-get install -y age
+      # pg_dump новее сервера пишет в дамп параметры, которых сервер 16 не знает, и восстановление падает:
+      # клиент той же версии, что образ postgres выше.
+      - name: Install age and PostgreSQL 16 client (backup rehearsal test)
+        run: |
+          sudo apt-get update && sudo apt-get install -y age postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
       - run: npm run lint
       - run: npm run typecheck
       - name: Migrations apply to an empty database
