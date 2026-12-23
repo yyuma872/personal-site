@@ -8,8 +8,6 @@ const executablePath = process.env.PW_CHROMIUM_PATH
 // Сервер e2e работает с тестовой БД (global-setup.ts её очищает) и тестовыми секретами.
 // DOCS_KEK в CI приходит одноразовым из workflow, локально генерируется на прогон.
 const serverEnv = {
-  // Включает window.__particles для hero.spec.ts. В продакшен-сборке переменной нет.
-  NEXT_PUBLIC_E2E: '1',
   DATABASE_URL: TEST_DATABASE_URL,
   DOCS_KEK: process.env.DOCS_KEK ?? randomBytes(32).toString('base64'),
   STORAGE_DRIVER: 'fs',

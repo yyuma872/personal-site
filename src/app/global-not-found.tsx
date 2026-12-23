@@ -1,7 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ThemeScript } from '@/components/theme/ThemeScript'
-import { THEME_BG } from '@/components/theme/theme'
 import { NotFoundView } from '@/components/not-found/NotFoundView'
 import { BRAND } from '@/config/site'
 import { fontVariables } from '@/styles/fonts'
@@ -35,11 +33,10 @@ const hl = (s: string) => {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="ru" className={fontVariables} suppressHydrationWarning>
+    <html lang="ru" data-theme="dark" className={fontVariables} suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content={THEME_BG.dark} />
-        <meta name="color-scheme" content="dark light" />
-        <ThemeScript />
+        <meta name="theme-color" content="#050509" />
+        <meta name="color-scheme" content="dark" />
         <script dangerouslySetInnerHTML={{ __html: PICK_LANG }} />
       </head>
       <body>

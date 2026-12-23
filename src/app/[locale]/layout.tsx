@@ -4,20 +4,20 @@ import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import { routing } from '@/i18n/routing'
-import { ThemeScript } from '@/components/theme/ThemeScript'
-import { THEME_BG } from '@/components/theme/theme'
-import { MenuCapsule } from '@/components/shell/MenuCapsule'
-import { Footer } from '@/components/shell/Footer'
+import { SiteMenu } from '@/components/shell/SiteMenu'
 import { OrderLinkProvider } from '@/components/shell/OrderLinkContext'
 import { faviconUrl } from '@/lib/site-settings'
 import { getFaviconId, getOrderLink } from '@/server/site-settings'
 import { fontVariables } from '@/styles/fonts'
+import { geologica, robotoFlex } from '@/styles/public-fonts'
 import { SITE_URL } from '@/lib/seo'
 import '@/styles/tokens.css'
 import '@/styles/globals.css'
 import '@/styles/shell.css'
+import '@/styles/menu.css'
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+// Публичная часть всегда тёмная: переключателя темы нет.
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#050509', colorScheme: 'dark' }
 
 // Абсолютные ссылки для canonical, hreflang и og:image. Страницы задают title, description и alternates сами.
 // Свой favicon из настроек заменяет иконки из app/icon и app/apple-icon; без настройки остаётся монограмма.
@@ -51,22 +51,16 @@ export default async function LocaleLayout({ children, params }: Props) {
   const orderLink = await getOrderLink()
 
   return (
-    // data-theme ставит inline-скрипт до гидрации, поэтому расхождение атрибутов <html> ожидаемо.
-    <html lang={locale} className={fontVariables} suppressHydrationWarning>
-      <head>
-        <meta name="theme-color" content={THEME_BG.dark} />
-        <meta name="color-scheme" content="dark light" />
-        <ThemeScript />
-      </head>
+    // data-scroll-behavior: при переходах между страницами Next прокручивает сразу, хотя на главной прокрутка плавная.
+    <html lang={locale} data-theme="dark" data-scroll-behavior="smooth" className={`${fontVariables} ${geologica.variable} ${robotoFlex.variable}`}>
       <body>
         <NextIntlClientProvider>
           <OrderLinkProvider link={orderLink}>
             <a className="btn btn-secondary btn-sm glass skip" href="#main">
               {t('skip')}
             </a>
-            <MenuCapsule />
+            <SiteMenu />
             {children}
-            <Footer />
           </OrderLinkProvider>
         </NextIntlClientProvider>
       </body>

@@ -1,0 +1,60 @@
+/* Меню из design/mockups/16-site.html: на компьютере вертикальная капсула слева, на телефоне капсула снизу, которая подрастает вверх. */
+#rail,#dock { --blue: #1B34FF; --ease: cubic-bezier(.22,1,.36,1); font: 400 17px/1.5 var(--font-geologica), system-ui, sans-serif; -webkit-font-smoothing: auto; -webkit-tap-highlight-color: transparent; }
+:where(#rail, #rail *, #dock, #dock *) { min-width: 0; box-sizing: border-box; }
+:where(#rail, #dock) button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+#rail a,#dock a { color: inherit; }
+#rail :focus-visible,#dock :focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+#dock .mid a:focus-visible { outline-color: var(--blue); }
+.skip { font-family: var(--font-geologica), system-ui, sans-serif; }
+.skip:focus-visible { background: #1B34FF; color: #fff; outline-color: #fff; border-color: transparent; }
+#rail{position:fixed;z-index:30;left:16px;top:50%;translate:0 -50%;width:96px;padding:8px;border-radius:30px;display:grid;gap:4px;color:#fff;background:linear-gradient(180deg,#191B29,#07080E 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13),inset 0 1px 0 rgba(255,255,255,.22),0 18px 50px rgba(0,3,40,.35)}
+#rail a,#rail button{position:relative;display:grid;justify-items:center;align-content:center;gap:7px;min-height:68px;border-radius:22px;text-decoration:none;font-size:13px;font-weight:500;line-height:1;color:#fff;transition:background .2s,color .2s,transform .15s}
+#rail a:active,#rail button:active{transform:scale(.96)}
+#rail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#rail .logo{font-weight:700;min-height:52px;font-size:14px;color:#fff}
+#pill{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -14px 20px rgba(0,0,60,.4);position:absolute;left:8px;right:8px;top:0;height:68px;border-radius:22px;background:var(--blue);transition:translate .45s var(--ease)}
+#rail [aria-current]{color:#fff}
+@media(hover:hover){#rail a:not([aria-current]):hover,#rail button:hover{background:rgba(255,255,255,.12);color:#fff}}
+#rail .logo,#dock .logo{font-family:var(--font-roboto-flex),"Roboto Flex",sans-serif;font-variation-settings:"wdth" 151;font-weight:700;text-decoration:none}
+/* язык */
+#rail .lang { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.14); }
+#rail .lang button { min-height: 40px; border-radius: 14px; font-size: 12px; font-weight: 600; }
+#rail .lang [aria-pressed="true"] { background: #fff; color: #050509; }
+#dock { display: none; }
+@media (max-width: 820px) {
+#rail{display:none}
+#dock{--sb:env(safe-area-inset-bottom,0px);position:fixed;z-index:40;inset:auto 8px calc(8px + var(--sb));max-height:calc(100dvh - 16px - var(--sb));display:flex;flex-direction:column;color:#fff;background:#1D2036;border-radius:32px;clip-path:inset(calc(100% - 64px) 0 0 round 32px);transition:clip-path .42s var(--ease);overflow:hidden}
+#dock.open{clip-path:inset(0 round 32px)}
+#dock .list{min-height:0;padding:10px 8px 6px;overflow-y:auto;overscroll-behavior:contain}
+#dock .links{display:grid;margin-bottom:8px}
+#dock .links a{display:flex;align-items:center;min-height:52px;padding:0 14px;border-radius:22px;font-size:22px;font-weight:600;letter-spacing:-.025em;text-decoration:none;color:#fff}#dock .links a:active{background:rgba(255,255,255,.1)}
+#dock .links a[aria-current]{color:#fff;background:var(--blue)}
+#dock .list>*,#dock .links a{opacity:0;translate:0 14px;transition:opacity .16s,translate 0s .3s}
+#dock.open .list>*,#dock.open .links a{opacity:1;translate:0 0;transition:opacity .35s calc(.04s + var(--i,0)*.03s),translate .55s var(--ease) calc(.04s + var(--i,0)*.03s)}
+#dock .bar{flex:none;height:64px;padding:7px;display:flex;align-items:center;gap:4px}
+#dock .bar .logo{width:50px;height:50px;flex:none;display:grid;place-items:center;border-radius:25px;font-size:19px;background:rgba(255,255,255,.1)}
+#dock .mid{position:relative;flex:1;height:50px}
+#dock .mid>*{position:absolute;inset:0;display:grid;place-items:center;border-radius:25px;text-decoration:none;font-weight:600;font-size:16px;transition:opacity .25s,scale .35s var(--ease)}
+#dock .mid a{background:#fff;color:#050509}#dock .mid a:active{scale:.97}
+#dock .mid span{opacity:0;font-weight:500;color:#fff;pointer-events:none}
+#dock.calm .mid a{opacity:0;scale:.92;pointer-events:none;visibility:hidden}#dock.calm .mid span{opacity:1}
+#burger{flex:none;height:50px;padding:0 16px 0 12px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;border-radius:25px}
+#burger i{position:relative;width:20px;height:12px}#burger i::before,#burger i::after{content:"";position:absolute;left:0;right:0;height:2px;border-radius:2px;background:currentColor;transition:translate .35s var(--ease),rotate .35s var(--ease)}#burger i::before{top:1px}#burger i::after{bottom:1px}
+#dock.open #burger i::before{translate:0 4px;rotate:45deg}#dock.open #burger i::after{translate:0 -4px;rotate:-45deg}
+#dock .lang { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#dock .lang button { min-height: 46px; border-radius: 14px; font-size: 15px; font-weight: 500; color: #fff; }
+#dock .lang [aria-pressed="true"] { background: #fff; color: #050509; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rail *,#dock,#dock * { transition-duration: .01ms !important; transition-delay: 0s !important; }
+}
+/* старые страницы (портфолио, резюме, документы): меню не перекрывает содержимое */
+@media (min-width: 821px) {
+  body:has(#rail):not(:has(.lp)) { padding-left: 112px; }
+  /* колонка стала уже на 112px: крупный заголовок ужимается так же, иначе длинное слово рвётся */
+  body:has(#rail) .doc-main h1 { font-size: min(var(--fs-h1), 5.4vw); }
+}
+@media (max-width: 820px) {
+  body:has(#dock):not(:has(.lp)) .site-footer .wrap { padding-bottom: calc(var(--s-6) + 80px + env(safe-area-inset-bottom)); }
+}
+@media print { #rail,#dock { display: none !important; } }

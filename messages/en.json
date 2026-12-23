@@ -1,103 +1,213 @@
 {
   "common": {
     "menu": "Menu",
-    "close": "Close menu",
+    "closeMenu": "Close",
+    "menuLabel": "Main menu",
     "home": "Home",
-    "portfolio": "Work",
+    "portfolio": "Portfolio",
     "resume": "Resume",
+    "ask": "Request",
+    "works": "Work",
+    "me": "About me",
+    "cta": "Send a request",
+    "brandHome": "DEPLOY, go to home",
     "order": "Order",
     "orderTg": "Order via Telegram",
     "lang": "Language",
     "privacy": "Privacy policy",
-    "theme": "Theme",
-    "themeSystem": "System",
-    "themeDark": "Dark",
-    "themeLight": "Light",
     "orderText": "Hi! I would like to discuss a project.\nWhat I need: ",
     "skip": "Skip to content",
-    "footer": "© 2026 · Developer from Kazakhstan"
+    "footer": "© 2026 · Developer from Kazakhstan",
+    "documents": "Documents"
   },
   "home": {
     "title": "Websites, Telegram bots and Mini Apps · developer from Kazakhstan",
-    "h1Sr": "Websites, Telegram bots and Mini Apps to order",
-    "tag": "#!/usr/bin/env node",
-    "what": "What do I do?",
-    "pv": [
-      [
-        "site",
-        "done"
-      ],
-      [
-        "bot",
-        "online"
-      ],
-      [
-        "mini app",
-        ""
-      ]
+    "h1Sr": "DEPLOY: custom websites, Telegram bots and Mini Apps",
+    "sum": "Custom websites, Telegram bots and Mini Apps",
+    "gate": [
+      "Send a",
+      "request"
     ],
-    "pitch": [
-      "Websites, bots and Mini Apps,",
-      "from idea to server"
+    "stageLabel": "What I build",
+    "acts": [
+      {
+        "h": "Websites",
+        "side": "fast to load, built to get enquiries",
+        "p": "A landing page, a shop or a large site with user accounts. I design it for you, no ready-made templates."
+      },
+      {
+        "h": "Bots",
+        "side": "they reply while you sleep",
+        "p": "They take orders, answer common questions and send you notifications in Telegram."
+      },
+      {
+        "h": "Mini Apps",
+        "side": "an app inside Telegram",
+        "p": "Booking, a catalogue or a personal account. Your customers install nothing."
+      }
     ],
-    "pitchMeta": "One developer · Kazakhstan",
-    "pfMore": "See more",
-    "pfStack": "sites · bots · mini apps",
-    "meLabel": "// 01 — about me",
-    "meH": "One person for the <hl>whole</hl> project",
-    "me": [
-      "I talk to you, design, write the code and put it on the server myself.",
-      "There are no managers in between: a message on Telegram comes straight to me.",
-      "I build interfaces that open fast on a phone and need no manual.",
-      "If there is a simpler way to solve it than you planned, I will tell you."
-    ],
-    "whoami": [
-      [
-        "$ whoami",
-        "a developer from Kazakhstan"
-      ],
-      [
-        "$ cat focus",
-        "sites · bots · mini apps"
-      ],
-      [
-        "$ ls stack",
-        "react · node.js · bot api"
-      ],
-      [
-        "$ open chat",
-        "Telegram, no middlemen"
-      ]
-    ],
-    "resumeLink": "[Resume] →",
-    "buildLabel": "// 02 — what I do",
-    "buildH": "I build the <hl>whole</hl> product",
-    "cmds": [
-      [
-        "$ site",
-        "Websites and landing pages that open fast on a phone and lead to a request."
-      ],
-      [
-        "$ bot",
-        "Telegram bots that take orders, answer common questions and send you notifications."
-      ],
-      [
-        "$ mini-app",
-        "Apps inside Telegram: booking, a catalogue or an account with nothing to install."
-      ],
-      [
-        "$ deploy",
-        "I put it on the server myself and keep it running after launch."
-      ]
-    ],
-    "worksLabel": "// 03 — work",
-    "worksH": "Work from the <hl>workshop</hl>",
-    "allWork": "[All work] →",
-    "ctaLabel": "// 04 — order",
-    "ctaH": "Let’s talk about your <hl>project</hl>",
-    "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
-    "write": "[Message me on Telegram]",
-    "description": "I build websites, Telegram bots and Mini Apps end to end, from the first page to the server. Order with one Telegram message."
+    "works": {
+      "h": "Work",
+      "lead": "These blocks are live: the bot replies and you can book a slot. They are examples of what you can order.",
+      "site": {
+        "title": "Windows that keep it quiet",
+        "text": "We measure tomorrow and fit in one day. The price stays as signed.",
+        "button": "Book a measurement",
+        "cap": "Service landing page",
+        "capText": "One page, one goal: a measurement request."
+      },
+      "bot": {
+        "title": "Order intake bot",
+        "hint": "Tap a reply and the bot carries on.",
+        "history": [
+          [
+            "o",
+            "Hi! How much is a website for a coffee shop?"
+          ],
+          [
+            "i",
+            "Hello! A coffee shop usually needs just one page with a menu and a map."
+          ],
+          [
+            "o",
+            "Can it take delivery orders?"
+          ],
+          [
+            "i",
+            "Yes, each order lands in your Telegram."
+          ]
+        ],
+        "tree": {
+          "s": {
+            "say": "Hello! What would you like to know?",
+            "answers": [
+              [
+                "Price",
+                "c"
+              ],
+              [
+                "How long it takes",
+                "t"
+              ],
+              [
+                "Send a request",
+                "z"
+              ]
+            ]
+          },
+          "c": {
+            "say": "I price a landing page after a short talk: it depends on the number of screens. Shall I send examples?",
+            "answers": [
+              [
+                "Yes, please",
+                "e"
+              ],
+              [
+                "Timing first",
+                "t"
+              ]
+            ]
+          },
+          "t": {
+            "say": "A simple bot takes about a week, a website two or three. The exact date goes into the contract.",
+            "answers": [
+              [
+                "Ask the price",
+                "c"
+              ],
+              [
+                "Send a request",
+                "z"
+              ]
+            ]
+          },
+          "e": {
+            "say": "The examples are on this page, just keep scrolling. Shall I book you a call?",
+            "answers": [
+              [
+                "Book it",
+                "z"
+              ],
+              [
+                "Start over",
+                "s"
+              ]
+            ]
+          },
+          "z": {
+            "say": "Done! This is how a bot takes a request and notifies you in Telegram. It is a demo here; the real form is further down the page.",
+            "answers": [
+              [
+                "Start over",
+                "s"
+              ]
+            ]
+          }
+        }
+      },
+      "slots": {
+        "title": "Appointment booking",
+        "label": "Appointment time",
+        "hint": "A Mini App for a clinic. Pick a time.",
+        "done": "Booked for {time}. A reminder arrives the day before."
+      },
+      "stock": {
+        "title": "Stock dashboard",
+        "text": "Stock and orders on one screen."
+      },
+      "all": {
+        "title": [
+          "All work",
+          "in the portfolio"
+        ],
+        "link": "See it all"
+      }
+    },
+    "me": {
+      "h": "I do the whole project myself, from first talk to launch",
+      "resume": "Resume"
+    },
+    "ask": {
+      "h": "Tell me about your task",
+      "kindLegend": "What do you need",
+      "kinds": {
+        "site": "Website",
+        "bot": "Bot",
+        "miniapp": "Mini App",
+        "other": "Other"
+      },
+      "name": "Name",
+      "contact": "Telegram, phone or email",
+      "task": "The task in brief",
+      "consent": "I agree to the processing of my personal data under the <privacy>privacy policy</privacy> and accept the <terms>terms of use</terms>",
+      "errors": {
+        "name": "Tell me what to call you",
+        "contact": "Tell me where to reply",
+        "consent": "I cannot take the request without your consent"
+      },
+      "send": "Send request",
+      "sending": "Sending…",
+      "fail": {
+        "server": "The request did not go through. Everything you typed is still in the form.",
+        "rate": "Too many requests in a row. Wait a little and send it again.",
+        "invalid": "The server did not accept the request. Check the fields and send it again."
+      },
+      "telegram": "Message me on Telegram",
+      "doneTitle": "Request received",
+      "doneText": "I will reply to the contact you left.",
+      "nojs": "The form needs JavaScript. Without it, message me on Telegram.",
+      "trap": "Leave this field empty"
+    },
+    "footer": {
+      "label": "Documents",
+      "copy": "© 2026 DEPLOY, Kazakhstan",
+      "privacy": "Privacy policy",
+      "terms": "Terms of use",
+      "termsText": "The terms are being prepared. If you need them now, message me on Telegram and I will reply.",
+      "close": "Close"
+    },
+    "description": "I build websites, Telegram bots and Mini Apps end to end, from the first page to the server. Send a request through the form on the site.",
+    "tag": "#!/usr/bin/env node"
   },
   "portfolio": {
     "close": "Close the story",
