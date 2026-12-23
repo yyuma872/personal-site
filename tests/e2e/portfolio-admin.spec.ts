@@ -148,12 +148,17 @@ test.describe('портфолио в кабинете', () => {
     await anon.dispose()
 
     await page.goto('/ru/portfolio')
-    await expect(page.locator('[data-project]', { hasText: A }).locator(`img.cover-img[src="${src}"]`)).toBeVisible()
+    const card = page.locator('[data-project]', { hasText: A })
+    await expect(card.locator(`.cov img[src="${src}"]`)).toHaveCount(1)
+    // Страница работы, добавленной после сборки, открывается, картинка стоит в шапке вместо рисунка.
+    await page.goto((await card.getAttribute('href'))!)
+    await expect(page.locator('h1')).toHaveText(A)
+    await expect(page.locator(`.ph img.shot[src="${src}"]`)).toBeVisible()
   })
 
   test('публичные страницы остаются статическими с кэшем по тегу', async () => {
     const anon = await pwRequest.newContext({ baseURL: E2E_BASE_URL, storageState: { cookies: [], origins: [] } })
-    for (const p of ['/ru', '/en', '/ru/portfolio', '/en/portfolio']) {
+    for (const p of ['/ru', '/en', '/ru/portfolio', '/en/portfolio', '/ru/portfolio/w1']) {
       const res = await anon.get(p)
       expect(res.status()).toBe(200)
       expect(res.headers()['cache-control'], p).toMatch(/s-maxage=\d+/)
