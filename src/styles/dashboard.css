@@ -179,7 +179,7 @@
     flex-direction: row; gap: 0; padding: 6px; border-radius: 26px;
   }
   .shell-brand { display: none; }
-  .shell-nav { flex: 1; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .shell-nav { flex: 1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .shell-badge { position: absolute; top: 2px; left: calc(50% + 4px); margin: 0; }
   .shell-foot, .shell-nav .in-more { display: none; }
   .shell-more { display: flex; }
@@ -208,7 +208,7 @@
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: relative; }
 .btn svg { flex: none; }
 .icon-btn-s { width: 40px; height: 40px; }
-/* Переключатель в духе iOS: включён — чернилами, лайм не тратим */
+/* Переключатель в духе iOS: включён — чернилами, синий не тратим */
 .switch {
   position: relative; flex: none; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }

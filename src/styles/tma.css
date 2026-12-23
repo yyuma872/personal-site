@@ -8,7 +8,7 @@
   --app-ink-2: var(--tg-theme-subtitle-text-color, var(--ink-2));
   --app-hint: var(--tg-theme-hint-color, var(--ink-3));
   --app-line: var(--tg-theme-section-separator-color, var(--line));
-  /* Акцент — фирменный лайм сайта, а не синий Telegram (решение владельца 2026-12-17). */
+  /* Акцент — фирменный синий сайта, а не цвет Telegram. */
   --app-button: var(--accent);
   --app-button-ink: var(--accent-ink);
   --app-accent-text: var(--accent-text);

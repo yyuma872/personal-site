@@ -1,33 +1,33 @@
-/* Токены «Асфальт и кислота». Источник: design/DESIGN.md и блоки токенов design/mockups/01-home.html.
+/* Токены кабинета и Mini App: чёрный, белый, синий #1B34FF, как на сайте (design/mockups/17-site-pages.html).
    Тёмная тема основная, светлая включается через <html data-theme="light"> (ставит inline-скрипт темы).
-   Шрифтовые переменные --font-display, --font-text, --font-accent, --font-mono выставляет next/font в layout. */
+   Шрифтовые переменные --font-* выставляет next/font в layout. */
 :root {
-  --bg: #0B0C0A;
-  --bg-raised: #121410;
-  --surface: #1A1C17;
-  --surface-hi: #24271F;
-  --line: rgba(240, 242, 234, 0.10);
-  --line-strong: rgba(240, 242, 234, 0.18);
-  --fill: rgba(240, 242, 234, 0.06);
-  --ink: #F0F2EA;
-  --ink-2: #A2A698;
-  --ink-3: #6B6E64;
-  --accent: #C8FF2E;
-  --accent-hover: #D6FF5E;
-  --accent-ink: #0B0C0A;
+  --bg: #050509;
+  --bg-raised: #0C0D14;
+  --surface: #171925;
+  --surface-hi: #23263A;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --fill: rgba(255, 255, 255, 0.07);
+  --ink: #FFFFFF;
+  --ink-2: #B6B7BF;
+  --ink-3: #7C7E8A;
+  --accent: #1B34FF;
+  --accent-hover: #2F49FF;
+  --accent-ink: #FFFFFF;
   --accent-edge: transparent;
-  --accent-text: #C8FF2E;
-  --accent-soft: rgba(200, 255, 46, 0.12);
-  --glow: rgba(200, 255, 46, 0.16);
-  --lime-hi: #E4FF8A;
-  --lime-deep: #6C8F05;
-  --shade: rgba(0, 0, 0, 0.5);
-  --tint-1: #10130C;
-  --tint-2: #141A08;
-  --danger: #FF453A;
+  --accent-text: #5F78FF;
+  --accent-soft: rgba(27, 52, 255, 0.28);
+  --glow: rgba(27, 52, 255, 0.45);
+  --lime-hi: #2F49FF;
+  --lime-deep: #0A1590;
+  --shade: rgba(0, 0, 0, 0.66);
+  --tint-1: #0A0B14;
+  --tint-2: #0A1034;
+  --danger: #FF5A52;
   --warn: #FFB340;
-  --skel: #171915;
-  --skel-hi: #21241D;
+  --skel: #11131D;
+  --skel-hi: #1C1F2E;
 
 
   --fs-display: clamp(2.75rem, 12vw, 9.5rem);
@@ -44,59 +44,58 @@
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
   --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 144px;
 
-  --r-xs: 8px; --r-s: 14px; --r-m: 22px; --r-l: 32px; --r-pill: 999px;
+  --r-xs: 8px; --r-s: 14px; --r-m: 28px; --r-l: 34px; --r-pill: 999px;
 
-  --shadow-1: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.35);
-  --shadow-2: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 64px rgba(0,0,0,.55);
-  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 16px 48px rgba(0,0,0,.5);
-  --glass-bg: rgba(26, 28, 23, 0.55);
-  --glass-blur: blur(24px) saturate(1.6);
-  --glass-bg-strong: rgba(15, 16, 13, 0.86);
-  --glass-blur-strong: blur(40px) saturate(1.4);
+  --shadow-1: inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1.5px 0 rgba(255,255,255,.26), 0 0 60px -12px rgba(27,52,255,.5), 0 18px 40px -14px rgba(0,0,0,.9);
+  --shadow-2: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 1.5px 0 rgba(255,255,255,.34), 0 0 90px -6px rgba(27,52,255,.6), 0 34px 70px -14px rgba(0,0,0,.95);
+  --shadow-glass: inset 0 0 0 1px rgba(255,255,255,.13), inset 0 1.5px 0 rgba(255,255,255,.22), 0 18px 50px rgba(0,3,40,.45);
+  --glass-bg: #12141F;
+  --glass-blur: none;
+  --glass-bg-strong: #151724;
+  --glass-blur-strong: none;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --d-press: 120ms; --d-hover: 160ms; --d-pop: 200ms; --d-fade: 300ms; --d-menu: 420ms; --d-flow: 600ms;
 }
-/* Светлая тема: тёплая бумага, весь акцент — тёмный лайм #486400 (заливки со светлым текстом, текст, свечения). Яркий #C8FF2E здесь не используется. */
+/* Светлая тема: белый, чёрный и тот же синий. */
 :root[data-theme="light"] {
-  --bg: #F4F1E8;
-  --bg-raised: #ECE9DE;
-  --surface: #E3DFD2;
-  --surface-hi: #D9D4C5;
-  --line: rgba(21, 23, 15, 0.12);
-  --line-strong: rgba(21, 23, 15, 0.22);
-  --fill: rgba(21, 23, 15, 0.06);
-  --ink: #15170F;
-  --ink-2: #555A4B;
-  --ink-3: #86897B;
-  --accent: #486400;
-  --accent-hover: #3D5500;
-  --accent-ink: #F4F1E8;
+  --bg: #F0F0F2;
+  --bg-raised: #FFFFFF;
+  --surface: #E3E3E7;
+  --surface-hi: #D3D3DA;
+  --line: rgba(5, 5, 9, 0.12);
+  --line-strong: rgba(5, 5, 9, 0.24);
+  --fill: rgba(5, 5, 9, 0.06);
+  --ink: #050509;
+  --ink-2: #4A4B55;
+  --ink-3: #7A7B86;
+  --accent: #1B34FF;
+  --accent-hover: #0E1EB4;
+  --accent-ink: #FFFFFF;
   --accent-edge: transparent;
-  --accent-text: #486400;
-  --accent-soft: rgba(72, 100, 0, 0.10);
-  --glow: rgba(72, 100, 0, 0.18);
-  --lime-hi: #6C8F05;
-  --lime-deep: #2C3D00;
-  --shade: rgba(21, 23, 15, 0.16);
-  --tint-1: #EEECE2;
-  --tint-2: #E8E7D9;
+  --accent-text: #1B34FF;
+  --accent-soft: rgba(27, 52, 255, 0.14);
+  --glow: rgba(27, 52, 255, 0.22);
+  --lime-hi: #1B34FF;
+  --lime-deep: #0A1590;
+  --shade: rgba(5, 5, 9, 0.4);
+  --tint-1: #F7F7F8;
+  --tint-2: #E6E6EA;
   --danger: #C4141F;
   --warn: #9A5B00;
-  --skel: #E6E2D7;
-  --skel-hi: #F0EDE5;
-  --shadow-1: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 24px rgba(21,23,15,.08);
-  --shadow-2: inset 0 1px 0 rgba(255,255,255,.7), 0 24px 64px rgba(21,23,15,.14);
-  --shadow-glass: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(21,23,15,.04), 0 16px 48px rgba(21,23,15,.14);
-  --glass-bg: rgba(250, 248, 242, 0.62);
-  --glass-bg-strong: rgba(246, 244, 237, 0.9);
+  --skel: #E3E3E7;
+  --skel-hi: #F4F4F6;
+  --shadow-1: inset 0 0 0 1px rgba(5,5,9,.08), 0 14px 34px -12px rgba(5,5,40,.24);
+  --shadow-2: inset 0 0 0 1px rgba(5,5,9,.1), 0 30px 70px -14px rgba(5,5,40,.36);
+  --shadow-glass: inset 0 0 0 1px rgba(5,5,9,.1), 0 16px 44px rgba(5,5,40,.2);
+  --glass-bg: #FFFFFF;
+  --glass-bg-strong: #FFFFFF;
 }
 
 /* Цвета частиц DEPLOY по теме */
-:root { --particle-near: #E4FF8A; --particle-far: #8DB80F; }
-:root[data-theme="light"] { --particle-near: #3D5500; --particle-far: #6C8F05; }
+:root, :root[data-theme="light"] { --particle-near: #FFFFFF; --particle-far: #1B34FF; }
 
 :root { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }

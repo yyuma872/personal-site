@@ -1,9 +1,9 @@
-import { Cormorant_Garamond, JetBrains_Mono, Onest, Unbounded } from 'next/font/google'
+import { Geologica, JetBrains_Mono, Roboto_Flex } from 'next/font/google'
 
-// Шрифты DESIGN.md › Шрифты. Имена переменных как в токенах макетов.
-const display = Unbounded({ subsets: ['latin', 'cyrillic'], variable: '--font-display', display: 'swap', fallback: ['Onest', 'system-ui', 'sans-serif'] })
-const text = Onest({ subsets: ['latin', 'cyrillic'], variable: '--font-text', display: 'swap', fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'] })
-const accent = Cormorant_Garamond({ subsets: ['latin', 'cyrillic'], weight: ['500', '600'], style: 'italic', variable: '--font-accent', display: 'swap', fallback: ['Georgia', 'serif'] })
+// Шрифты кабинета и Mini App. Весь интерфейс на Geologica, Roboto Flex только в надписи DEPLOY,
+// моноширинный только для кода, ключей и резервных кодов.
+const text = Geologica({ subsets: ['latin', 'cyrillic'], variable: '--font-text', display: 'swap', fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'] })
+const brand = Roboto_Flex({ subsets: ['latin'], axes: ['wdth'], variable: '--font-brand', display: 'swap', fallback: ['system-ui', 'sans-serif'] })
 const mono = JetBrains_Mono({ subsets: ['latin', 'cyrillic'], variable: '--font-mono', display: 'swap', fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] })
 
-export const fontVariables = [display, text, accent, mono].map((f) => f.variable).join(' ')
+export const fontVariables = [text, brand, mono].map((f) => f.variable).join(' ')

@@ -8,7 +8,7 @@ import { authClient } from '@/lib/auth-client'
 import { startTotpSetup, type SetupResult } from '@/app/dashboard/login/actions'
 import { ThemeSwitchView } from '@/components/theme/ThemeSwitch'
 import { EASE_OUT } from '@/components/shell/motion'
-import { MONOGRAM } from '@/config/site'
+import { BRAND } from '@/config/site'
 import { CodeInput } from './CodeInput'
 
 // Вход владельца (макет design/mockups/10-login.html, без ключа доступа):
@@ -316,7 +316,7 @@ export function LoginScreen() {
       <main className="login" data-login="">
         <div className="login-aside">
           <Link className="mark" href="/" aria-label="На сайт" prefetch={false}>
-            {MONOGRAM}
+            {BRAND}
           </Link>
           <h1 className="login-title">
             Личный <em className="hl">кабинет</em>

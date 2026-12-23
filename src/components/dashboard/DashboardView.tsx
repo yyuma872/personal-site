@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, useTransition } from 'react'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { tileOf, WIDGET_IDS, type Tile } from '@/lib/dashboard/layout'
 import { saveLayout } from '@/server/dashboard'
+import { PixelDunes } from './PixelDunes'
 import { WidgetPicker } from './WidgetPicker'
 import { useTiles } from './useTiles'
 import { Widget, type WidgetData } from './widgets/Widget'
@@ -39,7 +40,8 @@ export function DashboardView({ initial, dateLabel, greeting, ...data }: Props) 
   }
   return (
     <MotionConfig reducedMotion="user">
-      <header className="page-head">
+      <header className="page-head dash-hero">
+        <PixelDunes />
         <div>
           <p className="label">{dateLabel}</p>
           <h1 className="page-title">

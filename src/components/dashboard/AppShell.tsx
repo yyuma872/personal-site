@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { MONOGRAM } from '@/config/site'
+import { BRAND } from '@/config/site'
 import { PlayerProvider, usePlayer } from '@/components/player/PlayerProvider'
 import type { Track } from '@/lib/music/types'
 import { MusicDialog } from './music/MusicDialog'
@@ -76,7 +76,7 @@ function ShellIcon({ name }: { name: string }) {
 
 const isCurrent = (path: string, href: string) => (href === '/dashboard' ? path === href : path === href || path.startsWith(`${href}/`))
 
-export function AppShell({ email, tracks, newLeads, children }: { email: string; tracks: Track[]; newLeads: number; children: ReactNode }) {
+export function AppShell({ email, tracks, newLeads, children }: { email: string; tracks: Track[]; newLeads: number | null; children: ReactNode }) {
   return (
     <div className="app" data-dashboard="">
       {/* Плеер живёт в оболочке: переход между разделами музыку не прерывает. */}
@@ -87,12 +87,12 @@ export function AppShell({ email, tracks, newLeads, children }: { email: string;
   )
 }
 
-function Shell({ email, newLeads, children }: { email: string; newLeads: number; children: ReactNode }) {
+function Shell({ email, newLeads, children }: { email: string; newLeads: number | null; children: ReactNode }) {
   const path = usePathname()
   const { open } = usePlayer()
   const [more, setMore] = useState(false)
   const item = (i: { href: string; label: string; short: string; icon: string; more?: boolean }, cls: string) => {
-    const badge = i.icon === 'leads' ? newLeads : 0
+    const badge = i.icon === 'leads' ? (newLeads ?? 0) : 0
     return (
       <Link
         key={i.href}
@@ -109,20 +109,22 @@ function Shell({ email, newLeads, children }: { email: string; newLeads: number;
       </Link>
     )
   }
-  const hidden = [...SHELL_NAV.filter((i) => 'more' in i), SETTINGS]
+  // null: заявки на сайте не хранятся (LEADS_STORE=off), раздела нет в меню.
+  const nav = SHELL_NAV.filter((i) => i.icon !== 'leads' || newLeads !== null)
+  const hidden = [...nav.filter((i) => 'more' in i), SETTINGS]
   return (
     <>
       {/* Под открытым большим плеером меню и раздел не берут фокус. */}
       <aside className="shell-sidebar glass" data-shell-sidebar="" aria-label="Кабинет" inert={open}>
         <Link className="shell-brand" href="/dashboard" aria-label="Кабинет, главная">
-          <span className="mark" aria-hidden="true">{MONOGRAM}</span>
+          <span className="mark" aria-hidden="true">{BRAND[0]}</span>
           <span>
-            <b>Кабинет</b>
+            <b className="wordmark">{BRAND}</b>
             <small>{email}</small>
           </span>
         </Link>
         <nav className="shell-nav" aria-label="Разделы">
-          {SHELL_NAV.map((i) => item(i, 'shell-link'))}
+          {nav.map((i) => item(i, 'shell-link'))}
           <button type="button" className="shell-link shell-more" aria-haspopup="dialog" aria-expanded={more} data-current={hidden.some((i) => isCurrent(path, i.href)) || undefined} onClick={() => setMore(true)}>
             <ShellIcon name="more" />
             <span className="l-short">Ещё</span>

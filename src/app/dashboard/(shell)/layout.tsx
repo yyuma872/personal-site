@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/dashboard/AppShell'
+import { getEnv } from '@/env'
 import { requireOwnerPage } from '@/server/guard'
 import { countNewLeads } from '@/server/leads'
 import { listTracks } from '@/server/music'
@@ -19,7 +20,7 @@ const newLeads = () =>
 export default async function ShellLayout({ children }: { children: ReactNode }) {
   const session = await requireOwnerPage()
   return (
-    <AppShell email={session.user.email} tracks={await listTracks()} newLeads={await newLeads()}>
+    <AppShell email={session.user.email} tracks={await listTracks()} newLeads={getEnv().LEADS_STORE === 'on' ? await newLeads() : null}>
       {children}
     </AppShell>
   )

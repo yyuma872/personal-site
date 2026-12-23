@@ -1,6 +1,6 @@
 'use client'
 
-// Графики на SVG без библиотек. Один ряд на график — один нейтральный цвет, лайм только у выделенного.
+// Графики на SVG без библиотек. Один ряд на график — один нейтральный цвет, синий только у выделенного.
 // Значения: наведение, касание и стрелки с клавиатуры; для читалок — таблица рядом.
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { commitsWord, heatmapGrid, ruDay } from '@/lib/projects/view'
@@ -34,7 +34,7 @@ export function Columns({ title, values, label, ticks, mark }: {
   /** Название столбца: «14 декабря», «вторник», «09:00». */
   label: (i: number) => string
   ticks: { at: number; text: string }[]
-  /** Выделенный столбец (лаймом). */
+  /** Выделенный столбец (синим). */
   mark?: number
 }) {
   const [ref, width] = useWidth()
