@@ -6,6 +6,8 @@ const isProd = process.env.NODE_ENV === 'production'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // e2e собирает вторую копию сайта с LEADS_STORE=on в свою папку (playwright.config.ts).
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   // В dev Next печатает аргументы server actions, а в них бывают пароль и код TOTP.
   logging: { serverFunctions: false },
   // app/global-not-found.tsx: 404 для путей вне [locale] (/de). В Next 16 включается флагом.

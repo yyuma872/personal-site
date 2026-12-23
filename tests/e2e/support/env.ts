@@ -4,6 +4,9 @@ import type { TestInfo } from '@playwright/test'
 // Только для e2e и только для тестовой БД (её global setup очищает целиком). В рабочем окружении этих значений нет.
 export const E2E_PORT = Number(process.env.PORT ?? 3000)
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`
+// Вторая копия сайта из той же базы с LEADS_STORE=on: заявки сохраняются. Основной сервер работает с off.
+export const E2E_ON_PORT = E2E_PORT + 1
+export const E2E_ON_URL = `http://localhost:${E2E_ON_PORT}`
 export const E2E_AUTH_SECRET = 'e2e-only-better-auth-secret-not-for-production'
 // Бот и Mini App (этап 2d): тестовый токен и владелец. Подпись initData в тестах делается этим токеном, сервер проверяет им же.
 export const E2E_TG_TOKEN = '123456:E2E-TEST-TOKEN-abcdefghijklmnop'

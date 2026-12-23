@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { E2E_ON_URL } from './support/env'
 
-// Главная по design/mockups/16-site.html. Здесь ответ POST /api/leads подменяется; настоящий приём — в leads.spec.ts.
+// Главная по design/mockups/16-site.html. Основной сервер работает без хранения заявок (LEADS_STORE=off);
+// форма с хранением проверяется на копии с on, ответ POST /api/leads подменяется; настоящий приём — в leads.spec.ts.
 
 function collectProblems(page: Page) {
   const problems: string[] = []
@@ -129,7 +131,82 @@ test('бот отвечает на выбранную кнопку', async ({ pa
   await expect(page.locator('.opts button')).toHaveText(['Да, пришлите', 'Сначала сроки'])
 })
 
-test.describe('форма заявки', () => {
+test.describe('форма без хранения (LEADS_STORE=off)', () => {
+  // В Telegram не ходим: t.me отвечает заглушкой, проверяем адрес.
+  test.beforeEach(async ({ context }) => {
+    await context.route('https://t.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }))
+  })
+
+  async function fill(page: Page) {
+    await live(page)
+    await scrollToEl(page, '#form')
+    await page.locator('#nm').fill('Айдана')
+    await page.locator('#tx').fill('Нужен бот для записи')
+    await page.locator('#form .kind label', { hasText: /^Бот$/ }).click()
+  }
+
+  test('ни контакта, ни галочки: только строка про Telegram и ссылки на документы', async ({ page }) => {
+    await page.goto('/ru')
+    await live(page)
+    await expect(page.locator('#ct, #ag')).toHaveCount(0)
+    await expect(page.locator('#form')).toHaveAttribute('method', 'dialog')
+    await expect(page.locator('#form .offnote')).toContainText('Откроется Telegram с готовым сообщением. Сайт ничего не сохраняет')
+    await expect(page.locator('#form .offnote a')).toHaveText(['Политика', 'Соглашение'])
+    expect(await page.locator('#form .offnote a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(['/ru/privacy', '/ru/terms'])
+  })
+
+  test('без имени не открывается: ошибка и фокус на поле', async ({ page, context }) => {
+    await page.goto('/ru')
+    await live(page)
+    await scrollToEl(page, '#form')
+    await send(page).click()
+    await expect(page.locator('#err-name')).toHaveText('Напишите, как к вам обращаться')
+    await expect(page.locator('#nm')).toBeFocused()
+    expect(context.pages()).toHaveLength(1)
+  })
+
+  test('открывает Telegram с готовым сообщением, введённое на сервер не уходит', async ({ page, context }) => {
+    const sent: string[] = []
+    context.on('request', (r) => {
+      if (!r.url().startsWith('https://t.me/')) sent.push(`${r.method()} ${decodeURIComponent(r.url())} ${r.postData() ?? ''}`)
+    })
+    await page.goto('/ru')
+    await fill(page)
+    const popup = context.waitForEvent('page')
+    await send(page).click()
+    const url = new URL((await popup).url())
+    expect(url.host).toBe('t.me')
+    expect(url.searchParams.get('text')).toBe('Здравствуйте! Хочу обсудить проект.\nЧто нужно: Бот\nИмя: Айдана\nЗадача: Нужен бот для записи')
+
+    const done = page.locator('[data-lead-done]')
+    await expect(done).toContainText('Осталось отправить сообщение в Telegram')
+    await expect(done).toBeFocused()
+    const again = context.waitForEvent('page')
+    await done.getByRole('button', { name: 'Открыть ещё раз' }).click()
+    expect((await again).url()).toBe(url.href)
+
+    await page.waitForLoadState('networkidle')
+    expect(sent.filter((r) => /Айдана|для записи|api\/leads/.test(r))).toEqual([])
+    expect(new URL(page.url()).search).toBe('')
+  })
+
+  test('Enter в поле делает то же и не меняет адрес', async ({ page, context }) => {
+    await page.goto('/ru')
+    await fill(page)
+    const popup = context.waitForEvent('page')
+    await page.locator('#nm').press('Enter')
+    expect((await popup).url()).toMatch(/^https:\/\/t\.me\//)
+    expect(new URL(page.url()).search).toBe('')
+  })
+
+  test('/api/leads ничего не принимает', async ({ request }) => {
+    expect((await request.post('/api/leads', { data: {} })).status()).toBe(404)
+  })
+})
+
+test.describe('форма с хранением (LEADS_STORE=on)', () => {
+  test.use({ baseURL: E2E_ON_URL })
+
   test('пустая не уходит: ошибки у полей, фокус на первой', async ({ page }) => {
     let requests = 0
     await page.route('**/api/leads', (route) => {
@@ -184,19 +261,21 @@ test.describe('форма заявки', () => {
     })
   }
 
-  test('политика открывается в новой вкладке, соглашение в окне: форма не стирается', async ({ page, context }) => {
+  test('политика и соглашение открываются в новых вкладках: форма не стирается', async ({ page, context }) => {
     await page.goto('/ru')
     await fillForm(page)
-    const tab = context.waitForEvent('page')
-    await page.locator('#form .ok a').click()
-    await expect(await tab).toHaveURL(/\/ru\/privacy$/)
-    await page.locator('#form .ok button').click()
-    const dialog = page.getByRole('dialog', { name: 'Пользовательское соглашение' })
-    await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Закрыть' }).click()
-    await expect(dialog).toBeHidden()
+    for (const [i, path] of [[0, 'privacy'], [1, 'terms']] as const) {
+      const tab = context.waitForEvent('page')
+      await page.locator('#form .ok a').nth(i).click()
+      await expect(await tab).toHaveURL(new RegExp(`/ru/${path}$`))
+    }
     await expect(page.locator('#nm')).toHaveValue('Айдана')
     await expect(page.locator('#ag')).toBeChecked()
+  })
+
+  test('политика описывает хранение заявок', async ({ page }) => {
+    await page.goto('/ru/privacy')
+    await expect(page.locator('article')).toContainText('Заявка хранится в базе сайта')
   })
 })
 
@@ -204,6 +283,8 @@ test('ссылки «обо мне» и футера ведут на резюм�
   await page.goto('/en')
   await expect(page.locator('#me').getByRole('link', { name: 'Resume' })).toHaveAttribute('href', '/en/resume')
   await expect(page.locator('#ask footer').getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/en/privacy')
+  await expect(page.locator('#ask footer').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms')
+  await expect(page.locator('#ask footer').getByRole('button', { name: 'Cookie settings' })).toBeVisible()
   await expect(page.locator('#ask footer')).toContainText('© 2026 DEPLOY')
 })
 

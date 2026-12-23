@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { Pool } from 'pg'
 import { TEST_DATABASE_URL } from '../setup/db'
-import { ipFor, OWNER_SESSION } from './support/env'
+import { E2E_ON_URL, ipFor, OWNER_SESSION } from './support/env'
 
 // Заявка с главной без подмены ответа → кабинет. Десктоп и телефон идут параллельно: имена уникальны, записи убираются.
-test.use({ storageState: OWNER_SESSION })
+// Приём заявок есть только на копии сайта с LEADS_STORE=on.
+test.use({ storageState: OWNER_SESSION, baseURL: E2E_ON_URL })
 
 const SHOTS = '.superpowers/sdd/2026-12-23-site-redesign/leads'
 // Пул не закрываем: при fullyParallel воркер берёт тесты файла по одному и afterAll срабатывает между ними.

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // Меню публичных страниц: на компьютере вертикальная капсула слева, на телефоне капсула снизу.
 
-const PAGES = ['', '/portfolio', '/resume', '/privacy'] as const
+const PAGES = ['', '/portfolio', '/portfolio/w1', '/resume', '/privacy', '/terms'] as const
 const onlyDesktop = (name: string) => test.skip(name !== 'desktop-1440', 'только десктоп')
 const onlyPhone = (name: string) => test.skip(name !== 'mobile-390', 'только телефон')
 
@@ -21,7 +21,7 @@ test('1440: капсула слева с пунктами, кабинетом и
   await expect(page.locator('[data-theme-switch]')).toHaveCount(0)
   const box = (await rail.boundingBox())!
   expect(box.x).toBe(16)
-  expect(box.width).toBe(104)
+  expect(box.width).toBe(106)
   await expect(page.locator('#dock')).toBeHidden()
 })
 
@@ -42,7 +42,7 @@ test('1440: меню на всех публичных страницах и не
   for (const path of PAGES.slice(1)) {
     await page.goto(`/ru${path}`)
     const rail = (await page.locator('#rail').boundingBox())!
-    for (const selector of ['main h1', 'footer .wrap']) {
+    for (const selector of ['main h1', 'footer span']) {
       const box = (await page.locator(selector).first().boundingBox())!
       expect(box.x, `${path} ${selector}`).toBeGreaterThanOrEqual(rail.x + rail.width)
     }
@@ -116,41 +116,61 @@ test('390: кнопка заявки уступает названию разд�
   await expect(where).toHaveText('Заявка')
 })
 
-test('390: на старых страницах меню есть, низ футера не под капсулой', async ({ page }, info) => {
+test('390: на внутренних страницах меню есть, низ подвала не под капсулой', async ({ page }, info) => {
   onlyPhone(info.project.name)
   for (const path of PAGES.slice(1)) {
     await page.goto(`/ru${path}`)
     await expect(page.locator('#burger')).toBeVisible()
     await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
-    const lang = (await page.locator('footer [data-lang-switch]').boundingBox())!
-    expect(lang.y + lang.height, path).toBeLessThanOrEqual(page.viewportSize()!.height - 72)
+    const last = (await page.locator('footer').getByRole('button', { name: 'Настройки cookie' }).boundingBox())!
+    expect(last.y + last.height, path).toBeLessThanOrEqual(page.viewportSize()!.height - 72)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true)
   }
 })
 
 test('RU/EN меняет язык и сохраняет путь, cookie локали нет', async ({ page, context }) => {
   await page.goto('/ru/resume')
-  await page.locator('footer [data-lang-switch] button', { hasText: 'EN' }).click()
+  const phone = page.viewportSize()!.width <= 820
+  const menu = page.locator(phone ? '#dock' : '#rail')
+  if (phone) await page.locator('#burger').click()
+  await menu.locator('[data-lang-switch] button', { hasText: 'EN' }).click()
   await expect(page).toHaveURL(/\/en\/resume$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.locator('#rail a[href="/en/portfolio"]')).toHaveText('Portfolio')
-  await expect(page.locator('footer [data-lang-switch] button', { hasText: 'EN' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(menu.locator('[data-lang-switch] button', { hasText: 'EN' })).toHaveAttribute('aria-pressed', 'true')
   expect((await context.cookies()).map((c) => c.name)).not.toContain('NEXT_LOCALE')
 })
 
-test('ссылка заказа ведёт в Telegram с текстом на языке страницы', async ({ page }) => {
+test('переход по меню закрывается синими квадратами, фокус на заголовке новой страницы', async ({ page }, info) => {
+  onlyDesktop(info.project.name)
   await page.goto('/ru/resume')
-  expect(await page.locator('main a[data-order]').getAttribute('href')).toMatch(/^https:\/\/t\.me\/[\w]+\?text=%D0/)
-  await page.goto('/en/resume')
-  expect(await page.locator('main a[data-order]').getAttribute('href')).toMatch(/^https:\/\/t\.me\/[\w]+\?text=Hi!/)
+  await expect(page.locator('.pub')).toHaveAttribute('data-live', 'on')
+  await page.locator('#rail').getByRole('link', { name: 'Портфолио' }).click()
+  await expect(page.locator('#wipe')).toBeVisible()
+  await expect(page).toHaveURL(/\/ru\/portfolio$/)
+  await expect(page.locator('#wipe')).toBeHidden()
+  await expect(page.locator('h1')).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
-test('футер старых страниц: копирайт, ссылка на политику, RU/EN', async ({ page }) => {
+test('390: на странице с куполом капсула называет раздел вместо своей кнопки', async ({ page }, info) => {
+  onlyPhone(info.project.name)
+  await page.goto('/ru/privacy')
+  await expect(page.locator('#dock .mid a')).toBeVisible()
+  await expect(page.locator('#dock .mid span')).toHaveText('Документы')
+  await page.goto('/ru/resume')
+  await expect(page.locator('#dock .mid a')).toBeVisible()
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+  await expect(page.locator('#dock .mid a')).toBeHidden()
+  await expect(page.locator('#dock .mid span')).toHaveText('Резюме')
+})
+
+test('подвал внутренних страниц: копирайт, политика, соглашение', async ({ page }) => {
   await page.goto('/ru/portfolio')
-  const footer = page.locator('footer.site-footer')
-  await expect(footer).toContainText('© 2026')
+  const footer = page.locator('footer')
+  await expect(footer).toContainText('© 2026 DEPLOY')
   await expect(footer.getByRole('link', { name: 'Политика конфиденциальности' })).toHaveAttribute('href', '/ru/privacy')
-  await expect(footer.locator('[data-lang-switch]')).toBeVisible()
+  await expect(footer.getByRole('link', { name: 'Пользовательское соглашение' })).toHaveAttribute('href', '/ru/terms')
 })
 
 test.describe('reduced motion', () => {

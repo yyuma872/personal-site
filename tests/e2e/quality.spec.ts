@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 // Сайт при любой теме системы тёмный.
 // Два вьюпорта (1440 и 390) дают проекты из playwright.config.ts.
 
-const ROUTES = ['', '/portfolio', '/resume', '/privacy', '/nope-404'] as const
+const ROUTES = ['', '/portfolio', '/portfolio/w2', '/resume', '/privacy', '/terms', '/nope-404'] as const
 const LOCALES = ['ru', 'en'] as const
 const THEMES = ['dark', 'light'] as const
 
@@ -108,7 +108,7 @@ function lowContrast(page: Page) {
   })
 }
 
-// На главной нет лайма ни в одном вычисленном цвете видимых элементов: палитра чёрный, белый и синий.
+// На публичной части нет лайма ни в одном вычисленном цвете видимых элементов: палитра чёрный, белый и синий.
 function brightLime(page: Page) {
   return page.evaluate(() => {
     const LIME = /rgba?\(200,\s*255,\s*46\b/
@@ -151,7 +151,7 @@ for (const locale of LOCALES) {
         const contrast = await lowContrast(page)
         expect(contrast.checked, 'проверено элементов с текстом').toBeGreaterThan(2)
         expect(contrast.bad, 'контраст основного текста ниже 4.5:1').toEqual([])
-        if (route === '') expect(await brightLime(page), '#C8FF2E на главной').toEqual([])
+        expect(await brightLime(page), '#C8FF2E на публичной части').toEqual([])
 
         // Chrome пишет «preloaded … but not used» через ~3 с после load: ждём, чтобы предупреждение успело появиться.
         await page.waitForTimeout(3500)

@@ -1,18 +1,21 @@
 import { expect, test } from '@playwright/test'
 import { ipFor } from './support/env'
 
-test('клик по «Заказать» шлёт beacon, сервер отвечает 204, Telegram открывается', async ({ page, context }) => {
+test('отправка формы открывает Telegram и шлёт анонимный beacon, сервер отвечает 204', async ({ page, context }) => {
   // В Telegram не ходим: t.me отвечает заглушкой, проверяем только адрес.
   await context.route('https://t.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }))
-  await page.goto('/ru/resume')
-  const cta = page.locator('main a[data-order]')
-  await cta.scrollIntoViewIfNeeded()
+  await page.goto('/ru')
+  await expect(page.locator('.lp')).toHaveAttribute('data-live', 'on', { timeout: 15_000 })
+  await page.evaluate(() => document.querySelector('#form')!.scrollIntoView({ behavior: 'instant' }))
+  await page.locator('#nm').fill('Айдана')
 
   const beacon = page.waitForResponse((r) => r.url().endsWith('/api/track/order') && r.request().method() === 'POST')
   const popup = context.waitForEvent('page')
-  await cta.click()
+  await page.locator('#form button[type=submit]').click()
 
-  expect((await beacon).status()).toBe(204)
+  const response = await beacon
+  expect(response.status()).toBe(204)
+  expect(response.request().postData() ?? '').toBe('')
   expect((await popup).url()).toMatch(/^https:\/\/t\.me\//)
 })
 
