@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import NextLink from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { routing } from '@/i18n/routing'
 import { Link, usePathname, useRouter } from '@/i18n/navigation'
@@ -11,8 +12,8 @@ const PHONE = '(max-width: 820px)'
 type Key = 'home' | 'portfolio' | 'resume' | 'ask'
 type Section = 'top' | 'works' | 'me' | 'ask'
 const SECTIONS: Section[] = ['top', 'works', 'me', 'ask']
-// Разделы главной подсвечивают пункт с тем же смыслом, а капсула на телефоне называет сам раздел.
-const SECTION_KEY: Record<Section, Key> = { top: 'home', works: 'portfolio', me: 'resume', ask: 'ask' }
+// Портфолио и резюме отдельные страницы, поэтому на главной подсвечены только «Главная» и «Заявка». Капсула на телефоне называет сам раздел.
+const SECTION_KEY: Record<Section, Key> = { top: 'home', works: 'home', me: 'home', ask: 'ask' }
 const SECTION_NAME = { top: 'home', works: 'works', me: 'me', ask: 'ask' } as const
 
 const ICONS: Record<Key, ReactNode> = {
@@ -43,6 +44,24 @@ const ITEMS: [Key, string][] = [
   ['resume', '/resume'],
   ['ask', '/#ask'],
 ]
+
+// Вход в кабинет: он вне локалей, поэтому ссылка не из i18n.
+function Cabinet({ inSheet = false }: { inSheet?: boolean }) {
+  const t = useTranslations('common')
+  const lock = (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </svg>
+  )
+  return (
+    <NextLink className="cab" href="/dashboard" prefetch={false} rel="nofollow" style={{ '--i': ITEMS.length } as React.CSSProperties}>
+      {!inSheet && lock}
+      {t('cabinet')}
+      {inSheet && lock}
+    </NextLink>
+  )
+}
 
 // Где мы на главной: раздел, перешедший середину экрана, и нужна ли своя кнопка заявки в капсуле.
 function useHomeSection(home: boolean) {
@@ -84,7 +103,7 @@ function Lang() {
   const pathname = usePathname()
   const router = useRouter()
   return (
-    <div className="lang" role="group" aria-label={t('lang')} data-lang-switch="" style={{ '--i': ITEMS.length } as React.CSSProperties}>
+    <div className="lang" role="group" aria-label={t('lang')} data-lang-switch="" style={{ '--i': ITEMS.length + 1 } as React.CSSProperties}>
       {routing.locales.map((l) => (
         <button key={l} type="button" lang={l} aria-pressed={locale === l} onClick={() => l !== locale && router.replace(pathname, { locale: l, scroll: false })}>
           {l.toUpperCase()}
@@ -168,6 +187,7 @@ export function SiteMenu() {
             {t(key)}
           </Link>
         ))}
+        <Cabinet />
         <Lang />
       </nav>
       <div id="dock" ref={dock} className={`${open ? 'open' : ''}${calm || open ? ' calm' : ''}`}>
@@ -178,6 +198,7 @@ export function SiteMenu() {
                 {t(key)}
               </Link>
             ))}
+            <Cabinet inSheet />
           </nav>
           <Lang />
         </div>

@@ -7,10 +7,10 @@ const onlyDesktop = (name: string) => test.skip(name !== 'desktop-1440', 'тол
 const onlyPhone = (name: string) => test.skip(name !== 'mobile-390', 'только телефон')
 
 const hrefs = (page: Page, selector: string) => page.locator(selector).evaluateAll((as) => as.map((a) => a.getAttribute('href')))
-const LINKS = ['/ru', '/ru/portfolio', '/ru/resume', '/ru#ask']
-const NAMES = ['Главная', 'Портфолио', 'Резюме', 'Заявка']
+const LINKS = ['/ru', '/ru/portfolio', '/ru/resume', '/ru#ask', '/dashboard']
+const NAMES = ['Главная', 'Портфолио', 'Резюме', 'Заявка', 'Кабинет']
 
-test('1440: капсула слева с четырьмя пунктами и языком, переключателя темы нет', async ({ page }, info) => {
+test('1440: капсула слева с пунктами, кабинетом и языком, переключателя темы нет', async ({ page }, info) => {
   onlyDesktop(info.project.name)
   await page.goto('/ru')
   const rail = page.getByRole('navigation', { name: 'Главное меню' })
@@ -21,8 +21,20 @@ test('1440: капсула слева с четырьмя пунктами и я
   await expect(page.locator('[data-theme-switch]')).toHaveCount(0)
   const box = (await rail.boundingBox())!
   expect(box.x).toBe(16)
-  expect(box.width).toBe(96)
+  expect(box.width).toBe(104)
   await expect(page.locator('#dock')).toBeHidden()
+})
+
+test('«Кабинет» без входа ведёт на страницу логина', async ({ browser, baseURL }, info) => {
+  // чистый контекст: в проектах тестов владелец уже вошёл
+  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, viewport: info.project.use.viewport })
+  const page = await context.newPage()
+  await page.goto('/ru')
+  const phone = info.project.name === 'mobile-390'
+  if (phone) await page.locator('#burger').click()
+  await page.locator(phone ? '#sheet .cab' : '#rail .cab').click()
+  await expect(page).toHaveURL(/\/dashboard\/login/)
+  await context.close()
 })
 
 test('1440: меню на всех публичных страницах и не перекрывает содержимое', async ({ page }, info) => {
