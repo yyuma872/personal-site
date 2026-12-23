@@ -3,7 +3,7 @@ import { LEAD_KIND_LABELS } from '@/lib/dashboard/leads'
 import { leadInput } from '@/lib/leads'
 import { notifyOwner } from '@/server/bot/notify'
 import { clientIp } from '@/server/client-ip'
-import { allowSender, allowSite, leadMessage, saveLead } from '@/server/leads-intake'
+import { allowSender, floodMessage, leadMessage, NOTIFY_PER_HOUR, saveLead, takeSiteSlot } from '@/server/leads-intake'
 import { readLimited } from '@/server/read-body'
 import { isOwnRequest } from '@/server/track'
 
@@ -40,11 +40,14 @@ export async function POST(request: Request) {
     // Нулевой байт Postgres в text не принимает.
     if (!parsed.success || Object.values(parsed.data).some((v) => typeof v === 'string' && v.includes('\0'))) return invalid()
     const lead = parsed.data
-    if (!(await allowSite())) return tooMany()
+    const slot = await takeSiteSlot()
+    if (slot === null) return tooMany()
     await saveLead(lead)
+    if (slot > NOTIFY_PER_HOUR + 1) return ok()
     // Заявка уже в БД: Telegram после ответа, его сбой посетителя не касается.
     after(async () => {
       try {
+        if (slot > NOTIFY_PER_HOUR) return void (await notifyOwner('lead', floodMessage()))
         const { text, entities } = leadMessage(lead)
         await notifyOwner('lead', text, { entities, logText: `Новая заявка: ${LEAD_KIND_LABELS[lead.kind]}. Подробности в кабинете, раздел «Заявки».` })
       } catch (e) {

@@ -32,9 +32,10 @@ export async function GET(request: Request): Promise<Response> {
     .where(lt(processedUpdates.at, sql`now() - make_interval(days => ${KEEP_UPDATES_DAYS})`))
     .returning({ id: processedUpdates.updateId })
   await db.delete(vaultHistory).where(lt(vaultHistory.replacedAt, sql`now() - make_interval(days => ${KEEP_VAULT_DAYS})`))
-  await purgeLeadHits()
   const uploads = await cleanupUploads()
   await notifyOwner('daily', clicksText(row?.count ?? 0))
+  // Второстепенная очистка не должна сорвать отчёт и синхронизацию.
+  await purgeLeadHits().catch((e: { name?: string }) => console.error('cron: lead_hits', e.name))
   // Проекты после отчёта бота: долгий или упавший GitHub его не задерживает.
   const sync = await syncAllProjects(SYNC_BUDGET_MS)
   return Response.json({ ok: true, purged: purged.length, uploads, ...sync })

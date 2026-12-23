@@ -9,10 +9,17 @@ import '@/styles/player.css'
 export const maxDuration = 60
 
 // Страницы кабинета с оболочкой. Вход (/dashboard/login) лежит снаружи группы и без неё.
+// Счётчик заявок не должен ронять весь кабинет (например, миграции ещё не применены).
+const newLeads = () =>
+  countNewLeads().catch((e: { name?: string }) => {
+    console.error('кабинет: счётчик заявок', e.name)
+    return 0
+  })
+
 export default async function ShellLayout({ children }: { children: ReactNode }) {
   const session = await requireOwnerPage()
   return (
-    <AppShell email={session.user.email} tracks={await listTracks()} newLeads={await countNewLeads()}>
+    <AppShell email={session.user.email} tracks={await listTracks()} newLeads={await newLeads()}>
       {children}
     </AppShell>
   )

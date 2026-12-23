@@ -13,37 +13,55 @@ import { leadHits, leads } from './db/schema'
 // Версия текста согласия (messages: home.ask.consent). Меняется вместе с текстом, это держит тест consent-version.
 export const CONSENT_VERSION = '2026-12-23'
 
-// Обычному человеку хватает одной-двух отправок; 30 в час на сайт — больше, чем бывает без спама.
+// Обычному человеку хватает одной-двух отправок. Сеть /48 — один абонент или хостер: без неё он перебирает свои /64.
 export const LEADS_PER_IP = 5
-export const LEADS_PER_SITE = 30
+export const LEADS_PER_NET = 10
+// После 30 заявок в час они сохраняются молча: спам не засыпает Telegram, но и форму другим не закрывает.
+export const NOTIFY_PER_HOUR = 30
+// Жёсткий предел защищает только базу.
+export const LEADS_PER_SITE = 300
 const WINDOW_SECONDS = 3600
 const TASK_IN_MESSAGE = 1000
 
 export const purgeLeadHits = () => getDb().delete(leadHits).where(lte(leadHits.resetAt, sql`now()`))
 
 // Один атомарный upsert: параллельные запросы и разные инстансы на Vercel считают общий счётчик.
-async function hit(key: string, limit: number): Promise<boolean> {
+async function hit(key: string): Promise<number> {
   const [row] = await getDb()
     .insert(leadHits)
     .values({ key, resetAt: sql`now() + make_interval(secs => ${WINDOW_SECONDS})` })
     .onConflictDoUpdate({ target: leadHits.key, set: { count: sql`${leadHits.count} + 1` } })
     .returning({ count: leadHits.count })
-  return row.count <= limit
+  return row.count
 }
+
+const hash = (value: string) => createHmac('sha256', getEnv().BETTER_AUTH_SECRET).update(`lead-ip:${value}`).digest('hex')
+
+// getIP отдаёт IPv6 развёрнутым и уже обрезанным до /64; первые три группы — сеть /48.
+const net48 = (ip: string) => (ip.includes(':') ? ip.split(':').slice(0, 3).join(':') : null)
 
 export async function allowSender(ip: string): Promise<boolean> {
   await purgeLeadHits()
-  return hit(createHmac('sha256', getEnv().BETTER_AUTH_SECRET).update(`lead-ip:${ip}`).digest('hex'), LEADS_PER_IP)
+  // Адрес не определён (TRUSTED_PROXY пуст): общий ключ закрыл бы форму всем после пяти запросов, остаётся предел на сайт.
+  if (ip === 'shared') return true
+  if ((await hit(hash(ip))) > LEADS_PER_IP) return false
+  const net = net48(ip)
+  return !net || (await hit(hash(`${net}::/48`))) <= LEADS_PER_NET
 }
 
-export const allowSite = () => hit('all', LEADS_PER_SITE)
+// Номер заявки за час или null, если предел базы исчерпан.
+export async function takeSiteSlot(): Promise<number | null> {
+  const n = await hit('all')
+  return n <= LEADS_PER_SITE ? n : null
+}
 
 export async function saveLead({ kind, name, contact, task, locale }: LeadInput): Promise<void> {
   await getDb().insert(leads).values({ kind, name, contact, task, locale, consentAt: new Date(), consentVersion: CONSENT_VERSION })
 }
 
 // Управляющие и bidi-символы: ими можно подделать вид сообщения.
-const clean = (s: string) => s.replace(/(?!\n)[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, '')
+// toWellFormed: половину эмодзи (после обрезки или из JSON) Telegram может не принять.
+const clean = (s: string) => s.toWellFormed().replace(/(?!\n)[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, '')
 const oneLine = (s: string) => clean(s.replace(/\s+/g, ' '))
 
 // Без parse_mode: разметку экранировать не нужно. Слова посетителя идут сущностями code —
@@ -60,7 +78,11 @@ export function leadMessage({ kind, name, contact, task, locale }: LeadInput): {
   const body = clean(task)
   add('\nИмя: ', oneLine(name))
   add('\nКонтакт: ', oneLine(contact))
-  add('\n\n', body.length > TASK_IN_MESSAGE ? `${body.slice(0, TASK_IN_MESSAGE)}…` : body)
+  add('\n\n', body.length > TASK_IN_MESSAGE ? `${body.slice(0, TASK_IN_MESSAGE).toWellFormed()}…` : body)
   text += `\n\n${new URL('/dashboard/leads', getEnv().BETTER_AUTH_URL)}`
   return { text, entities }
 }
+
+// Одна сводка вместо потока сообщений, когда за час пришло слишком много.
+export const floodMessage = () =>
+  `За час пришло больше ${NOTIFY_PER_HOUR} заявок, похоже на спам. Следующие сохраняются без уведомлений: ${new URL('/dashboard/leads', getEnv().BETTER_AUTH_URL)}`

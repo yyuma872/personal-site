@@ -27,7 +27,7 @@ vi.mock('@/server/bot/bot', async (orig) => ({
 const { createBot } = await import('@/server/bot/bot')
 const { POST } = await import('@/app/api/leads/route')
 const actions = await import('@/server/leads')
-const { CONSENT_VERSION } = await import('@/server/leads-intake')
+const { allowSender, CONSENT_VERSION } = await import('@/server/leads-intake')
 const cronRoute = await import('@/app/api/cron/daily/route')
 
 type Sent = { chat_id: number; text: string; parse_mode?: string; entities?: { type: string; offset: number; length: number }[]; link_preview_options?: { is_disabled?: boolean } }
@@ -226,12 +226,47 @@ describe('POST /api/leads: частота', () => {
     expect((await send(good, from('198.51.100.4'))).status).toBe(201)
   })
 
-  it('общий предел на сайт: 30 в час; мусор и неверные данные его не тратят', async () => {
+  it('IPv6: соседние /64 одной сети /48 вместе не больше 10 в час, чужая сеть не задета', async () => {
+    const statuses: number[] = []
+    for (let i = 0; i < 14; i++) statuses.push((await send(good, from(`2001:db8:abcd:${i}::1`))).status)
+    expect(statuses.filter((s) => s === 201)).toHaveLength(10)
+    expect((await send(good, from('2001:db8:abce:1::1'))).status).toBe(201)
+  })
+
+  // Напрямую: вне production Better Auth вместо «адреса нет» подставляет 127.0.0.1.
+  it('адрес не определён (TRUSTED_PROXY пуст в production): общий ключ форму никому не закрывает', async () => {
+    for (let i = 0; i < 8; i++) expect(await allowSender('shared')).toBe(true)
+    expect(await db.select().from(leadHits)).toEqual([])
+  })
+
+  it('после 30 заявок в час форма работает дальше, владельцу одна сводка; мусор и неверные данные счёт не тратят', async () => {
     for (let i = 0; i < 10; i++) await send({ ...good, consent: false }, from(`192.0.2.${i}`))
     for (let i = 0; i < 10; i++) await send({ ...good, website: 'x' }, from(`192.0.2.${i + 20}`))
     for (let i = 0; i < 30; i++) expect((await send(good, from(`203.0.113.${i}`))).status).toBe(201)
-    expect(await send(good, from('203.0.113.200'))).toEqual({ status: 429, body: { error: 'rate' } })
-    expect(await rows()).toHaveLength(30)
+    expect(sent).toHaveLength(30)
+    for (let i = 0; i < 3; i++) expect((await send(good, from(`203.0.113.${i + 100}`))).status).toBe(201)
+    expect(await rows()).toHaveLength(33)
+    expect(sent).toHaveLength(31)
+    expect(sent[30].text).toContain('похоже на спам')
+  })
+
+  it('жёсткий предел защищает базу: 429 после 300 в час', async () => {
+    await send()
+    await db.update(leadHits).set({ count: 300 }).where(eq(leadHits.key, 'all'))
+    expect(await send(good, from('203.0.113.201'))).toEqual({ status: 429, body: { error: 'rate' } })
+    expect(await rows()).toHaveLength(1)
+  })
+
+  it('нет таблицы lead_hits: суточная задача всё равно выполняется', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await db.execute(sql`alter table lead_hits rename to lead_hits_off`)
+    try {
+      const res = await cronRoute.GET(new Request('http://site.test/api/cron/daily', { headers: { authorization: `Bearer ${CRON}` } }))
+      expect(res.status).toBe(200)
+    } finally {
+      await db.execute(sql`alter table lead_hits_off rename to lead_hits`)
+      log.mockRestore()
+    }
   })
 
   it('daily cron убирает просроченные хеши', async () => {
@@ -266,6 +301,11 @@ describe('уведомление в Telegram', () => {
     await send({ ...good, task: 'я'.repeat(2000) })
     expect(sent[0].text.length).toBeLessThan(1500)
     expect(sent[0].text).toContain('…')
+  })
+
+  it('эмодзи на границе обрезки и одиночный суррогат в имени не портят сообщение', async () => {
+    await send({ ...good, name: 'Ай\ud800да', task: 'a'.repeat(999) + '😀 хвост' })
+    expect(sent[0].text.isWellFormed()).toBe(true)
   })
 
   it('в журнал уведомлений (лента Mini App) данные посетителя не пишутся', async () => {
