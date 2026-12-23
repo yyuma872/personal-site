@@ -413,6 +413,9 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 | `pages` | `id uuid pk`, `parent_id uuid null → pages.id on delete cascade`, `position int`, `title text`, `icon text null`, `cover text null`, `content jsonb` (блоки BlockNote, до 1 МБ), `plain text` (текст блоков, `extractPlain`), `search tsvector` (generated stored: `to_tsvector('russian', title || ' ' || plain)`, GIN-индекс), `version int default 1`, `created_at`, `updated_at` | База знаний (этап 2c, задача 1). `savePage` обновляет `WHERE id AND version`, при несовпадении `{conflict:true}`. `movePage` проверяет цикл рекурсивным CTE под advisory-lock, позиции пересчитываются в пределах родителя. Картинки в хранилище под `private/kb/<id>/`, `deletePage` удаляет их до записей. Персональных данных нет, кроме того, что владелец сам напишет в заметках (хранятся у клиента) |
 | `vault` | `id smallint pk default 1` (check `= 1`), `password jsonb`, `recovery jsonb` (каждая обёртка: `iterations`, `salt`, `iv`, `key`, base64), `version int`, `created_at`, `updated_at` | Сейф (миграция `0009_vault`), одна строка. Ключ сейфа, обёрнутый в браузере мастер-паролем и кодом восстановления. Пароля, кода и ключа на сервере нет |
 | `vault_items` | `page_id uuid pk → pages.id on delete cascade`, `ciphertext bytea` (check: `n·1024 + 16` байт), `iv bytea` (12 байт), `version int`, `created_at`, `updated_at` | Содержимое защищённых записей (`pages.kind = 'secret'`), включая настоящее название. В `pages` у таких строк название всегда «Защищённая запись», остальное пустое: это держит check `pages_secret_empty_check` |
+| `tracks` | `id uuid pk`, `title`, `artist`, `album`, `duration real` (секунды), `size int` (check 1…104 857 600), `mime`, `liked bool`, `cover bool`, `wave bytea null`, `tg_file_id text null`, `tg_unique_id text null unique`, `status track_status` (`pending`, `ready`), `source track_source` (`web`, `bot`), `created_at`, `updated_at` | Музыка (миграция `0012_music`, §9.12) |
+| `playlists` | `id uuid pk`, `name`, `position`, `created_at`, `updated_at` | |
+| `playlist_tracks` | pk (`playlist_id`, `track_id`), оба с каскадом; `position` | |
 | `order_clicks` | `day date pk`, `count int default 0` | Только дата и число. IP, user-agent и идентификаторов нет |
 | `site_settings` | `key text pk`, `value jsonb` | Настройки по ключу: `order_link` (`{kind:'telegram',username}` или `{kind:'url',url}`), `favicon` (`{id}`), `owner_email` (строка, после смены почты), отметка seed. Значения проверяются при чтении, мусор = значение по умолчанию |
 | `email_change` | `user_id text pk → user.id on delete cascade`, `new_email text`, `code_hmac text`, `expires_at timestamptz`, `attempts int default 0`, `sent_at timestamptz default now()` | Ожидающая смена почты (миграция `0007_settings_email_change`), одна на пользователя. Кода нет, только HMAC-SHA256 |
@@ -470,6 +473,7 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 - **Сейф:** пароли, ключи и заметки владельца, только шифротекстом, прочитать их сервер не может. Открыто: число записей, даты, примерный размер, место в дереве.
 - **Посетители сайта:** ничего, кроме суммарного числа кликов «Заказать» за день. Персональных данных посетителей в БД нет. Если владелец в настройках заменит ссылку заказа на внешнюю форму, данные из неё собирает и хранит тот сервис: политику конфиденциальности и тексты про Telegram на сайте тогда нужно поправить.
 - **Проекты:** имя и login авторов коммитов из GitHub (владелец и соавторы), без email (§9.11).
+- **Музыка:** только данные владельца: файлы, названия, исполнители, альбомы, обложки, избранное и плейлисты; для треков из бота ещё `file_id` Telegram. Посетителей не касается. Внутри самих файлов (теги) может быть что угодно: сервер их не разбирает.
 - **Смена почты:** новая почта владельца в `email_change` (до подтверждения или следующего запроса) и в `site_settings.owner_email`; текст уведомления с новой почтой в `notifications` и в Telegram. Письма уходят через SMTP-сервис владельца (`SMTP_URL`).
 
 ### 9.4. Вход владельца (задача 3)
@@ -556,3 +560,16 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 - Код: `src/server/github.ts` (REST только на чтение, `https://api.github.com`, редиректы только внутри этого хоста, тайм-аут 10 с, до 10 страниц по 100, `X-GitHub-Api-Version: 2026-03-10`), `src/server/projects-sync.ts` (без `use server`: вызывают action владельца и cron), `src/server/projects.ts` (actions), `src/lib/projects/` (типы и отчёт без zod).
 - Синхронизация: одна транзакция на проект под `pg_try_advisory_xact_lock`; сначала все страницы, потом запись; инкрементально с последнего коммита минус сутки; строки кода не больше чем у 30 новых коммитов за запуск. Перезаписанная история (force push) из базы не вычищается.
 - Персональные данные: имя автора и login GitHub из коммитов, в том числе соавторов. Email авторов не сохраняется. Сообщения коммитов могут содержать что угодно, что в них написали.
+
+### 9.12. Музыка
+
+Настройка хранилища и лимиты: [music.md](music.md).
+
+- **Файлы:** `private/music/<id>/audio` и `private/music/<id>/cover.webp`, не шифруются (в отличие от документов): плееру нужны куски файла по `Range`.
+- **Код:** `src/server/music.ts` (actions, каждая с `requireOwner()` и zod, ошибки ввода значением), `src/server/music-store.ts` (БД и хранилище без проверки прав), `src/server/music-stream.ts` и `range.ts` (отдача), `src/lib/music/` (типы, формат файла, волна; без zod, для клиента).
+- **Загрузка:** `startUpload` создаёт `pending` и даёт `{url, method, headers}`. `s3`: подписанный PUT на 1 час, размер и тип в подписи. `fs`: `PUT /api/music/<id>/upload` (владелец, тот же origin, 120 в минуту, только `pending`, тип и размер из записи, тело потоком во временный файл). `finishUpload` сверяет размер (`head`) и первые 12 байт (`getRange`); не сошлось — файл и запись удаляются, сбой самого хранилища ничего не удаляет.
+- **Отдача:** `GET|HEAD /api/music/<id>/stream`: `s3` — 302 на подписанный адрес на 6 часов, `fs` — поток с `Range` (206, 416), `private, no-store`. `GET /api/music/<id>/cover`: WebP, `private, max-age=86400`, адрес с `?v=` (`coverUrl`).
+- **Удаление:** сначала файлы, потом запись. `finishUpload` для удалённого трека убирает оставшийся файл. Незавершённые загрузки старше суток удаляет daily cron.
+- **Волна:** 160 пиков и 30 раз в секунду три полосы, по байту; считает браузер (`analyzeWave`), хранится в `tracks.wave` (`setWave`, до 200 КБ).
+- **CSP:** кабинет и `/tma` получают `media-src 'self' blob:` и, только при `s3`, origin из `S3_ENDPOINT` в `media-src` и `connect-src` (`storageOrigin`). Для `/tma` значение берётся при сборке. Публичные страницы не меняются.
+- **Подписанные адреса** не пишутся в логи и в БД. В сообщениях об ошибках хранилища только имя и код.

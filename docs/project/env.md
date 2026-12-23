@@ -34,6 +34,8 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `MAIL_CAPTURE_FILE` | нет (только тесты) | настройки | письма дописываются в этот файл вместо отправки. Действует только без `VERCEL` и при `BETTER_AUTH_URL` на `localhost`/`127.0.0.1`, иначе игнорируется |
 | `GITHUB_TOKEN` | нет (для закрытых репозиториев) | проекты | fine-grained personal access token только на чтение: GitHub → Settings → Developer settings → Fine-grained tokens, выбрать нужные репозитории, права **Contents: Read-only**, **Pull requests: Read-only**, **Metadata: Read-only**. Без токена работают только публичные репозитории и лимит 60 запросов в час (с токеном 5000). Уходит только на `https://api.github.com`, не логируется |
 
+Музыка: при `s3` в бакете нужно настроить CORS, а `STORAGE_DRIVER` и `S3_ENDPOINT` должны быть заданы и при сборке (из них берётся CSP для `/tma`). Пошагово: [music.md](music.md).
+
 Только для скриптов бэкапа (`scripts/backup.sh`, `scripts/restore.sh`, см. `docs/project/backup.md`); приложение их не читает:
 
 | Переменная | Где нужна | Назначение |
