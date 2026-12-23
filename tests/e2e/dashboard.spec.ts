@@ -37,7 +37,7 @@ test.describe('главная панель', () => {
   test('оболочка и пять блоков по умолчанию, пустые состояния', async ({ page }) => {
     await page.goto('/dashboard')
     const nav = page.getByRole('navigation', { name: 'Разделы' })
-    for (const name of ['Главная', 'Документы', 'База знаний', 'Портфолио']) await expect(nav.getByRole('link', { name })).toBeVisible()
+    for (const name of ['Главная', 'Документы', 'База знаний', 'Портфолио', 'Проекты', 'Музыка']) await expect(nav.getByRole('link', { name })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Главная' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('link', { name: 'Настройки' })).toHaveAttribute('href', '/dashboard/settings')
     expect(await order(page)).toEqual(DEFAULT)
@@ -121,6 +121,10 @@ test.describe('главная панель', () => {
     await page.locator('[data-widget-add]').click()
     await page.locator('[data-widget-type="recentNotes"]').click()
     await expect.poll(() => order(page)).toEqual(DEFAULT)
+    // «Плеер» по умолчанию не стоит: его тоже добавляют отсюда.
+    await page.locator('[data-widget-add]').click()
+    await page.locator('[data-widget-type="player"]').click()
+    await expect.poll(() => order(page)).toEqual([...DEFAULT, 'player'])
     await page.locator('[data-widget-add]').click()
     await expect(page.locator('[data-widget-picker]')).toContainText('Все блоки уже на панели')
     await page.keyboard.press('Escape')
@@ -128,7 +132,7 @@ test.describe('главная панель', () => {
     await page.locator('[data-edit-layout]').click()
     await expect(page.locator('[data-edit-layout]')).toHaveText('Изменить блоки')
     await page.reload()
-    expect(await order(page)).toEqual(['orderClicks', 'quickUpload', 'recentDocs', 'recentNotes'])
+    expect(await order(page)).toEqual(['orderClicks', 'quickUpload', 'recentDocs', 'recentNotes', 'player'])
   })
 })
 
