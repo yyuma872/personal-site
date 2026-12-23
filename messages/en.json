@@ -179,6 +179,7 @@
       "name": "Name",
       "contact": "Telegram, phone or email",
       "task": "The task in brief",
+      "taskHint": "Up to {max} characters. You can add details in Telegram.",
       "consent": "I agree to the processing of my personal data under the <privacy>privacy policy</privacy> and accept the <terms>terms of use</terms>",
       "errors": {
         "name": "Tell me what to call you",
@@ -197,8 +198,8 @@
       "doneText": "I will reply to the contact you left.",
       "nojs": "The form needs JavaScript. Without it, message me on Telegram.",
       "trap": "Leave this field empty",
-      "offNote": "Telegram will open with a ready message. The site saves nothing",
-      "offNoteUrl": "The order page will open by link. The site saves nothing",
+      "offNote": "Telegram will open with a ready message. The site saves nothing.",
+      "offNoteUrl": "The order page will open by link. The site saves nothing.",
       "offDoneTitle": "Now send the message in Telegram",
       "offDoneText": "The message is already typed: check it and press Send.",
       "offDoneTitleUrl": "Now leave your request on the page that opened",

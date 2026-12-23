@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useOrderLink } from '@/components/shell/OrderLinkContext'
 import { tgUsername } from '@/config/site'
 import { LEAD_KINDS, LEAD_LIMITS, leadInput } from '@/lib/leads'
-import { orderMessage, trackOrderClick } from '@/lib/order-link'
+import { ORDER_TASK_MAX, orderMessage, trackOrderClick } from '@/lib/order-link'
 import { orderHref } from '@/lib/site-settings'
 import { useLaunchPlane } from './LandingRoot'
 
@@ -103,6 +103,7 @@ export function LeadForm({ store }: { store: boolean }) {
   )
   // Ссылка из настроек ведёт не в Telegram: текст в неё не подставить, открываем как есть.
   const url = link?.kind === 'url'
+  const hint = !store && !url
 
   // method="dialog" без хранения: даже если скрипт не сработает, браузер не отправит поля на сервер.
   return (
@@ -149,7 +150,8 @@ export function LeadForm({ store }: { store: boolean }) {
           </div>
           <div>
             <label className="l" htmlFor="tx">{t('task')}</label>
-            <textarea className="inp" id="tx" name="task" maxLength={LEAD_LIMITS.task} />
+            <textarea className="inp" id="tx" name="task" maxLength={store ? LEAD_LIMITS.task : ORDER_TASK_MAX} aria-describedby={hint ? 'tx-hint' : undefined} />
+            {hint && <p className="hint" id="tx-hint">{t('taskHint', { max: ORDER_TASK_MAX })}</p>}
           </div>
           {store && (
             <>
@@ -188,6 +190,7 @@ export function LeadForm({ store }: { store: boolean }) {
           {!store && (
             <p className="offnote">
               {t(url ? 'offNoteUrl' : 'offNote')}
+              <br />
               {doc('privacy', common('privacyShort'))}
               {doc('terms', common('termsShort'))}
             </p>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { artFor, withArt } from '@/components/portfolio/types'
 import { fitFigure } from '@/components/pages/engine/fit'
-import { orderMessage } from '@/lib/order-link'
+import { buildOrderLink, ORDER_TASK_MAX, orderMessage } from '@/lib/order-link'
 
 describe('рисунок обложки по типу и порядку', () => {
   it('идёт по кругу внутри своего типа, как в макете', () => {
@@ -42,5 +42,15 @@ describe('готовое сообщение для Telegram', () => {
   })
   it('пустая задача не оставляет пустую строку', () => {
     expect(orderMessage(labels, { kind: 'Сайт', name: 'A', task: '  ' })).toBe('Здравствуйте!\nЧто нужно: Сайт\nИмя: A')
+  })
+  // t.me на ссылку длиннее ~4100 символов отвечает 400 (проверено 2026-12-23), русская буква в ней занимает шесть.
+  it('самое длинное сообщение помещается в ссылку Telegram и не рвёт эмодзи', () => {
+    for (const ch of ['ж', '漢', '👍']) {
+      const text = orderMessage({ ...labels, intro: 'Здравствуйте! Хочу обсудить проект.' }, { kind: 'Мини-приложение', name: 'ж'.repeat(80), task: ch.repeat(2000) })
+      expect(buildOrderLink('a'.repeat(32), text).length).toBeLessThanOrEqual(4050)
+      expect(text.endsWith('…')).toBe(true)
+    }
+    const fits = 'ж'.repeat(ORDER_TASK_MAX)
+    expect(orderMessage({ ...labels, intro: 'Здравствуйте! Хочу обсудить проект.' }, { kind: 'Mini App', name: 'ж'.repeat(30), task: fits })).toContain(fits)
   })
 })

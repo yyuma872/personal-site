@@ -132,6 +132,7 @@
 .lp .ok { display:grid;grid-template-columns:28px 1fr;gap:12px;font-size:15px;line-height:1.45;cursor:pointer;align-items:start }
 .lp .ok input { appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--ink2);border-radius:6px;cursor:pointer }
 .lp .ok input:checked { border-color:var(--blue);background:conic-gradient(from 0deg,#fff 0 0) center/10px 10px no-repeat var(--blue) }
+.lp .hint { color:rgba(255,255,255,.72);font-size:14px;margin-top:8px }
 .lp .err { color:#FF7C86;font-size:14px;margin-top:6px;font-weight:500 }
 .lp .done { display:grid;gap:14px;padding:24px 0 }
 .lp .done h3 { font-size:clamp(26px,3vw,44px) }
@@ -189,5 +190,5 @@
 
 /* режим без хранения заявок: строка под кнопкой и повтор */
 .lp .offnote { font-size: 14px; color: var(--ink2); margin-top: -6px; }
-.lp .offnote a { margin-left: 10px; white-space: nowrap; }
+.lp .offnote a { margin-right: 14px; white-space: nowrap; }
 .lp .done .lbtn { justify-self: start; }
