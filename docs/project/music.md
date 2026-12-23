@@ -56,14 +56,16 @@
 
 ## Свой сервер
 
-**Файлы на диске (`STORAGE_DRIVER=fs`).** CORS не нужен: файл идёт через сам сайт (`/api/music/<id>/upload`). Перед сайтом обычно стоит nginx, а он по умолчанию не пропускает больше 1 МБ. Добавьте в `server`:
+**Файлы на диске (`STORAGE_DRIVER=fs`).** CORS не нужен: файл идёт через сам сайт (`/api/music/<id>/upload`). Перед сайтом обычно стоит nginx, а он по умолчанию не пропускает больше 1 МБ. Добавьте в `server` рядом с основным `location /` (заголовки те же, что в [env.md](env.md), раздел «IP клиента»):
 
 ```nginx
 location ~ ^/api/music/[^/]+/upload$ {
     client_max_body_size 100m;
     proxy_request_buffering off;
     proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
     proxy_pass http://127.0.0.1:3000;
 }
 ```
