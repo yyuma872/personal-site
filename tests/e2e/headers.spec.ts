@@ -57,11 +57,11 @@ test.describe('публичные страницы', () => {
     })
   }
 
-  test('главная: частицы (WebGL), шрифты и тема работают, нарушений CSP и ошибок консоли нет', async ({ page }) => {
+  test('главная: холсты и шрифты работают, нарушений CSP и ошибок консоли нет', async ({ page }) => {
     const seen = await watch(page)
     await page.goto('/ru')
-    await expect(page.locator('[data-scene-particles]')).toHaveAttribute('data-gl', 'ok', { timeout: 15_000 })
-    await expect(page.locator('html')).toHaveAttribute('data-theme', /dark|light/)
+    await expect(page.locator('.lp')).toHaveAttribute('data-live', 'on', { timeout: 15_000 })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     // Шрифты next/font отдаются с того же origin: загрузились, а не упали на запасные.
     const loaded = await page.evaluate(async () => {
       await document.fonts.ready

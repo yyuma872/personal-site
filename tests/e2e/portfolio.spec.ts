@@ -91,13 +91,6 @@ test('reduced motion: история открывается и закрывае�
   await expect(page.locator(DIALOG)).toHaveCount(0)
 })
 
-test('главная: ссылка тизера ведёт к истории работы', async ({ page }) => {
-  await page.goto('/ru')
-  await page.locator('[data-section=portfolio-teaser] a.row').first().click()
-  await expect(page).toHaveURL(/\/ru\/portfolio#w1$/)
-  await expect(page.locator(DIALOG)).toBeVisible()
-})
-
 test('390: нет горизонтального скролла', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/ru/portfolio')

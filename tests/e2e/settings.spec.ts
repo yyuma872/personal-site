@@ -25,11 +25,13 @@ const open = async (page: Page) => {
   await page.goto('/dashboard/settings')
   await page.waitForLoadState('networkidle')
 }
-const cta = (page: Page) => page.locator('[data-section=cta] a[data-order]')
+// Кнопка заказа на главной появляется только при ошибке формы, поэтому постоянную берём на резюме.
+const cta = (page: Page) => page.locator('main a[data-order]')
+const SITE = '/ru/resume'
 
 test('ссылка заказа: другая ссылка и Telegram доходят до кнопок сайта, сброс возвращает прежнее', async ({ page, context }) => {
   const site = await context.newPage()
-  await site.goto('/ru')
+  await site.goto(SITE)
   const initial = (await cta(site).getAttribute('href'))!
 
   await open(page)
@@ -42,14 +44,23 @@ test('ссылка заказа: другая ссылка и Telegram дохо�
   await form.getByLabel('Адрес формы').fill('https://forms.example.test/order')
   await form.getByRole('button', { name: 'Сохранить' }).click()
   await expect(form.getByRole('status')).toContainText('Сохранено')
-  for (const path of ['/ru', '/en/portfolio', '/ru/resume', '/ru/privacy']) {
+  for (const path of ['/en/portfolio', '/ru/resume']) {
     await site.goto(path)
     const links = site.locator('a[data-order]')
     for (const href of await links.evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href, path).toBe('https://forms.example.test/order')
     expect(await links.count(), path).toBeGreaterThan(0)
   }
-  // Подпись кнопки не обещает Telegram, клик по-прежнему считается.
+  // Та же ссылка стоит под ошибкой формы на главной.
+  await site.route('**/api/leads', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"server"}' }))
   await site.goto('/ru')
+  await expect(site.locator('.lp')).toHaveAttribute('data-live', 'on', { timeout: 15_000 })
+  await site.locator('#nm').fill('Айдана')
+  await site.locator('#ct').fill('@aidana')
+  await site.locator('#ag').check()
+  await site.locator('#form button[type=submit]').click()
+  await expect(site.locator('[data-lead-fail] a[data-order]')).toHaveAttribute('href', 'https://forms.example.test/order')
+  // Подпись кнопки не обещает Telegram, клик по-прежнему считается.
+  await site.goto(SITE)
   await expect(cta(site)).not.toContainText('Telegram')
   await context.route('https://forms.example.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }))
   const beacon = site.waitForResponse((r) => r.url().endsWith('/api/track/order'))
@@ -60,12 +71,12 @@ test('ссылка заказа: другая ссылка и Telegram дохо�
   await form.getByLabel('Username в Telegram').fill('https://t.me/e2e_orders')
   await form.getByRole('button', { name: 'Сохранить' }).click()
   await expect(form).toContainText('t.me/e2e_orders')
-  await site.goto('/ru')
+  await site.goto(SITE)
   await expect(cta(site)).toHaveAttribute('href', /^https:\/\/t\.me\/e2e_orders\?text=/)
 
   await form.getByRole('button', { name: 'Вернуть стандартную' }).click()
   await expect(form.getByRole('status')).toContainText('стандартная')
-  await site.goto('/ru')
+  await site.goto(SITE)
   await expect(cta(site)).toHaveAttribute('href', initial)
 })
 
