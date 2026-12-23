@@ -15,6 +15,7 @@ const CRON = 'cron-secret-for-tests'
 process.env.TELEGRAM_BOT_TOKEN = TOKEN
 process.env.OWNER_TG_ID = '42'
 process.env.CRON_SECRET = CRON
+process.env.LEADS_STORE = 'on'
 
 const h = vi.hoisted(() => ({ cookie: '', bot: null as unknown, tasks: [] as (() => unknown)[] }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ cookie: h.cookie }) }))

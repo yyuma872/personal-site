@@ -1,4 +1,5 @@
 import { after } from 'next/server'
+import { getEnv } from '@/env'
 import { LEAD_KIND_LABELS } from '@/lib/dashboard/leads'
 import { leadInput } from '@/lib/leads'
 import { notifyOwner } from '@/server/bot/notify'
@@ -22,6 +23,7 @@ function logFailure(where: string, e: unknown) {
 }
 
 export async function POST(request: Request) {
+  if (getEnv().LEADS_STORE !== 'on') return new Response(null, { status: 404 })
   if (!isOwnRequest(request.headers)) return invalid()
   try {
     if (!(await allowSender(clientIp(request)))) return tooMany()
