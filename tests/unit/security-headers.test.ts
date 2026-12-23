@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import proxy from '@/proxy'
-import { commonHeaders, dashboardCsp, publicCsp, tmaCsp } from '@/config/security-headers'
+import { commonHeaders, dashboardCsp, publicCsp, storageOrigin, tmaCsp } from '@/config/security-headers'
 
 const directive = (csp: string, name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `))
 
@@ -103,5 +103,51 @@ describe('CSP Mini App (/tma)', () => {
     expect(directive(csp, 'frame-ancestors')).toBe('frame-ancestors https://web.telegram.org https://*.telegram.org')
     expect(directive(csp, 'connect-src')).toBe("connect-src 'self'")
     expect(directive(csp, 'object-src')).toBe("object-src 'none'")
+  })
+})
+
+describe('CSP и хранилище музыки', () => {
+  const env = { STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://acc.r2.cloudflarestorage.com/path?x=1' }
+  const ORIGIN = 'https://acc.r2.cloudflarestorage.com'
+
+  it('origin только при s3; мусор и пустота дают undefined, а не ошибку', () => {
+    expect(storageOrigin(env)).toBe(ORIGIN)
+    expect(storageOrigin({ STORAGE_DRIVER: 's3', S3_ENDPOINT: 'http://127.0.0.1:9000' })).toBe('http://127.0.0.1:9000')
+    for (const bad of [
+      {}, { STORAGE_DRIVER: 's3' }, { STORAGE_DRIVER: 'fs', S3_ENDPOINT: ORIGIN }, { STORAGE_DRIVER: 's3', S3_ENDPOINT: '' },
+      { STORAGE_DRIVER: 's3', S3_ENDPOINT: 'не адрес' }, { STORAGE_DRIVER: 's3', S3_ENDPOINT: 'ftp://host' },
+      // Маска хоста в CSP не попадает.
+      { STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://*.example.com' },
+    ]) {
+      expect(storageOrigin(bad)).toBeUndefined()
+    }
+  })
+
+  it.each([
+    ['кабинет', (o?: string) => dashboardCsp('n', false, o)],
+    ['Mini App', (o?: string) => tmaCsp(false, o)],
+  ])('%s: media-src и connect-src с origin хранилища', (_, build) => {
+    expect(directive(build(ORIGIN), 'media-src')).toBe(`media-src 'self' blob: ${ORIGIN}`)
+    expect(directive(build(ORIGIN), 'connect-src')).toBe(`connect-src 'self' ${ORIGIN}`)
+    expect(directive(build(), 'media-src')).toBe("media-src 'self' blob:")
+    expect(directive(build(), 'connect-src')).toBe("connect-src 'self'")
+    expect(build(ORIGIN)).not.toContain('unsafe-eval')
+    expect(build(ORIGIN)).not.toContain('wasm')
+  })
+
+  it('публичные страницы не меняются', () => {
+    expect(publicCsp(false)).not.toContain('media-src')
+    expect(directive(publicCsp(false), 'connect-src')).toBe("connect-src 'self'")
+  })
+
+  it('proxy берёт origin из окружения', () => {
+    vi.stubEnv('STORAGE_DRIVER', 's3')
+    vi.stubEnv('S3_ENDPOINT', env.S3_ENDPOINT)
+    try {
+      const res = proxy(new NextRequest('http://localhost:3000/dashboard/login'))
+      expect(directive(res.headers.get('content-security-policy')!, 'media-src')).toBe(`media-src 'self' blob: ${ORIGIN}`)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
