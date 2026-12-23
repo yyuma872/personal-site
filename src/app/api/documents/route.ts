@@ -4,6 +4,7 @@ import { checkUpload, sanitizeName, UploadError } from '@/server/docs/file'
 import { createDocument, listDocumentItems } from '@/server/docs/store'
 import { ownerErrorResponse, requireOwner } from '@/server/guard'
 import { clientIp } from '@/server/client-ip'
+import { readLimited } from '@/server/read-body'
 import { createRateLimiter, isOwnRequest } from '@/server/track'
 
 // Тело с запасом на границы multipart и поле category. Больше — 413, не дочитывая.
@@ -28,34 +29,14 @@ export async function GET() {
   return guarded(async () => Response.json({ docs: await listDocumentItems() }))
 }
 
-// Читает тело потоком и обрывает, как только оно превысило лимит (Content-Length может не прийти).
-async function readLimited(request: Request): Promise<Buffer> {
-  const declared = Number(request.headers.get('content-length') ?? 0)
-  if (declared > MAX_BODY) throw new UploadError(413, 'too large')
-  if (!request.body) return Buffer.alloc(0)
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    total += value.byteLength
-    if (total > MAX_BODY) {
-      await reader.cancel()
-      throw new UploadError(413, 'too large')
-    }
-    chunks.push(value)
-  }
-  return Buffer.concat(chunks)
-}
-
 const fields = z.object({ category: z.enum(CATEGORIES), file: z.instanceof(File) })
 
 export async function POST(request: Request) {
   return guarded(async () => {
     if (!isOwnRequest(request.headers)) return error(403, 'forbidden')
     if (!limiter.hit(clientIp(request))) return new Response(null, { status: 429, headers: { 'Retry-After': '60' } })
-    const body = await readLimited(request)
+    const body = await readLimited(request, MAX_BODY)
+    if (!body) return error(413, 'too_large')
     const form = await new Response(new Uint8Array(body), { headers: { 'content-type': request.headers.get('content-type') ?? '' } })
       .formData()
       .catch(() => null)
