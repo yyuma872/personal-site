@@ -138,7 +138,7 @@ test.describe('документы', () => {
 
   test('последние документы на панели и удаление с подтверждением', async ({ page }) => {
     await page.goto('/dashboard')
-    await expect(page.locator('[data-widget="recentDocs"] [data-recent-docs] li')).toHaveCount(3)
+    await expect(page.locator('[data-widget="recentDocs"] [data-recent-docs] li')).toHaveCount(2)
     await expect(page.locator('[data-widget="recentDocs"]')).toContainText('Резюме.pdf')
     // Быстрая загрузка кладёт файл в «Прочее» и обновляет «Последние документы».
     await page.locator('[data-quick-upload] input[type="file"]').setInputFiles({ name: 'Быстрый.pdf', mimeType: 'application/pdf', buffer: pdf('QUICK') })

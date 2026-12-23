@@ -57,8 +57,10 @@ export async function POST(request: Request) {
   if (file.size > MAX_KB_IMAGE_BYTES) return error(413, 'too_large')
   const bytes = Buffer.from(await file.arrayBuffer())
   if (!sniffImage(bytes)) return error(415, 'unsupported_type')
-  const [page] = await getDb().select({ id: pages.id }).from(pages).where(eq(pages.id, pageId))
+  const [page] = await getDb().select({ kind: pages.kind }).from(pages).where(eq(pages.id, pageId))
   if (!page) return error(404, 'not_found')
+  // Картинки лежат в хранилище открыто.
+  if (page.kind === 'secret') return error(403, 'secret_page')
   let webp: Buffer
   try {
     webp = await toPublicWebp(bytes)

@@ -27,22 +27,22 @@ beforeEach(async () => {
 
 describe('getLayout / saveLayout', () => {
   it('без сохранённого порядка отдаёт порядок по умолчанию', async () => {
-    expect(await getLayout()).toEqual(['orderClicks', 'botStatus', 'quickUpload', 'recentDocs', 'recentNotes'])
+    expect((await getLayout()).map((t) => `${t.id}:${t.size}`)).toEqual(['orderClicks:L', 'botStatus:S', 'quickUpload:S', 'recentDocs:M', 'recentNotes:M'])
   })
   it('сохраняет порядок и перезаписывает его', async () => {
-    await saveLayout(['recentNotes', 'orderClicks'])
-    expect(await getLayout()).toEqual(['recentNotes', 'orderClicks'])
-    await saveLayout(['botStatus'])
-    expect(await getLayout()).toEqual(['botStatus'])
+    await saveLayout([{ id: 'recentNotes', size: 'L' }, { id: 'orderClicks', size: 'S' }])
+    expect(await getLayout()).toEqual([{ id: 'recentNotes', size: 'L' }, { id: 'orderClicks', size: 'S' }])
+    await saveLayout([{ id: 'botStatus', size: 'M' }])
+    expect(await getLayout()).toEqual([{ id: 'botStatus', size: 'M' }])
   })
   it('не сохраняет неизвестный виджет и дубли', async () => {
-    await expect(saveLayout(['orderClicks', 'evil'])).rejects.toThrow()
-    await expect(saveLayout(['orderClicks', 'orderClicks'])).rejects.toThrow()
+    await expect(saveLayout([{ id: 'evil', size: 'S' }])).rejects.toThrow()
+    await expect(saveLayout([{ id: 'orderClicks', size: 'S' }, { id: 'orderClicks', size: 'L' }])).rejects.toThrow()
     expect(await getLayout()).toHaveLength(5)
   })
   it('без владельца отказывает и не пишет в БД', async () => {
     guard.fail = 401
-    await expect(saveLayout(['botStatus'])).rejects.toBeInstanceOf(OwnerError)
+    await expect(saveLayout([{ id: 'botStatus', size: 'S' }])).rejects.toBeInstanceOf(OwnerError)
     await expect(getLayout()).rejects.toBeInstanceOf(OwnerError)
     guard.fail = null
     expect(await getLayout()).toHaveLength(5)

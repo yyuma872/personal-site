@@ -127,12 +127,12 @@ test.describe('поиск, экспорт, меню страницы', () => {
     const pos = async (id: string) => Number((await pool.query('select position from pages where id = $1', [id])).rows[0].position)
 
     await treeNode(page, b).hover()
-    await treeNode(page, b).getByRole('button', { name: /^Меню страницы/ }).click()
+    await treeNode(page, b).getByRole('button', { name: /^Меню «/ }).click()
     await page.getByRole('menuitem', { name: 'Выше' }).click()
     await expect.poll(async () => (await pos(b)) < (await pos(a))).toBe(true)
 
     await treeNode(page, b).hover()
-    await treeNode(page, b).getByRole('button', { name: /^Меню страницы/ }).click()
+    await treeNode(page, b).getByRole('button', { name: /^Меню «/ }).click()
     await page.getByRole('menuitem', { name: 'Переместить в…' }).click()
     const dialog = page.locator('[data-move-dialog]')
     await expect(dialog.locator(`[data-move-target="${b}"]`)).toHaveCount(0)
@@ -141,7 +141,7 @@ test.describe('поиск, экспорт, меню страницы', () => {
     expect((await pool.query('select parent_id from pages where id = $1', [b])).rows[0].parent_id).toBe(a)
 
     await treeNode(page, b).hover()
-    await treeNode(page, b).getByRole('button', { name: /^Меню страницы/ }).click()
+    await treeNode(page, b).getByRole('button', { name: /^Меню «/ }).click()
     await page.getByRole('menuitem', { name: 'Переместить в…' }).click()
     await page.locator('[data-move-target="root"]').click()
     await expect.poll(async () => (await pool.query('select parent_id from pages where id = $1', [b])).rows[0].parent_id).toBeNull()

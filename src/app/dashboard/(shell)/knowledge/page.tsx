@@ -25,7 +25,10 @@ export default async function Page() {
           ))}
         </ul>
       )}
-      <NewPageButton />
+      <div className="kb-empty-actions">
+        <NewPageButton />
+        <NewPageButton className="btn btn-secondary" kind="folder" />
+      </div>
     </section>
   )
 }

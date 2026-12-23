@@ -11,6 +11,15 @@ function mockClient(reply: (cmd: unknown) => unknown = () => ({})) {
 const BODY = Buffer.from([9, 8, 7, 0, 255])
 
 describe('s3-хранилище', () => {
+  it('ping только читает: ListObjectsV2 на один ключ', async () => {
+    const client = mockClient()
+    await createS3Storage({ client, bucket: 'docs' }).ping()
+    expect(client.send).toHaveBeenCalledOnce()
+    const cmd = client.send.mock.calls[0][0] as ListObjectsV2Command
+    expect(cmd).toBeInstanceOf(ListObjectsV2Command)
+    expect(cmd.input).toEqual({ Bucket: 'docs', MaxKeys: 1 })
+  })
+
   it('list отправляет ListObjectsV2Command с префиксом и проходит все страницы', async () => {
     const pages = [
       { Contents: [{ Key: 'public/works/w1/a.webp' }], IsTruncated: true, NextContinuationToken: 't1' },

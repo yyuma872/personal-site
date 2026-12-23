@@ -1,6 +1,6 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { fileBlock, imageBlock, noteBlock } from '@/lib/bot'
 import { getDb } from '@/server/db/client'
@@ -10,7 +10,7 @@ import { imageKey, imageUrl } from '@/server/kb-image'
 import { extractPlain } from '@/server/kb-text'
 import { getStorage } from '@/server/storage'
 import { toPublicWebp } from '@/server/works-image'
-import { INBOX_KEY } from './status'
+import { getState, INBOX_KEY } from './status'
 
 // «Входящие»: страница базы знаний в корне. Бот пишет в неё напрямую (kb.ts требует сессию кабинета, у бота её нет),
 // владелец уже проверен в middleware бота. Правила записи те же, что у savePage: условие version в UPDATE.
@@ -27,7 +27,7 @@ export function getInboxPageId(): Promise<string> {
     const [st] = await tx.select().from(botStatus).where(eq(botStatus.key, INBOX_KEY))
     const known = uuid.safeParse(st?.value)
     if (known.success) {
-      const [p] = await tx.select({ id: pages.id }).from(pages).where(eq(pages.id, known.data))
+      const [p] = await tx.select({ id: pages.id }).from(pages).where(and(eq(pages.id, known.data), ne(pages.kind, 'secret')))
       if (p) return p.id
     }
     const [row] = await tx
@@ -77,4 +77,19 @@ export async function addInboxFile(buffer: Buffer, name: string, now = new Date(
   await getStorage().put(key, buffer, 'application/octet-stream')
   await appendBlock(fileBlock(name.slice(0, 200), inboxFileUrl(file), now))
   return key
+}
+
+// Последние записи «Входящих» для блока главной, новые сверху. Только чтение: страницу не создаёт.
+export async function recentInbox(limit: number): Promise<string[]> {
+  const known = uuid.safeParse(await getState(INBOX_KEY))
+  if (!known.success) return []
+  const [p] = await getDb().select({ content: pages.content }).from(pages).where(eq(pages.id, known.data))
+  return (p?.content ?? [])
+    .slice(-limit)
+    .reverse()
+    .map((b) => {
+      const block = b as { type?: string; props?: { caption?: string } }
+      return block.type === 'image' ? block.props?.caption || 'Фото' : extractPlain([b]).replace(/\s+/g, ' ').trim()
+    })
+    .filter(Boolean)
 }

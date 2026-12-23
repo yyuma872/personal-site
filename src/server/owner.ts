@@ -28,6 +28,14 @@ export async function createOwner(
   return 'created'
 }
 
+// Почта для npm run owner:create. owner_email из site_settings (после смены почты) сильнее OWNER_EMAIL,
+// а другая почта в аргументе — конфликт: второго владельца для старого адреса не создаём.
+export function ownerEmailForScript(arg: string | undefined, stored: string | undefined, env: string | undefined): { email: string; conflict?: string } {
+  const email = (arg ?? stored ?? env ?? '').trim().toLowerCase()
+  const current = stored?.trim().toLowerCase()
+  return current && email !== current ? { email, conflict: current } : { email }
+}
+
 const cookieOf = (h: Headers) => new Headers({ cookie: h.getSetCookie().map((c) => c.split(';')[0]).join('; ') })
 
 export type OwnerTotpSetup = {

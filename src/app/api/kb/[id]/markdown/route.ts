@@ -21,6 +21,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!id.success) return new Response(null, { status: 404 })
   const page = await getPage(id.data)
   if (!page) return new Response(null, { status: 404 })
+  if (page.kind === 'secret') return new Response(null, { status: 403 })
 
   const body = await (await serverEditor()).blocksToMarkdownLossy(page.content as never)
   const text = `# ${page.title}\n\n${body}`.trimEnd() + '\n'

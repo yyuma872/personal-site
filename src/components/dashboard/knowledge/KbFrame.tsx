@@ -1,14 +1,21 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useParams } from 'next/navigation'
-import { IconPanel, IconPlus, IconSearch } from './icons'
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useParams, usePathname } from 'next/navigation'
+import type { SortMode, Tag } from '@/lib/kb'
+import { IconGraph, IconLock, IconPanel, IconSearch } from './icons'
 import { SearchDialog } from './SearchDialog'
 import { DEFAULT_TITLE, KbProvider, useKb, type KbNode } from './kb-context'
 import { SaveStatus } from './SaveStatus'
-import { Tree, useNewPage } from './Tree'
+import { SortSelect } from './SortSelect'
+import { FilterList, TagFilter } from './Tags'
+import { CreateMenu, Tree } from './Tree'
 import Link from 'next/link'
+import { useVault, vault } from './vault/useVault'
+import { announceLock } from '@/lib/vault/browser'
+import { NewSecretDialog } from './vault/VaultDialogs'
 
+const GRAPH = '/dashboard/knowledge/graph'
 const NARROW = '(max-width: 1023px)'
 const subscribe = (cb: () => void) => {
   const mq = window.matchMedia(NARROW)
@@ -23,6 +30,7 @@ function Crumbs() {
   const chain: KbNode[] = []
   for (let n = nodes.find((x) => x.id === id); n; n = nodes.find((x) => x.id === n!.parentId)) chain.unshift(n)
   const last = chain.pop()
+  const root = usePathname() === GRAPH ? 'Граф' : 'База знаний'
   return (
     <nav className="kb-crumbs" aria-label="Путь">
       {chain.map((p) => (
@@ -31,7 +39,7 @@ function Crumbs() {
           <span className="sep" aria-hidden="true">/</span>
         </span>
       ))}
-      <b aria-current={last ? 'page' : undefined}>{last ? last.title || DEFAULT_TITLE : 'База знаний'}</b>
+      <b aria-current={last ? 'page' : undefined}>{last ? last.title || DEFAULT_TITLE : root}</b>
     </nav>
   )
 }
@@ -45,7 +53,12 @@ function Frame({ children }: { children: ReactNode }) {
   const searchBtn = useRef<HTMLButtonElement>(null)
   const treeId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
-  const newPage = useNewPage()
+  const { tags, secretParent, setSecretParent } = useKb()
+  const vaultOpen = useVault().status === 'open'
+  const onGraph = usePathname() === GRAPH
+  const closeSecret = useCallback(() => setSecretParent(undefined), [setSecretParent])
+  const [picked, setPicked] = useState<string[]>([])
+  const selected = picked.filter((id) => tags.some((t) => t.id === id)) // удалённые теги выпадают из фильтра
   const shown = narrow ? drawer : wide
   const close = () => setDrawer(false)
 
@@ -77,15 +90,19 @@ function Frame({ children }: { children: ReactNode }) {
   }, [drawer])
 
   return (
-    <div className={'kb' + (wide ? '' : ' is-collapsed')} data-kb="">
+    <div className={'kb' + (wide ? '' : ' is-collapsed')} data-kb="" translate={vaultOpen ? 'no' : undefined}>
       <aside id={treeId} className={'kb-tree' + (drawer ? ' is-open' : '')} aria-label="Страницы базы знаний" inert={!shown} data-kb-tree="">
         <div className="kb-tree-head">
           <span className="label">Страницы</span>
-          <button type="button" className="t-add" style={{ opacity: 1 }} aria-label="Новая страница" data-tree-new="" onClick={() => newPage(null).then(close)}>
-            <IconPlus size={14} />
-          </button>
+          <CreateMenu parentId={null} label="Создать в корне" onCreated={close} />
         </div>
-        <Tree onNavigate={close} />
+        <Link href={GRAPH} className="t-graph" data-graph-link="" aria-current={onGraph ? 'page' : undefined} onClick={close}>
+          <IconGraph />
+          Граф
+        </Link>
+        <SortSelect />
+        <TagFilter selected={selected} onToggle={(id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))} onReset={() => setPicked([])} />
+        {selected.length ? <FilterList selected={selected} onNavigate={close} /> : <Tree onNavigate={close} />}
       </aside>
       {narrow && drawer && <div className="kb-scrim" aria-hidden="true" onClick={close} />}
       <div className="kb-doc">
@@ -95,6 +112,12 @@ function Frame({ children }: { children: ReactNode }) {
           </button>
           <Crumbs />
           <SaveStatus />
+          {vaultOpen && (
+            <button type="button" className="search-btn v-lock-btn" data-vault-lock="" aria-label="Заблокировать сейф" onClick={() => { vault.lock(); announceLock() }}>
+              <IconLock size={18} />
+              <span className="t">Заблокировать</span>
+            </button>
+          )}
           <button ref={searchBtn} type="button" className="search-btn" data-search-open="" aria-label="Поиск" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'} onClick={() => setSearch(true)}>
             <IconSearch />
             <span className="t">Поиск</span>
@@ -103,14 +126,15 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
         {children}
       </div>
+      {secretParent !== undefined && <NewSecretDialog parentId={secretParent} onClose={closeSecret} />}
       {search && <SearchDialog onClose={closeSearch} />}
     </div>
   )
 }
 
-export function KbFrame({ initial, children }: { initial: KbNode[]; children: ReactNode }) {
+export function KbFrame({ initial, tags, sort, children }: { initial: KbNode[]; tags: Tag[]; sort: SortMode; children: ReactNode }) {
   return (
-    <KbProvider initial={initial}>
+    <KbProvider initial={initial} initialTags={tags} initialSort={sort}>
       <Frame>{children}</Frame>
     </KbProvider>
   )

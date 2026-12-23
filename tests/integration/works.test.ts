@@ -3,7 +3,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDb, getPool } from '@/server/db/client'
-import { works } from '@/server/db/schema'
+import { siteSettings, works } from '@/server/db/schema'
 import { OwnerError } from '@/server/guard-core'
 
 // Охрана подменена (как в documents.test.ts): настоящий 401 проверяет e2e. revalidateTag вне запроса Next не работает.
@@ -35,6 +35,7 @@ beforeEach(async () => {
   guard.fail = null
   revalidate.mockClear()
   await db.delete(works)
+  await db.delete(siteSettings)
   await rm(ROOT, { recursive: true, force: true })
 })
 
@@ -263,5 +264,21 @@ describe('seedWorks', () => {
     expect((await listAllWorks())[0].title.ru).toBe('Правка')
     await seedWorks(getPool(), { overwrite: true })
     expect((await listAllWorks())[0].title.ru).toBe(SEED_WORKS[0].title.ru)
+  })
+  it('не возвращает удалённые владельцем работы при следующей выкладке', async () => {
+    await seedWorks(getPool())
+    await actions.deleteWork('w1')
+    await seedWorks(getPool())
+    expect((await listAllWorks()).map((w) => w.id)).not.toContain('w1')
+    await db.delete(works)
+    await seedWorks(getPool())
+    expect(await listAllWorks()).toEqual([])
+  })
+  it('база прежней версии (работы есть, отметки нет): удалённое не возвращается', async () => {
+    await seedWorks(getPool())
+    await db.delete(siteSettings)
+    await actions.deleteWork('w2')
+    await seedWorks(getPool())
+    expect(await listAllWorks()).toHaveLength(SEED_WORKS.length - 1)
   })
 })

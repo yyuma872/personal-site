@@ -39,6 +39,13 @@ const common = z.object({
   TELEGRAM_WEBHOOK_SECRET: optional(z.string().regex(/^[\w-]{1,256}$/, 'только A-Z a-z 0-9 _ -, до 256 символов')),
   OWNER_TG_ID: optional(z.coerce.number().int().positive('нужно положительное целое: числовой id владельца в Telegram')),
   CRON_SECRET: optional(z.string().min(16, 'нужно не меньше 16 символов (openssl rand -base64 32)')),
+  // Письма с кодом смены почты. Без SMTP_URL и MAIL_FROM смена почты выключена. MAIL_CAPTURE_FILE: только для тестов (mail-mode.ts).
+  SMTP_URL: optional(z.url({ protocol: /^smtps?$/, error: 'нужен URL вида smtps://user:password@host:465' })),
+  MAIL_FROM: optional(z.string().max(200).regex(/^[^\r\n]*@[^\r\n]*$/, 'нужен адрес отправителя')),
+  MAIL_CAPTURE_FILE: optional(z.string()),
+  // Синхронизация проектов: токен только на чтение. Без него видны лишь публичные репозитории.
+  // Только видимые ASCII: значение уходит в заголовок. Строже нельзя: переменную с этим именем ставят и CI, и облачные среды.
+  GITHUB_TOKEN: optional(z.string().regex(/^[!-~]+$/, 'нужен токен GitHub без пробелов')),
 })
 
 const required = (name: string) => z.string({ error: `обязателен при STORAGE_DRIVER=s3` }).min(1, `${name} пуст`)

@@ -1,6 +1,7 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { mkdir, open, readdir, readFile, rename, rm } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { access, mkdir, open, readdir, readFile, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { assertStorageKey, assertStoragePrefix, type Storage } from './types'
 
@@ -44,6 +45,17 @@ export function createFsStorage(rootDir: string): Storage {
     },
     async delete(key) {
       await rm(resolve(key), { force: true })
+    },
+    // Каталога может ещё не быть (его создаёт первая запись): тогда проверяется ближайший существующий.
+    async ping() {
+      for (let dir = root; ; dir = path.dirname(dir)) {
+        try {
+          if (!(await stat(dir)).isDirectory()) throw new Error('не каталог')
+          return await access(dir, constants.R_OK | constants.W_OK)
+        } catch (e) {
+          if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+        }
+      }
     },
     async list(prefix) {
       assertStoragePrefix(prefix)

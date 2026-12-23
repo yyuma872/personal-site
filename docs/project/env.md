@@ -15,7 +15,7 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `DATABASE_URL` | да (рантайм, миграции) | 1 | `postgres://user:password@host:5432/db` или `postgresql://…`. Для Neon в конце `?sslmode=require` |
 | `BETTER_AUTH_SECRET` | да | 3 | случайная строка не короче 32 символов: `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | да | 3 | базовый URL сайта, например `http://localhost:3000`. С него же Better Auth берёт доверенный origin для проверки CSRF |
-| `OWNER_EMAIL` | да | 3 | почта единственного владельца. `requireOwner` пускает в кабинет только сессию с этой почтой (сравнение без учёта регистра). `npm run owner:create` берёт её, если почта не передана аргументом |
+| `OWNER_EMAIL` | да | 3 | почта единственного владельца (после смены почты в кабинете действует `site_settings.owner_email`). `requireOwner` пускает в кабинет только сессию с этой почтой (сравнение без учёта регистра). `npm run owner:create` берёт её, если почта не передана аргументом |
 | `DOCS_KEK` | да (рантайм) | 2 | главный ключ документов: ровно 32 байта в base64 (44 символа с `=` в конце), `openssl rand -base64 32`. Проверка строгая: символы вне base64 и другая длина отклоняются. **Потеря = потеря всех документов**, хранить копию отдельно (architecture.md §2.3) |
 | `STORAGE_DRIVER` | да (рантайм) | 2 | `fs` (локально и в тестах) или `s3` (R2 или сервер). Значения по умолчанию нет намеренно: на Vercel диск временный, и `fs` молча терял бы файлы |
 | `STORAGE_FS_DIR` | нет | 2 | каталог для зашифрованных файлов при `fs`, по умолчанию `.data/storage` (в `.gitignore`). Вне `public/` |
@@ -29,6 +29,10 @@ Next.js сам читает `.env*`. `drizzle.config.ts` грузит те же 
 | `TELEGRAM_WEBHOOK_SECRET` | нет (для бота) | 2d | секрет webhook, 1–256 символов `A-Z a-z 0-9 _ -` (`openssl rand -hex 32`). Тот же уходит в `setWebhook` (`npm run bot:set-webhook`); Telegram шлёт его в `X-Telegram-Bot-Api-Secret-Token`, без совпадения `/api/bot` отвечает 401 |
 | `OWNER_TG_ID` | нет (для бота) | 2d | числовой id владельца в Telegram (узнать у @userinfobot). Бот отвечает только ему; имя пользователя не годится |
 | `CRON_SECRET` | нет (для cron) | 2d | не короче 16 символов (`openssl rand -base64 32`). `/api/cron/daily` принимает только `Authorization: Bearer <CRON_SECRET>`; Vercel Cron подставляет заголовок сам, если переменная задана. `vercel.json`: запуск в 02:00 UTC (07:00 Алматы). На VPS: системный cron с `curl -H "Authorization: Bearer $CRON_SECRET"` |
+| `SMTP_URL` | нет (для смены почты) | настройки | `smtps://user:password@host:465` или `smtp://user:password@host:587` (STARTTLS обязателен). Подходит Gmail с паролем приложения: `smtps://you%40gmail.com:пароль@smtp.gmail.com:465` (`@` в логине пишется как `%40`). Без `SMTP_URL` и `MAIL_FROM` смена почты в кабинете выключена |
+| `MAIL_FROM` | вместе с `SMTP_URL` | настройки | адрес отправителя: `you@gmail.com` или `Сайт <you@gmail.com>` |
+| `MAIL_CAPTURE_FILE` | нет (только тесты) | настройки | письма дописываются в этот файл вместо отправки. Действует только без `VERCEL` и при `BETTER_AUTH_URL` на `localhost`/`127.0.0.1`, иначе игнорируется |
+| `GITHUB_TOKEN` | нет (для закрытых репозиториев) | проекты | fine-grained personal access token только на чтение: GitHub → Settings → Developer settings → Fine-grained tokens, выбрать нужные репозитории, права **Contents: Read-only**, **Pull requests: Read-only**, **Metadata: Read-only**. Без токена работают только публичные репозитории и лимит 60 запросов в час (с токеном 5000). Уходит только на `https://api.github.com`, не логируется |
 
 Только для скриптов бэкапа (`scripts/backup.sh`, `scripts/restore.sh`, см. `docs/project/backup.md`); приложение их не читает:
 
@@ -65,6 +69,9 @@ S3_BUCKET=
 S3_ACCESS_KEY_ID=
 S3_SECRET_ACCESS_KEY=
 S3_REGION=
+SMTP_URL=
+MAIL_FROM=
+GITHUB_TOKEN=
 ```
 
 ## Локальная разработка (без Docker)
@@ -96,6 +103,32 @@ OWNER_EMAIL=you@example.com
 ## Продакшен
 
 Порядок первого запуска: миграции → `npm run owner:create`. Скрипт сразу настраивает второй фактор в терминале (QR, ключ, проверка кода, резервные коды), поэтому вход одним паролем невозможен с первого дня.
+
+### Восстановление доступа
+
+Почту или мастер-пароль сейфа сменил кто-то другой. Нужен доступ к базе (Neon: SQL Editor). Сначала сделать копию базы.
+
+**Почта.** Смена `OWNER_EMAIL` не поможет: `owner_email` в базе важнее. Подставить свою почту вместо `you@example.com`:
+
+```sql
+begin;
+delete from session;
+update "user" set email = 'you@example.com' where email = (select value #>> '{}' from site_settings where key = 'owner_email');
+delete from site_settings where key = 'owner_email';
+delete from email_change;
+commit;
+```
+
+`OWNER_EMAIL` должна совпадать с этой почтой. Раз чужой знал пароль и код, оба надо заменить: `delete from "user" where email = 'you@example.com';`, затем `npm run owner:create`. Документы, заметки, проекты и сейф к пользователю не привязаны и останутся; расстановка блоков главной сбросится.
+
+**Сейф.** Записи не тронуты, заменены только обёртки ключа. Прежние лежат в `vault_history` 30 дней. Завершить сессии (`delete from session;`), найти нужную версию (`select version, replaced_at from vault_history order by version;`) и вернуть её:
+
+```sql
+update vault set password = h.password, recovery = h.recovery, version = vault.version + 1
+from vault_history h where h.version = 1; -- номер нужной версии
+```
+
+После этого снова действуют прежние мастер-пароль и код восстановления.
 
 ### IP клиента (`TRUSTED_PROXY`)
 

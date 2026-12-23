@@ -4,6 +4,8 @@ export interface Storage {
   get(key: string): Promise<Buffer>
   // Идемпотентно: отсутствующий ключ не ошибка (так же ведёт себя S3 DeleteObject).
   delete(key: string): Promise<void>
+  // Проверка доступа без записи (раздел «Состояние»).
+  ping(): Promise<void>
   // Все ключи под префиксом (префикс заканчивается на «/»). Нет таких — пустой список.
   list(prefix: string): Promise<string[]>
 }

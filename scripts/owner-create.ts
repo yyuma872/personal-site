@@ -11,7 +11,7 @@ import { Pool } from 'pg'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { createAuth } from '../src/server/create-auth.ts'
 import { isAPIError } from 'better-auth/api'
-import { beginOwnerTotp, checkNewPassword, createOwner } from '../src/server/owner.ts'
+import { beginOwnerTotp, checkNewPassword, createOwner, ownerEmailForScript } from '../src/server/owner.ts'
 import { totpQrTerminal, totpSecret } from '../src/server/totp-qr.ts'
 
 // Те же .env-файлы и порядок, что у Next.js (как в drizzle.config.ts). @next/env — CommonJS.
@@ -46,16 +46,20 @@ function ask(question: string): Promise<string> {
   return new Promise((resolve) => rl.question(question, (answer) => (rl.close(), resolve(answer.trim()))))
 }
 
-const email = (process.argv[2] ?? process.env.OWNER_EMAIL ?? '').trim().toLowerCase()
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Укажите почту: npm run owner:create -- name@example.com или OWNER_EMAIL')
-if (process.env.OWNER_EMAIL && process.env.OWNER_EMAIL.trim().toLowerCase() !== email) {
-  console.warn(`Внимание: OWNER_EMAIL другой, кабинет откроется только для ${process.env.OWNER_EMAIL}.`)
-}
 const { DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL } = process.env
 if (!DATABASE_URL || !BETTER_AUTH_SECRET) fail('Нужны DATABASE_URL и BETTER_AUTH_SECRET (docs/project/env.md)')
-if (!process.stdin.isTTY) fail('Запустите в терминале: пароль вводится вручную, без эха.')
 
 const pool = new Pool({ connectionString: DATABASE_URL })
+// После смены почты в кабинете владелец — owner_email из базы, а не OWNER_EMAIL.
+const stored = (await pool.query(`select value from site_settings where key = 'owner_email'`)).rows[0]?.value
+const { email, conflict } = ownerEmailForScript(process.argv[2], typeof stored === 'string' ? stored : undefined, process.env.OWNER_EMAIL)
+if (conflict) fail(`Почта владельца сменена в кабинете. Запустите: npm run owner:create -- ${conflict}`)
+if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Укажите почту: npm run owner:create -- name@example.com или OWNER_EMAIL')
+if (!stored && process.env.OWNER_EMAIL && process.env.OWNER_EMAIL.trim().toLowerCase() !== email) {
+  console.warn(`Внимание: OWNER_EMAIL другой, кабинет откроется только для ${process.env.OWNER_EMAIL}.`)
+}
+if (!process.stdin.isTTY) fail('Запустите в терминале: пароль вводится вручную, без эха.')
+
 try {
   const auth = createAuth(drizzle({ client: pool }), {
     secret: BETTER_AUTH_SECRET,

@@ -60,6 +60,22 @@ test.describe('экран входа', () => {
     await expect(page.locator('[data-step="password"]')).toBeVisible()
   })
 
+  test('сбой сервера, чужой адрес и обрыв связи не называются неверным паролем', async ({ page }, info) => {
+    const url = '**/api/auth/sign-in/email'
+    const error = page.locator('[data-field-error]')
+    await page.route(url, (r) => r.fulfill({ status: 500, body: '' }))
+    await submitPassword(page, failingUser('badpass', info), 'not-the-password')
+    await expect(error).toContainText('ошибка 500')
+    await page.unroute(url)
+    await page.route(url, (r) => r.fulfill({ status: 403, json: { code: 'INVALID_ORIGIN' } }))
+    await page.locator('[data-step="password"] button[type="submit"]').click()
+    await expect(error).toContainText('BETTER_AUTH_URL')
+    await page.unroute(url)
+    await page.route(url, (r) => r.abort())
+    await page.locator('[data-step="password"] button[type="submit"]').click()
+    await expect(error).toHaveText('Нет связи с сервером')
+  })
+
   test('резервный код вместо кода из приложения открывает кабинет', async ({ page }, info) => {
     await submitPassword(page, E2E_USERS.owner)
     await page.getByRole('button', { name: 'Ввести резервный код' }).click()

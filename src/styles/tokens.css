@@ -25,6 +25,7 @@
   --tint-1: #10130C;
   --tint-2: #141A08;
   --danger: #FF453A;
+  --warn: #FFB340;
   --skel: #171915;
   --skel-hi: #21241D;
 
@@ -83,6 +84,7 @@
   --tint-1: #EEECE2;
   --tint-2: #E8E7D9;
   --danger: #C4141F;
+  --warn: #9A5B00;
   --skel: #E6E2D7;
   --skel-hi: #F0EDE5;
   --shadow-1: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 24px rgba(21,23,15,.08);

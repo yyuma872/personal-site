@@ -7,9 +7,11 @@ import { filterSuggestionItems } from '@blocknote/core'
 import { ru } from '@blocknote/core/locales'
 import { BlockNoteView, type Theme } from '@blocknote/mantine'
 import { getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote } from '@blocknote/react'
+import { useRouter } from 'next/navigation'
 import { useMemo } from 'react'
 import { DEFAULT_TITLE, useKb } from './kb-context'
 import { IconDoc } from './icons'
+import { atWordStart, openLink, pageLinkItems } from './page-links'
 import { useNewPage } from './Tree'
 import { uploadKbImage } from './upload-image'
 
@@ -50,13 +52,15 @@ const theme: Theme = {
 
 export function Editor({ pageId, initial, onChange }: { pageId: string; initial: unknown[]; onChange: (blocks: unknown[]) => void }) {
   const newPage = useNewPage()
-  const { renameNode } = useKb()
+  const { nodes, renameNode } = useKb()
+  const router = useRouter()
   const editor = useCreateBlockNote(
     {
       dictionary,
       // Пустой массив BlockNote не принимает: тогда стартует с одним пустым абзацем.
       initialContent: initial.length ? (initial as never) : undefined,
       uploadFile: (file) => uploadKbImage(pageId, file),
+      links: { onClick: (e) => openLink(e, router.push) },
     },
     [pageId],
   )
@@ -83,10 +87,18 @@ export function Editor({ pageId, initial, onChange }: { pageId: string; initial:
     [editor, newPage, pageId, renameNode],
   )
 
+  const linkItems = useMemo(
+    () => async (query: string) =>
+      pageLinkItems(nodes, pageId, query, (href, title) => editor.insertInlineContent([{ type: 'link', href, content: title }, ' '])),
+    [editor, nodes, pageId],
+  )
+
   return (
     <div className="kb-editor" data-kb-editor="">
       <BlockNoteView editor={editor} theme={theme} slashMenu={false} onChange={() => onChange(editor.document)}>
         <SuggestionMenuController triggerCharacter="/" getItems={items} />
+        <SuggestionMenuController triggerCharacter="[[" getItems={linkItems} />
+        <SuggestionMenuController triggerCharacter="@" getItems={linkItems} shouldOpen={atWordStart} />
       </BlockNoteView>
     </div>
   )

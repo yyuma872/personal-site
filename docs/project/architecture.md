@@ -411,8 +411,11 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 | `works` | `id text pk default gen_random_uuid()::text`, `type work_type` (`web`, `bot`, `app`, `panel`), `title jsonb {ru,en}`, `summary jsonb {ru,en}`, `cover text`, `year int`, `stack text[]`, `link text null`, `show_on_site bool default false`, `position int default 0`, `created_at`, `updated_at` | Повторяет тип `Work` из `src/content/works.ts`, читается `getWorks(locale)` (async, `unstable_cache` с тегом `works`). `id` текстовый, чтобы seed перенёс заглушки `w1…w10` из 2a без смены ссылок. Публичные данные, не шифруются |
 | `dashboard_layout` | `user_id text pk → user.id on delete cascade`, `widgets jsonb` (массив `WidgetId` по порядку), `updated_at` | Одна строка на пользователя |
 | `pages` | `id uuid pk`, `parent_id uuid null → pages.id on delete cascade`, `position int`, `title text`, `icon text null`, `cover text null`, `content jsonb` (блоки BlockNote, до 1 МБ), `plain text` (текст блоков, `extractPlain`), `search tsvector` (generated stored: `to_tsvector('russian', title || ' ' || plain)`, GIN-индекс), `version int default 1`, `created_at`, `updated_at` | База знаний (этап 2c, задача 1). `savePage` обновляет `WHERE id AND version`, при несовпадении `{conflict:true}`. `movePage` проверяет цикл рекурсивным CTE под advisory-lock, позиции пересчитываются в пределах родителя. Картинки в хранилище под `private/kb/<id>/`, `deletePage` удаляет их до записей. Персональных данных нет, кроме того, что владелец сам напишет в заметках (хранятся у клиента) |
+| `vault` | `id smallint pk default 1` (check `= 1`), `password jsonb`, `recovery jsonb` (каждая обёртка: `iterations`, `salt`, `iv`, `key`, base64), `version int`, `created_at`, `updated_at` | Сейф (миграция `0009_vault`), одна строка. Ключ сейфа, обёрнутый в браузере мастер-паролем и кодом восстановления. Пароля, кода и ключа на сервере нет |
+| `vault_items` | `page_id uuid pk → pages.id on delete cascade`, `ciphertext bytea` (check: `n·1024 + 16` байт), `iv bytea` (12 байт), `version int`, `created_at`, `updated_at` | Содержимое защищённых записей (`pages.kind = 'secret'`), включая настоящее название. В `pages` у таких строк название всегда «Защищённая запись», остальное пустое: это держит check `pages_secret_empty_check` |
 | `order_clicks` | `day date pk`, `count int default 0` | Только дата и число. IP, user-agent и идентификаторов нет |
-| `site_settings` | `key text pk`, `value jsonb` | Настройки сайта по ключу |
+| `site_settings` | `key text pk`, `value jsonb` | Настройки по ключу: `order_link` (`{kind:'telegram',username}` или `{kind:'url',url}`), `favicon` (`{id}`), `owner_email` (строка, после смены почты), отметка seed. Значения проверяются при чтении, мусор = значение по умолчанию |
+| `email_change` | `user_id text pk → user.id on delete cascade`, `new_email text`, `code_hmac text`, `expires_at timestamptz`, `attempts int default 0`, `sent_at timestamptz default now()` | Ожидающая смена почты (миграция `0007_settings_email_change`), одна на пользователя. Кода нет, только HMAC-SHA256 |
 | `auth_guard` | `user_id text pk → user.id on delete cascade`, `failed_logins int default 0`, `locked_until timestamptz null`, `totp_last_step bigint null` (номер 30-секундного шага последнего принятого кода TOTP), `two_factor_enabled_at timestamp null` (UTC без пояса, как `session.created_at`: момент включения TOTP = `created_at` сессии, выданной после первого кода; миграция `0004_owner_totp_enabled_at`, для уже включённых TOTP заполнена временем миграции), `updated_at` | Защита входа по аккаунту, не по IP (задача 8, миграция `0003_auth_guard`). Строка появляется у существующего пользователя при первой неудаче или первом принятом коде; для несуществующей почты не создаётся. Персональных данных сверх `user_id` нет |
 
 ### 9.1a. Формат шифрования документов (задача 2)
@@ -464,7 +467,10 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 - **Владелец (единственный пользователь):** имя (по умолчанию «Владелец»), email, хэш пароля (scrypt), TOTP-секрет и резервные коды (зашифрованы), а в сессиях IP-адрес и user-agent владельца. Проверено в задаче 3: IP отключается только опцией `advanced.ipAddress.disableIpTracking`, но тогда Better Auth перестаёт ограничивать частоту попыток (без IP лимит пропускается), поэтому запись оставлена. Отдельной опции против user-agent в 1.7.30 нет. Сессия живёт 7 дней (значение Better Auth по умолчанию), при выходе удаляется.
 - **Любой, кто открывает форму входа:** IP-адрес попадает в ключ строки `rate_limit` вместе с путём и числом попыток. Строки старше окна (60 секунд) удаляются при следующих обращениях к лимиту, то есть хранятся минуты, а не дни.
 - **Документы владельца:** содержимое и названия зашифрованы. Открыто хранятся категория, MIME-тип, размер, язык, отметка «на сайте» и даты. В самих файлах (договоры, сертификаты) могут быть персональные данные владельца и третьих лиц (контрагентов): сервер их не читает и не индексирует, поиск идёт только по расшифрованным названиям в памяти. Резюме, отмеченное «на сайте», становится публичным по адресу `/files/resume-{ru,en}.pdf` — в нём персональные данные владельца, которые он сам решил опубликовать.
-- **Посетители сайта:** ничего, кроме суммарного числа кликов «Заказать» за день. Персональных данных посетителей в БД нет.
+- **Сейф:** пароли, ключи и заметки владельца, только шифротекстом, прочитать их сервер не может. Открыто: число записей, даты, примерный размер, место в дереве.
+- **Посетители сайта:** ничего, кроме суммарного числа кликов «Заказать» за день. Персональных данных посетителей в БД нет. Если владелец в настройках заменит ссылку заказа на внешнюю форму, данные из неё собирает и хранит тот сервис: политику конфиденциальности и тексты про Telegram на сайте тогда нужно поправить.
+- **Проекты:** имя и login авторов коммитов из GitHub (владелец и соавторы), без email (§9.11).
+- **Смена почты:** новая почта владельца в `email_change` (до подтверждения или следующего запроса) и в `site_settings.owner_email`; текст уведомления с новой почтой в `notifications` и в Telegram. Письма уходят через SMTP-сервис владельца (`SMTP_URL`).
 
 ### 9.4. Вход владельца (задача 3)
 
@@ -503,6 +509,22 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 Скрипты `scripts/backup.sh` и `scripts/restore.sh`, инструкция и расписание в `docs/project/backup.md`. `pg_dump --format=custom`, шифрование `age` публичным ключом (приватный ключ на сервере с БД не хранится), файл `backup-YYYYMMDD-HHMM.dump.enc`. Файлы документов (хранилище) и `DOCS_KEK` в дамп не входят. Проверка восстановления автоматизирована в `tests/integration/backup.test.ts`.
 
 
+### 9.8. Настройки кабинета (`/dashboard/settings`)
+
+- Публичное чтение: `src/server/site-settings.ts`, `unstable_cache` с тегом `site-settings` (`revalidate: 3600` как страховка); страницы сайта остаются SSG. Запись: server actions `src/server/settings.ts` (`requireOwner`, проверка входа, `revalidateTag('site-settings', { expire: 0 })`).
+- Favicon: PNG/JPEG/WebP до 1 МБ по сигнатуре, `sharp` делает PNG 64 и 180 без метаданных, ключи `public/site/<uuid>-{64,180}.png`, отдача `GET /media/site/[file]`. Ставится через `generateMetadata` в `[locale]/layout.tsx` (заменяет `app/icon`, `app/apple-icon` только на сайте).
+- Владелец: `getOwnerEmail()` (`src/server/owner-email.ts`) = `site_settings.owner_email`, иначе `OWNER_EMAIL`. Им пользуются `requireOwner` и `npm run owner:create`. Если доступ к новой почте потерян или адрес ошибочен: вход идёт по паролю и TOTP, почту можно сменить снова из кабинета; вручную — удалить строку `owner_email` и вернуть `user.email`.
+- Смена почты (`src/server/email-change.ts`): лимит 5 в минуту на аккаунт (таблица `rate_limit`, ключ `email-change|<userId>`), блокировка аккаунта `auth_guard`, пароль через хеш Better Auth, TOTP с защитой от повтора; код из письма `crypto.randomInt`, 10 минут, 5 попыток, одноразовый; подтверждение одной транзакцией меняет `user.email`, `owner_email` и удаляет остальные сессии.
+- Состояние (`src/server/server-state.ts`): проверки параллельно, тайм-аут 3 с, в ответ не попадают тексты исключений.
+
+### 9.9. Сейф: страницы с паролем
+
+- Шифрование только в браузере (`src/lib/vault/crypto.ts`, WebCrypto): случайный ключ сейфа AES-256, обёрнут AES-GCM ключами из мастер-пароля и из кода восстановления (160 бит), PBKDF2-HMAC-SHA-256, 600 000 итераций, соли по 16 байт. Браузер отклоняет параметры слабее. Запись: JSON, дополненный до блоков 1 КБ, AES-256-GCM, новый IV на каждое сохранение, AAD = версия формата и id страницы.
+- Состояние вкладки: `src/lib/vault/store.ts` (ключ non-extractable, названия, несохранённое; только память). Закрывается через 5 минут бездействия, кнопкой (во всех вкладках), при выходе и при уходе из базы знаний. Несохранённое при блокировке шифруется и досылается.
+- Сервер (`src/server/vault.ts`): `requireOwner`, строгая проверка формы, версии. Повтор того же запроса успешен. `savePage`, теги, вложенные страницы, картинки, экспорт, поиск, «последние» и бот защищённые записи не трогают.
+- **Защищает** от чтения базы, бэкапов и хранилища. **Не защищает** от подмены кода сайта (кто управляет сервером или выкладкой, может отдать страницу, крадущую пароль), вредоносных расширений, заражённого устройства. Серверу видны число записей, их место в дереве, даты и размер с точностью до 1 КБ. Возврат старого шифротекста той же записи не обнаруживается.
+- Смена мастер-пароля не перешифровывает записи: старый бэкап вместе со старым паролем по-прежнему даёт ключ сейфа. Забыты и пароль, и код: записи не вернуть.
+
 ## Бот
 
 Личный бот владельца (этап 2d, задача 1). grammY 1.48.0, только webhook `/api/bot` (`webhookCallback(bot, 'std/http', { secretToken })`).
@@ -512,6 +534,25 @@ Free: 500 МБ БД на проект, 1 ГБ хранилища, 50 000 MAU, 5 
 - **Сценарии владельца:** `/start` (подсказка); текст сохраняется абзацем со временем Алматы, URL внутри текста становятся ссылками (только http/https); фото (самый большой размер, `getFile`, скачивание, WebP через sharp) становится блоком image в `private/kb/<pageId>/`; документ до 4 МБ не PDF сохраняется в `private/inbox/<uuid>.<ext>`, во «Входящих» имя и ключ; PDF и файлы больше 4 МБ: «Документы загружайте через кабинет». Остальное: «Пришлите текст, ссылку или фото». Ответ на успех: «Сохранено во Входящие».
 - **«Входящие»:** страница в корне базы знаний, id в `bot_status` (`inbox_page_id`), создаётся заново, если удалена (advisory lock). Запись через `UPDATE ... WHERE version = N`, до 3 попыток.
 - **Уведомления:** `notifyOwner(kind, text)` пишет в `notifications` и шлёт `sendMessage`; сбой отправки логируется (токен из сообщения вырезается) и не роняет вызывающего.
-- **Cron `/api/cron/daily`** (`vercel.json`, 02:00 UTC): только `Authorization: Bearer $CRON_SECRET` (`timingSafeEqual` по хэшам), иначе 401, без секрета 503. Шлёт «Вчера: N кликов по «Заказать»» и удаляет `processed_updates` старше 7 дней.
+- **Cron `/api/cron/daily`** (`vercel.json`, 02:00 UTC): только `Authorization: Bearer $CRON_SECRET` (`timingSafeEqual` по хэшам), иначе 401, без секрета 503. Шлёт «Вчера: N кликов по «Заказать»» и удаляет `processed_updates` старше 7 дней, затем синхронизирует проекты с GitHub (§9.11; новые не начинаются после 30 с, остальные пойдут в следующий запуск).
 - **Виджет `botStatus`:** «Подключён» (токен есть, update моложе 7 дней), «Нет связи» (токен есть, update старше или не было), «Не подключён» (нет токена). Время последнего update в `bot_status` (`last_update`).
 - **Таблицы:** `processed_updates`, `notifications`, `bot_status` (миграция `0006`).
+
+### 9.10. Ссылки между страницами и граф
+- Ссылка между страницами — обычная ссылка BlockNote на `/dashboard/knowledge/<id>` (меню `[[` и `@`). Отдельной таблицы нет: связи читаются из `pages.content` (`extractPageLinks`, `src/server/kb-text.ts`). Считается и полный адрес, скопированный из строки браузера (домен не проверяется: значим только id существующей страницы).
+- `listBacklinks(id)` — «Ссылаются сюда»; `getGraph()` — узлы (без содержимого), ссылки и теги. Оба вызываются из браузера после открытия экрана: server actions идут по очереди, и несохранённая правка успевает доехать.
+- Граф `/dashboard/knowledge/graph` (локальный: `?page=<id>`): Canvas 2D и `d3-force`, отдельный чанк. Модель узлов и рёбер `src/lib/kb-graph.ts`, холст `src/components/dashboard/knowledge/graph/engine.ts`.
+- Сейф: граф строится только из данных сервера, где название защищённой записи всегда «Защищённая запись»; из меню `[[` такие записи убраны совсем (в дереве при открытом сейфе стоят настоящие названия).
+
+### 9.11. Проекты и синхронизация с GitHub
+
+| Таблица | Поля | Заметки |
+|---|---|---|
+| `projects` | `id uuid pk`, `name`, `description`, `status project_status` (`idea`, `active`, `paused`, `done`), `repo text null` (`owner/name`), `color text`, `started_at date`, `due_at date`, `position`, `created_at`, `updated_at` | смена `repo` удаляет коммиты и состояние синхронизации |
+| `project_stages` | `id uuid pk`, `project_id` (каскад), `title`, `status stage_status` (`todo`, `doing`, `done`), `position`, `done_at` | `done_at` ставится при переходе в `done`, иначе null |
+| `project_commits` | pk (`project_id` каскад, `sha`), `author`, `login`, `message` (до 500 символов), `committed_at`, `additions`, `deletions` (null, если не запрашивали), `url` | копия из GitHub, только ветка по умолчанию |
+| `project_sync` | `project_id pk` (каскад), `synced_at` (последняя попытка), `etag`, `error` (null = удачно), `default_branch`, `open_issues`, `open_pulls` | |
+
+- Код: `src/server/github.ts` (REST только на чтение, `https://api.github.com`, редиректы только внутри этого хоста, тайм-аут 10 с, до 10 страниц по 100, `X-GitHub-Api-Version: 2026-03-10`), `src/server/projects-sync.ts` (без `use server`: вызывают action владельца и cron), `src/server/projects.ts` (actions), `src/lib/projects/` (типы и отчёт без zod).
+- Синхронизация: одна транзакция на проект под `pg_try_advisory_xact_lock`; сначала все страницы, потом запись; инкрементально с последнего коммита минус сутки; строки кода не больше чем у 30 новых коммитов за запуск. Перезаписанная история (force push) из базы не вычищается.
+- Персональные данные: имя автора и login GitHub из коммитов, в том числе соавторов. Email авторов не сохраняется. Сообщения коммитов могут содержать что угодно, что в них написали.

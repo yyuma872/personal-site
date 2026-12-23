@@ -150,3 +150,31 @@ describe('переменные бота', () => {
     expect(() => parseEnv({ ...base, CRON_SECRET: 'short' })).toThrow(/CRON_SECRET/)
   })
 })
+
+describe('почта (необязательна)', () => {
+  it('без SMTP_URL и MAIL_FROM окружение верно', () => {
+    expect(parseEnv({ ...base, SMTP_URL: '', MAIL_FROM: '' }).SMTP_URL).toBeUndefined()
+  })
+  it('принимает smtp и smtps, отклоняет другое и не печатает значение', () => {
+    expect(parseEnv({ ...base, SMTP_URL: 'smtps://u:p@host:465', MAIL_FROM: 'Сайт <a@b.co>' }).MAIL_FROM).toBe('Сайт <a@b.co>')
+    expect(() => parseEnv({ ...base, SMTP_URL: 'https://u:topsecret@host' })).toThrow(/SMTP_URL/)
+    expect(() => parseEnv({ ...base, SMTP_URL: 'https://u:topsecret@host' })).not.toThrow(/topsecret/)
+  })
+})
+
+describe('GITHUB_TOKEN', () => {
+  it('необязателен, пустая строка = не задан', () => {
+    expect(parseEnv(base).GITHUB_TOKEN).toBeUndefined()
+    expect(parseEnv({ ...base, GITHUB_TOKEN: '' }).GITHUB_TOKEN).toBeUndefined()
+    expect(parseEnv({ ...base, GITHUB_TOKEN: 'github_pat_11ABC_def' }).GITHUB_TOKEN).toBe('github_pat_11ABC_def')
+    // Переменная с этим именем часто уже есть в окружении (CI, облачные среды): формат значения не навязываем.
+    expect(parseEnv({ ...base, GITHUB_TOKEN: 'ghs_a.b-c' }).GITHUB_TOKEN).toBe('ghs_a.b-c')
+  })
+
+  it('с пробелом или переводом строки отклоняется, значение не печатается', () => {
+    for (const bad of ['ghp_abc def', 'ghp_abc\r\nX-Evil: 1']) {
+      expect(() => parseEnv({ ...base, GITHUB_TOKEN: bad })).toThrow(/GITHUB_TOKEN/)
+      expect(() => parseEnv({ ...base, GITHUB_TOKEN: bad })).not.toThrow(/ghp_abc/)
+    }
+  })
+})

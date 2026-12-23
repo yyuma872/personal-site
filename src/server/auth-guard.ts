@@ -52,7 +52,8 @@ const tooMany = (retryAfter: number) =>
     { 'X-Retry-After': String(retryAfter) },
   )
 
-export function createAuthHooks(db: Db) {
+// Счётчики аккаунта: ими пользуются хуки входа и смена почты (email-change.ts).
+export function createAccountGuard(db: Db) {
   const rows = async <T>(q: ReturnType<typeof sql>) => (await db.execute(q) as unknown as Rows<T>).rows
 
   async function lockedFor(email: string): Promise<number> {
@@ -93,6 +94,13 @@ export function createAuthHooks(db: Db) {
       returning user_id`)
     return r.length === 1
   }
+
+  return { lockedFor, recordFailure, recordSuccess, claimTotpStep }
+}
+
+export function createAuthHooks(db: Db) {
+  const { lockedFor, recordFailure, recordSuccess, claimTotpStep } = createAccountGuard(db)
+  const rows = async <T>(q: ReturnType<typeof sql>) => (await db.execute(q) as unknown as Rows<T>).rows
 
   const before = createAuthMiddleware(async (ctx) => {
     if (ctx.path === '/sign-in/email') {
