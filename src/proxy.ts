@@ -32,7 +32,9 @@ function dashboard(request: NextRequest) {
 
 export default function proxy(request: NextRequest) {
   if (DASHBOARD.test(request.nextUrl.pathname)) return dashboard(request)
-  if (isForeignLocale(request.nextUrl.pathname)) return NextResponse.next()
+  // Чужая локаль — сразу общая 404: глубокий путь вроде /fr/portfolio/w1 иначе дошёл бы до страницы работы.
+  const { pathname } = request.nextUrl
+  if (isForeignLocale(pathname)) return NextResponse.rewrite(new URL(`/${pathname.split('/')[1]}`, request.url))
   return intl(request)
 }
 

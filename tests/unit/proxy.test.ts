@@ -44,3 +44,11 @@ describe('proxy: кабинет', () => {
     expect(matches('/dashboard/login')).toBe(true)
   })
 })
+
+describe('proxy: чужая локаль', () => {
+  it.each(['/de', '/fr/portfolio/w1'])('%s переписывается на общую 404, без редиректа на /ru', (path) => {
+    const res = run(path)
+    expect(res.headers.get('location')).toBeNull()
+    expect(new URL(res.headers.get('x-middleware-rewrite')!).pathname).toBe(`/${path.split('/')[1]}`)
+  })
+})

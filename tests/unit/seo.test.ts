@@ -30,6 +30,14 @@ describe('alternatesFor', () => {
 })
 
 describe('sitemap', () => {
+  it('соглашение и страницы работ тоже в карте', () => {
+    const urls = sitemapEntries('https://x.example', ['/portfolio/w1']).map((e) => e.url)
+    for (const l of ['ru', 'en']) {
+      expect(urls).toContain(`https://x.example/${l}/terms`)
+      expect(urls).toContain(`https://x.example/${l}/portfolio/w1`)
+    }
+    expect(alternatesFor('en', '/portfolio/w1').canonical).toBe('/en/portfolio/w1')
+  })
   it('каждый публичный путь на ru и en с альтернативами', () => {
     const list = sitemapEntries('https://x.example')
     expect(list).toHaveLength(PUBLIC_PATHS.length * 2)
@@ -60,11 +68,13 @@ describe('isForeignLocale', () => {
 })
 
 describe('iconSvg', () => {
-  it('монограмма лаймом на тёмном фоне, спецсимволы экранированы', () => {
+  it('монограмма белым на чёрном с синим горизонтом, без лайма, спецсимволы экранированы', () => {
     const svg = iconSvg(MONOGRAM)
     expect(svg).toContain(`>${MONOGRAM}</text>`)
-    expect(svg).toContain('fill="#C8FF2E"')
-    expect(svg).toContain('fill="#0B0C0A"')
+    expect(svg).toContain('fill="#050509"')
+    expect(svg).toContain('fill="#1B34FF"')
+    expect(svg).toContain('fill="#FFFFFF"')
+    expect(svg.toUpperCase()).not.toContain('#C8FF2E')
     expect(iconSvg('<&>')).toContain('&#60;&#38;&#62;')
   })
 })

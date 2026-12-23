@@ -5,7 +5,8 @@ import { LandingRoot } from './LandingRoot'
 import { BotDemo } from './BotDemo'
 import { SlotsDemo } from './SlotsDemo'
 import { LeadForm } from './LeadForm'
-import { TermsButton, TermsDialog } from './Terms'
+import { CookieButton } from '@/components/shell/CookieNotice'
+import { leadsStored } from '@/lib/leads-mode'
 
 const ORBS = [
   { size: 'min(150vw,1500px)', style: { animationDuration: '120s' }, dot: undefined },
@@ -145,7 +146,7 @@ export async function Landing() {
               <h2>{t('ask.h')}</h2>
               <div id="pad" />
             </div>
-            <LeadForm />
+            <LeadForm store={leadsStored()} />
           </div>
           <footer>
             <span>{t('footer.copy')}</span>
@@ -153,10 +154,12 @@ export async function Landing() {
               <Link className="lnk" href="/privacy" prefetch={false}>
                 {t('footer.privacy')}
               </Link>
-              <TermsButton>{t('footer.terms')}</TermsButton>
+              <Link className="lnk" href="/terms" prefetch={false}>
+                {t('footer.terms')}
+              </Link>
+              <CookieButton />
             </nav>
           </footer>
-          <TermsDialog />
         </section>
       </main>
     </LandingRoot>

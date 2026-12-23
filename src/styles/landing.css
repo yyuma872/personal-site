@@ -1,27 +1,5 @@
-/* Главная, перенесена из design/mockups/16-site.html. Всё под .lp, чтобы не протечь в кабинет и Mini App.
+/* Главная, перенесена из design/mockups/16-site.html. Всё под .lp; общая основа со страницами — в site.css.
    Размеры, цвета и тайминги берутся из макета как есть. */
-html:has(.lp) { scroll-behavior: smooth; background: #050509; }
-body:has(.lp) { background: #050509; padding-bottom: 0; }
-.lp { --blue:#1B34FF;--deep:#0A1590;--ice:#fff;--night:#050509;--paper:#050509;--card:#0A0A10;--ink:#fff;--ink2:#D0D0D4;--line:rgba(255,255,255,.34);--r:30px;--side:136px;--in:clamp(12px,3vw,40px);--f:var(--font-geologica),"Geologica";--wt:600;--ls:-.04em;--ease:cubic-bezier(.22,1,.36,1); color-scheme: dark; color: var(--ink); background: var(--night); font: 400 17px/1.5 var(--f), system-ui, sans-serif;
-  -webkit-font-smoothing: auto; text-rendering: auto; -webkit-tap-highlight-color: transparent; }
-/* сброс общих стилей из globals.css к тому, что было в макете */
-:where(.lp, .lp *) { min-width: 0; }
-.lp h1,.lp h2,.lp h3,.lp .w { font-family: var(--f), system-ui, sans-serif; font-weight: var(--wt); letter-spacing: var(--ls); line-height: 1; margin: 0; text-wrap: balance; overflow-wrap: normal; }
-.lp p { margin: 0; max-width: none; text-wrap: wrap; }
-.lp a { color: inherit; }
-.lp button,.lp input,.lp textarea { font: inherit; color: inherit; letter-spacing: inherit; }
-.lp button { cursor: pointer; border: 0; background: none; padding: 0; }
-.lp ::selection { background: #fff; color: #050509; }
-.lp :focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
-.lp .paper :focus-visible,.lp .panel :focus-visible { outline-color: var(--blue); }
-.lp .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.lp .lbtn { display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none;transition:transform .15s,background .2s }
-.lp .lbtn:active { transform:scale(.97) }
-.lp .lbtn.inv { background:#fff;color:#050509 }
-.lp .lbtn.line { background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor }
-.lp .lbtn:not(.line) { background-image:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 14%),linear-gradient(0deg,rgba(0,0,30,.38),transparent 46%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1.5px 0 rgba(255,255,255,.75) }
-.lp .lbtn.inv { background-image:none!important }
-/* сцена */
 .lp #stage { position:relative;height:520vh }
 .lp #pin { position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;color:#fff;background:var(--night) }
 .lp .orb { position:absolute;left:50%;top:74%;border:1px solid rgba(140,165,255,.3);border-radius:50%;translate:-50% -50%;animation:lp-spin linear infinite }
@@ -88,15 +66,12 @@ body:has(.lp) { background: #050509; padding-bottom: 0; }
 .lp .slots button:disabled { opacity:.3;text-decoration:line-through;cursor:default }
 .lp .b5 .cap { display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap }
 /* фон: чёрный космос, между разделами светящийся горизонт как на первом экране */
-.lp { --Rt:max(300vw,1100px);--st:calc(4.2vw + 14px);--Rb:max(150vw,750px);--sb2:calc(8.7vw + 14px);--c:80px;--stars:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Crect x='319' y='520' width='1' height='1' fill='%23fff' opacity='0.6'/%3E%3Crect x='199' y='423' width='1' height='1' fill='%23fff' opacity='0.9'/%3E%3Crect x='433' y='613' width='1.5' height='1.5' fill='%23fff' opacity='0.6'/%3E%3Crect x='295' y='441' width='1' height='1' fill='%23fff' opacity='0.35'/%3E%3Crect x='462' y='165' width='1' height='1' fill='%23fff' opacity='0.35'/%3E%3Crect x='238' y='312' width='1.5' height='1.5' fill='%23fff' opacity='0.9'/%3E%3Crect x='265' y='44' width='1.5' height='1.5' fill='%23fff' opacity='0.35'/%3E%3Crect x='83' y='47' width='1' height='1' fill='%23fff' opacity='0.9'/%3E%3Crect x='473' y='641' width='2' height='2' fill='%23fff' opacity='0.6'/%3E%3Crect x='287' y='531' width='1.5' height='1.5' fill='%23fff' opacity='0.35'/%3E%3Crect x='547' y='663' width='1' height='1' fill='%23fff' opacity='0.6'/%3E%3Crect x='482' y='351' width='1' height='1' fill='%23fff' opacity='0.35'/%3E%3Crect x='148' y='689' width='2' height='2' fill='%23fff' opacity='0.6'/%3E%3Crect x='200' y='68' width='1.5' height='1.5' fill='%23fff' opacity='0.35'/%3E%3Crect x='422' y='207' width='1' height='1' fill='%23fff' opacity='0.6'/%3E%3Crect x='650' y='647' width='1.5' height='1.5' fill='%23fff' opacity='0.9'/%3E%3Crect x='451' y='282' width='2' height='2' fill='%23fff' opacity='0.6'/%3E%3Crect x='188' y='364' width='1' height='1' fill='%23fff' opacity='0.9'/%3E%3Crect x='446' y='602' width='1.5' height='1.5' fill='%23fff' opacity='0.9'/%3E%3Crect x='328' y='649' width='1.5' height='1.5' fill='%23fff' opacity='0.9'/%3E%3Crect x='571' y='203' width='1' height='1' fill='%23fff' opacity='0.35'/%3E%3Crect x='331' y='103' width='1' height='1' fill='%23fff' opacity='0.6'/%3E%3Crect x='63' y='234' width='1.5' height='1.5' fill='%23fff' opacity='0.35'/%3E%3Crect x='284' y='596' width='2' height='2' fill='%23fff' opacity='0.6'/%3E%3Crect x='630' y='243' width='1' height='1' fill='%23fff' opacity='0.6'/%3E%3Crect x='125' y='339' width='2' height='2' fill='%23fff' opacity='0.9'/%3E%3C/svg%3E") }
 .lp #flood,.lp .ask { background:linear-gradient(180deg,#1B34FF 42%,#0E1EB4) }
 .lp .rel { position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none }
 .lp #flood::before,.lp .ask::before { content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.26) 1px,transparent 1px) 0 0/var(--c) var(--c),linear-gradient(90deg,rgba(255,255,255,.26) 1px,transparent 1px) 0 0/var(--c) var(--c) }
 .lp .ask::before { -webkit-mask:linear-gradient(transparent,#000 260px);mask:linear-gradient(transparent,#000 260px) }
 .lp #hend,.lp .me { --hz:radial-gradient(circle at 50% calc(100% - var(--sb2) + var(--Rb)),var(--d) calc(var(--Rb) - 2px),#fff calc(var(--Rb) - 1px),#b9c8ff calc(var(--Rb) + 4px),#4a66ff calc(var(--Rb) + 18px),#1B34FF calc(var(--Rb) + 60px),rgba(27,52,255,.55) calc(var(--Rb) + 130px),rgba(27,52,255,.2) calc(var(--Rb) + 250px),transparent calc(var(--Rb) + 400px)) }
 .lp .me { --d:#1B34FF;background:var(--hz),var(--stars),var(--night) }
-.lp [data-glass] { background:linear-gradient(165deg,#1A1C2B,#0A0B12 38%,#040408);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1.5px 0 rgba(255,255,255,.34),inset 0 -26px 50px rgba(0,0,0,.55),0 0 90px -6px rgba(27,52,255,.62),0 34px 60px -14px rgba(0,0,0,.9) }
-.lp [data-glass="1"] { background:radial-gradient(120% 90% at 30% 0,#3049FF,#1B34FF 34%,#0D1CB0 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -34px 60px rgba(0,4,70,.6),0 0 90px -6px rgba(27,52,255,.7),0 34px 60px -14px rgba(0,0,0,.9) }
 .lp .panel[data-glass] { box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1.5px 0 rgba(255,255,255,.34),0 10px 24px rgba(0,2,40,.45),0 50px 100px -10px rgba(0,2,50,.85) }
 /* лента работ */
 .lp #wk { --cp:clamp(26px,2.3vw,38px) }
@@ -158,16 +133,13 @@ body:has(.lp) { background: #050509; padding-bottom: 0; }
 .lp .ok input { appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--ink2);border-radius:6px;cursor:pointer }
 .lp .ok input:checked { border-color:var(--blue);background:conic-gradient(from 0deg,#fff 0 0) center/10px 10px no-repeat var(--blue) }
 .lp .err { color:#FF7C86;font-size:14px;margin-top:6px;font-weight:500 }
-.lp .lnk { text-decoration:underline;text-underline-offset:3px;font-weight:500 }
 .lp .done { display:grid;gap:14px;padding:24px 0 }
 .lp .done h3 { font-size:clamp(26px,3vw,44px) }
 .lp footer { display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center;margin-top:clamp(48px,7vw,100px);font-size:15px }
 .lp footer nav { display:flex;flex-wrap:wrap;gap:4px 22px }
 .lp footer button,.lp footer a { min-height:44px;display:inline-flex;align-items:center }
-.lp [hidden] { display:none!important }
 @media(max-width:820px) {
   .lp .me canvas { -webkit-mask:linear-gradient(#000 50%,transparent 74%);mask:linear-gradient(#000 50%,transparent 74%) }
-  .lp { --side:12px }
   .lp footer { padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) }
   .lp .act h2 { bottom:auto;left:16px;top:28px;font-size:clamp(44px,14vw,84px) }
   .lp .act p { left:16px;right:16px;width:auto;bottom:calc(96px + env(safe-area-inset-bottom,0px));font-size:17px;max-width:32ch }
@@ -188,21 +160,12 @@ body:has(.lp) { background: #050509; padding-bottom: 0; }
   .lp .me .txt { padding-left:16px;padding-bottom:calc(var(--sb2) + 84px) }
   .lp .me::after { content:"";position:absolute;inset:46% 0 calc(var(--sb2) + 60px);background:linear-gradient(transparent,rgba(5,5,9,.5) 34%,rgba(5,5,9,.7) 62%,transparent 96%) }
 }
-@media(prefers-reduced-motion:reduce) {
-  .lp *,.lp *::before { animation:none!important;transition-duration:.01ms!important }
-  html:has(.lp) { scroll-behavior:auto }
-}
 
 /* отправка, ошибка сервера и ловушка для ботов: в макете этих состояний не было */
 .lp .lbtn.send { min-height: 58px; font-size: 18px; }
 .lp .lbtn:disabled[aria-busy="true"] { opacity: .65; cursor: progress; }
 .lp .fail { display: grid; gap: 4px; justify-items: start; }
 .lp .trap { position: absolute; width: 1px; height: 1px; opacity: 0; clip-path: inset(50%); pointer-events: none; }
-/* пользовательское соглашение */
-.lp dialog { border: 0; border-radius: 26px; background: var(--card); color: var(--ink); max-width: min(560px, calc(100vw - 32px)); padding: 28px; }
-.lp dialog::backdrop { background: rgba(4,6,40,.6); }
-.lp dialog h3 { font-size: 28px; margin-bottom: 14px; }
-.lp dialog p { margin-bottom: 14px; }
 .lp .nojs { display: none; }
 
 /* без скриптов: всё читается обычной страницей сверху вниз */
@@ -223,3 +186,8 @@ body:has(.lp) { background: #050509; padding-bottom: 0; }
   .lp .send { display: none; }
   .lp .nojs { display: block; }
 }
+
+/* режим без хранения заявок: строка под кнопкой и повтор */
+.lp .offnote { font-size: 14px; color: var(--ink2); margin-top: -6px; }
+.lp .offnote a { margin-left: 10px; white-space: nowrap; }
+.lp .done .lbtn { justify-self: start; }
