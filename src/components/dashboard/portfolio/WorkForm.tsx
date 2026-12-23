@@ -6,7 +6,7 @@ import type { Work } from '@/content/works'
 import { EASE_DRAWER, EASE_OUT } from '@/components/shell/motion'
 import { MAX_IMAGE_BYTES, TYPE_LABEL, WORK_TYPES, workInput } from '@/lib/works'
 import { createWork, deleteWork, updateWork, uploadWorkImage } from '@/server/works'
-import { Cover } from './parts'
+import { Cover, drawingOf } from './parts'
 import { SiteCard } from './SiteCard'
 
 type Lang = 'ru' | 'en'
@@ -32,12 +32,13 @@ const toInput = (d: Draft) => ({
 
 type Props = {
   work: Work | null // null — новая работа
+  list: Work[]
   onSaved: (w: Work, isNew: boolean, note?: string) => void
   onDeleted: (id: string) => void
   onClose: () => void
 }
 
-export function WorkForm({ work, onSaved, onDeleted, onClose }: Props) {
+export function WorkForm({ work, list, onSaved, onDeleted, onClose }: Props) {
   const isNew = !work
   const [d, setD] = useState(() => toDraft(work))
   const [lang, setLang] = useState<Lang>('ru')
@@ -161,7 +162,9 @@ export function WorkForm({ work, onSaved, onDeleted, onClose }: Props) {
 
   const errText = (k: string) => errs[k] && <p className="field-error" data-field-error="">{errs[k]}</p>
   const inv = (k: string) => (errs[k] ? true : undefined)
+  const drawing = drawingOf(list, work?.id ?? 'new', d.type)
   const card = {
+    drawing,
     title: d.title[lang],
     summary: d.summary[lang],
     type: d.type,
@@ -253,7 +256,7 @@ export function WorkForm({ work, onSaved, onDeleted, onClose }: Props) {
                 <div className="field" data-field="cover">
                   <span className="f-label" id="wf-cover-l">Обложка</span>
                   <label className="pf-drop">
-                    <span className="work-cover" aria-hidden="true"><Cover cover={work?.cover ?? 'site-0'} preview={preview} /></span>
+                    <span className="work-cover" aria-hidden="true"><Cover cover={work?.cover ?? 'site-0'} preview={preview} drawing={drawing} /></span>
                     <span>
                       <b>{preview || (work && work.cover.startsWith('/media/')) ? 'Заменить обложку' : 'Загрузить обложку'}</b>
                       <span className="small">PNG, JPG или WebP до 4 МБ</span>

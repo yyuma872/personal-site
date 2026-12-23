@@ -19,8 +19,6 @@
   --accent-text: #5F78FF;
   --accent-soft: rgba(27, 52, 255, 0.28);
   --glow: rgba(27, 52, 255, 0.45);
-  --lime-hi: #2F49FF;
-  --lime-deep: #0A1590;
   --shade: rgba(0, 0, 0, 0.66);
   --tint-1: #0A0B14;
   --tint-2: #0A1034;
@@ -78,8 +76,6 @@
   --accent-text: #1B34FF;
   --accent-soft: rgba(27, 52, 255, 0.14);
   --glow: rgba(27, 52, 255, 0.22);
-  --lime-hi: #1B34FF;
-  --lime-deep: #0A1590;
   --shade: rgba(5, 5, 9, 0.4);
   --tint-1: #F7F7F8;
   --tint-2: #E6E6EA;
