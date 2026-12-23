@@ -16,9 +16,14 @@ export function heroRect(hero: HTMLElement): Rect | null {
   // Так макет и утверждён, поэтому отступ остаётся, а расчёт свободного места учитывает его.
   const shift = parseFloat(getComputedStyle(hero.querySelector('.big')!).marginTop) || 0
   const box = { x: width * at.x - 36 * cell, y: height * at.y - 24 * cell + shift, width: 72 * cell, height: 48 * cell }
-  const fit = fitFigure(box, freeSpace(hero, box))
+  // Сверху и снизу у рисунка по два-три пустых ряда из 48: они могут заходить на текст. У картинки полей нет.
+  const pad = hero.querySelector('.shot') ? 0 : cell * 2
+  const ink = { ...box, y: box.y + pad, height: box.height - pad * 2 }
+  const fit = fitFigure(ink, freeSpace(hero, ink))
+  if (!fit) return null
+  const k = fit.height / ink.height
   // координаты холста (и картинки): они уже сдвинуты отступом
-  return fit && { ...fit, y: fit.y - shift }
+  return { x: fit.x, width: fit.width, y: fit.y - pad * k - shift, height: box.height * k }
 }
 
 // Свободная полоса: на телефоне между заголовком и подписью, на компьютере над тем из них, что под фигурой.
