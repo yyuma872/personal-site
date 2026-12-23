@@ -146,6 +146,73 @@ describe('бот принимает музыку', () => {
     expect(await db.select().from(pages)).toEqual([])
   })
 
+  // Подготовленный файл, который владелец переслал боту (аудит плеера, находки 1–4).
+  const id3Frame = (id: string, data: Buffer) => {
+    const head = Buffer.alloc(10)
+    head.write(id, 0, 'latin1')
+    head.writeUInt32BE(data.length, 4)
+    return Buffer.concat([head, data])
+  }
+  const id3 = (frames: Buffer) => {
+    const n = frames.length
+    return Buffer.concat([Buffer.from([0x49, 0x44, 0x33, 3, 0, 0, (n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127]), frames])
+  }
+  const latin = (s: string) => Buffer.concat([Buffer.from([0]), Buffer.from(s, 'latin1')])
+  const apic = (image: Buffer) => id3Frame('APIC', Buffer.concat([Buffer.from([0]), Buffer.from('image/png\0', 'latin1'), Buffer.from([3, 0]), image]))
+  const asDocument = (body: Buffer, name = 'x.mp3', mime = 'audio/mpeg') => {
+    files = { d1: body }
+    return bot.handleUpdate(msg({ document: { file_id: 'd1', file_unique_id: `u-${name}`, file_name: name, mime_type: mime, file_size: body.length } }))
+  }
+
+  it('mp3-документ: название, исполнитель и обложка берутся из тегов', async () => {
+    await asDocument(Buffer.concat([id3(Buffer.concat([id3Frame('TIT2', latin('Song')), id3Frame('TPE1', latin('Band')), apic(await png())])), MP3]))
+    expect((await rows())[0]).toMatchObject({ title: 'Song', artist: 'Band', cover: true })
+  })
+
+  it('20 МБ байтов FF не занимают сервер разбором', async () => {
+    const id3FF = id3(Buffer.alloc(9 * 1024 * 1024, 0xff))
+    const head = { mp3: Buffer.from([0xff, 0xfb, 0x90, 0]), 'tag.mp3': id3FF, aac: Buffer.from([0xff, 0xf1, 0x50, 0x80]), flac: FLAC.subarray(0, 12), wav: Buffer.from('RIFF\xff\xff\xff\x01WAVE', 'latin1') }
+    for (const [ext, start] of Object.entries(head)) {
+      const at = performance.now()
+      await asDocument(Buffer.concat([start, Buffer.alloc(19 * 1024 * 1024 - start.length, 0xff)]), `x.${ext}`, `audio/${ext.endsWith('mp3') ? 'mpeg' : ext}`)
+      expect(performance.now() - at, ext).toBeLessThan(3000)
+    }
+    expect(await rows()).toHaveLength(5)
+  }, 30_000)
+
+  it('m4a больше предела разбора: теги читаются из начала и из конца файла', async () => {
+    const atom = (type: string, ...parts: Buffer[]) => {
+      const data = Buffer.concat(parts)
+      const head = Buffer.alloc(8)
+      head.writeUInt32BE(data.length + 8, 0)
+      head.write(type, 4, 'latin1')
+      return Buffer.concat([head, data])
+    }
+    const zero = (n: number) => Buffer.alloc(n)
+    const text = (type: string, s: string) => atom(type, atom('data', Buffer.from([0, 0, 0, 1, 0, 0, 0, 0]), Buffer.from(s)))
+    const hdlr = atom('hdlr', zero(8), Buffer.from('mdirappl'), zero(9))
+    const meta = atom('meta', zero(4), hdlr, atom('ilst', text('\xa9nam', 'Песня'), text('\xa9ART', 'Группа')))
+    const ftyp = atom('ftyp', Buffer.from('M4A \0\0\0\0M4A isom', 'latin1'))
+    const moov = atom('moov', atom('udta', meta))
+    const mdat = atom('mdat', zero(5 * 1024 * 1024))
+    await asDocument(Buffer.concat([ftyp, moov, mdat]), 'a.m4a', 'audio/mp4')
+    await asDocument(Buffer.concat([ftyp, mdat, moov]), 'b.m4a', 'audio/mp4')
+    expect((await rows()).map((r) => [r.title, r.artist])).toEqual([['Песня', 'Группа'], ['Песня', 'Группа']])
+  })
+
+  it('картинка-бомба и SVG в тегах отбрасываются, трек остаётся', async () => {
+    const bomb = await sharp({ create: { width: 9000, height: 9000, channels: 3, background: '#000' } }).png().toBuffer()
+    await asDocument(Buffer.concat([id3(apic(bomb)), MP3]), 'bomb.mp3')
+    await asDocument(Buffer.concat([id3(apic(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'))), MP3]), 'svg.mp3')
+    expect((await rows()).map((r) => r.cover)).toEqual([false, false])
+  })
+
+  it('нулевой байт в названии не ломает запись', async () => {
+    files = { a1: MP3 }
+    await bot.handleUpdate(msg({ audio: audio({ title: 'Пес\0ня', performer: '\0' }) }))
+    expect((await rows())[0]).toMatchObject({ title: 'Песня' })
+  })
+
   it('содержимое не похоже на формат: записи и файла нет', async () => {
     files = { a1: Buffer.from('это не музыка') }
     await bot.handleUpdate(msg({ audio: audio() }))

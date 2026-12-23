@@ -33,8 +33,37 @@ export type Incoming = {
   thumbnail?: Buffer | null
 }
 
+// Разбираем только начало файла: подготовленный файл на 20 МБ занимал бы сервер больше минуты (аудит плеера, находка 1).
+// mp3 и aac: ровно блок ID3, дальше библиотека ищет кадры побайтно. wav: тегов почти не бывает, не разбираем.
+// m4a: только блок moov, он бывает и в конце файла. Чего не нашли, берём из имени файла; длительность тогда даёт сообщение Telegram или сам плеер.
+const MAX_ID3 = 10 * 1024 * 1024
+const MAX_HEAD = 2 * 1024 * 1024
+function mp4Head(body: Buffer): Buffer | null {
+  const parts: Buffer[] = []
+  for (let at = 0, n = 0; n < 64 && at + 8 <= body.length; n++) {
+    const size = body.readUInt32BE(at)
+    const type = body.toString('latin1', at + 4, at + 8)
+    if (size < 8 || at + size > body.length) break
+    if (type === 'ftyp' || type === 'moov') parts.push(body.subarray(at, at + size))
+    if (type === 'moov') break
+    at += size
+  }
+  const head = Buffer.concat(parts)
+  return head.length <= MAX_HEAD ? head : null
+}
+function tagPart(body: Buffer, mimeType: string): Buffer | null {
+  if (mimeType === 'audio/wav') return null
+  if (mimeType === 'audio/mp4') return mp4Head(body)
+  if (mimeType !== 'audio/mpeg' && mimeType !== 'audio/aac') return body.subarray(0, MAX_HEAD)
+  if (body.length < 10 || body.toString('latin1', 0, 3) !== 'ID3') return null
+  const size = 10 + [6, 7, 8, 9].reduce((n, i) => n * 128 + (body[i] & 127), 0)
+  return size <= Math.min(body.length, MAX_ID3) ? body.subarray(0, size) : null
+}
+
 // Теги самого файла: у документа их нет в сообщении.
-async function fileTags(body: Buffer, mimeType: string) {
+async function fileTags(file: Buffer, mimeType: string) {
+  const body = tagPart(file, mimeType)
+  if (!body) return {}
   try {
     const { common, format } = await parseBuffer(body, { mimeType, size: body.length }, { duration: true })
     return { title: common.title, performer: common.artist, album: common.album, duration: format.duration, picture: common.picture?.[0]?.data }
@@ -43,7 +72,8 @@ async function fileTags(body: Buffer, mimeType: string) {
   }
 }
 
-const clean = (s: string | undefined) => s?.trim().slice(0, MAX_TEXT) ?? ''
+// Нулевой байт Postgres не примет, и Telegram слал бы сообщение снова и снова.
+const clean = (s: string | undefined) => s?.replaceAll('\u0000', '').trim().slice(0, MAX_TEXT) ?? ''
 
 export async function importAudio(input: Incoming): Promise<{ result: 'added'; title: string; artist: string } | { result: 'duplicate' } | { result: 'format' }> {
   const { body } = input
