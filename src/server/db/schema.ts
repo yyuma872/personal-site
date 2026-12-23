@@ -19,7 +19,9 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import { LEAD_STATUSES } from '../../lib/dashboard/leads'
 import { PAGE_KINDS, SECRET_TITLE } from '../../lib/kb'
+import { LEAD_KINDS } from '../../lib/leads'
 import { PROJECT_STATUSES, STAGE_STATUSES } from '../../lib/projects/types'
 import type { Wrap } from '../../lib/vault/crypto'
 import { user } from './auth-schema'
@@ -349,3 +351,31 @@ export const playlistTracks = pgTable(
   },
   (t) => [primaryKey({ columns: [t.playlistId, t.trackId] }), index('playlist_tracks_track_idx').on(t.trackId)],
 )
+
+// Заявки с формы на главной. Персональные данные: имя, контакт, задача; IP здесь нет. Хранятся, пока владелец не удалит.
+export const leadKind = pgEnum('lead_kind', LEAD_KINDS)
+export const leadStatus = pgEnum('lead_status', LEAD_STATUSES)
+
+export const leads = pgTable(
+  'leads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: leadKind('kind').notNull(),
+    name: text('name').notNull(),
+    contact: text('contact').notNull(),
+    task: text('task').notNull().default(''),
+    locale: text('locale').$type<'ru' | 'en'>().notNull(),
+    consentAt: timestamp('consent_at', { withTimezone: true }).notNull(),
+    consentVersion: text('consent_version').notNull(), // CONSENT_VERSION в src/server/leads-intake.ts
+    status: leadStatus('status').notNull().default('new'),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [check('leads_locale_check', sql`${t.locale} in ('ru', 'en')`), index('leads_created_idx').on(t.createdAt)],
+)
+
+// Счётчики лимита формы: key — HMAC адреса с секретом (или 'all'), строка живёт до reset_at (час).
+export const leadHits = pgTable('lead_hits', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull().default(1),
+  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+})
