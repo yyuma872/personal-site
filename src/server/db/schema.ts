@@ -322,7 +322,6 @@ export const tracks = pgTable(
     duration: real('duration').notNull().default(0), // секунды
     size: integer('size').notNull(),
     mime: text('mime').notNull(),
-    liked: boolean('liked').notNull().default(false),
     cover: boolean('cover').notNull().default(false),
     wave: bytea('wave'), // формат src/lib/music/wave.ts
     tgFileId: text('tg_file_id'),

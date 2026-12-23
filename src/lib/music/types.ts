@@ -15,7 +15,6 @@ export type Track = {
   duration: number // секунды
   size: number
   mime: string
-  liked: boolean
   cover: boolean
   hasWave: boolean
   source: 'web' | 'bot'

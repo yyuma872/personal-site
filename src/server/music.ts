@@ -26,7 +26,7 @@ const PUT_TTL = 3600
 
 const trackColumns = {
   id: tracks.id, title: tracks.title, artist: tracks.artist, album: tracks.album, duration: tracks.duration,
-  size: tracks.size, mime: tracks.mime, liked: tracks.liked, cover: tracks.cover, source: tracks.source,
+  size: tracks.size, mime: tracks.mime, cover: tracks.cover, source: tracks.source,
   hasWave: sql<boolean>`${tracks.wave} is not null`, createdAt: tracks.createdAt, updatedAt: tracks.updatedAt,
 }
 const isReady = (id: string) => and(eq(tracks.id, id), eq(tracks.status, 'ready'))
@@ -173,14 +173,6 @@ export async function updateTrack(id: unknown, input: unknown): Promise<{ ok: tr
   if (!tid.success || !fields.success) return fail('Проверьте название, исполнителя и альбом.')
   const track = await patchTrack(tid.data, fields.data)
   return track ? { ok: true, track } : fail(NO_TRACK)
-}
-
-export async function setLiked(id: unknown, liked: unknown): Promise<Ok> {
-  await requireOwner()
-  const tid = trackId.safeParse(id)
-  const value = z.boolean().safeParse(liked)
-  if (!tid.success || !value.success) return fail(BAD)
-  return (await patchTrack(tid.data, { liked: value.data })) ? OK : fail(NO_TRACK)
 }
 
 export async function deleteTrack(id: unknown): Promise<Ok> {

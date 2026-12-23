@@ -1,5 +1,5 @@
 {
-  "id": "4114b0de-ebc6-4147-a2c0-fe0f5ecfb3d4",
+  "id": "668953f2-4d5b-49ba-87da-4e8ea7746eae",
   "prevId": "7cae2086-0ea9-4537-be9e-4c914856810f",
   "version": "7",
   "dialect": "postgresql",
@@ -1297,13 +1297,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "liked": {
-          "name": "liked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "cover": {
           "name": "cover",

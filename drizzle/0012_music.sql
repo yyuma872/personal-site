@@ -23,7 +23,6 @@ CREATE TABLE "tracks" (
 	"duration" real DEFAULT 0 NOT NULL,
 	"size" integer NOT NULL,
 	"mime" text NOT NULL,
-	"liked" boolean DEFAULT false NOT NULL,
 	"cover" boolean DEFAULT false NOT NULL,
 	"wave" "bytea",
 	"tg_file_id" text,

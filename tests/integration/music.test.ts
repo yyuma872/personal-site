@@ -90,7 +90,7 @@ describe('охрана', () => {
     const calls = [
       () => music.listTracks(), () => music.startUpload({ name: 'a.wav', size: 1, mime: '' }), () => music.finishUpload(t.id, meta()),
       () => music.setCover(new FormData()), () => music.setWave(t.id, new Uint8Array()), () => music.getWave(t.id),
-      () => music.updateTrack(t.id, meta()), () => music.setLiked(t.id, true), () => music.deleteTrack(t.id), () => music.musicUsage(),
+      () => music.updateTrack(t.id, meta()), () => music.deleteTrack(t.id), () => music.musicUsage(),
       () => music.listPlaylists(), () => music.createPlaylist('x'), () => music.renamePlaylist(NOPE, 'x'), () => music.deletePlaylist(NOPE),
       () => music.reorderPlaylists([]), () => music.addToPlaylist(NOPE, t.id), () => music.removeFromPlaylist(NOPE, t.id),
       () => music.reorderPlaylist(NOPE, []),
@@ -138,7 +138,7 @@ describe('загрузка', () => {
 
   it('finishUpload делает трек готовым; повтор отвечает тем же', async () => {
     const t = await ready({ title: '  Имя  ', album: 'Альбом' })
-    expect(t).toMatchObject({ title: 'Имя', artist: 'Автор', album: 'Альбом', duration: 12.5, liked: false, cover: false, hasWave: false, source: 'web' })
+    expect(t).toMatchObject({ title: 'Имя', artist: 'Автор', album: 'Альбом', duration: 12.5, cover: false, hasWave: false, source: 'web' })
     expect(Object.keys(t)).not.toContain('wave')
     expect(await music.finishUpload(t.id, meta())).toMatchObject({ ok: true, track: { id: t.id, title: 'Имя' } })
     expect(await music.listTracks()).toEqual([t])
@@ -337,14 +337,12 @@ describe('обложка и волна', () => {
 })
 
 describe('треки', () => {
-  it('изменение, избранное, занятое место', async () => {
+  it('изменение, занятое место', async () => {
     const t = await ready()
     expect(await music.updateTrack(t.id, { title: 'Новое', artist: '', album: 'А' })).toMatchObject({ ok: true, track: { title: 'Новое', artist: '', album: 'А' } })
     expect(await music.updateTrack(t.id, { title: ' ', artist: '', album: '' })).toMatchObject({ ok: false })
     expect(await music.updateTrack(NOPE, meta())).toMatchObject({ ok: false })
-    expect(await music.setLiked(t.id, true)).toEqual({ ok: true })
-    expect((await music.listTracks())[0]).toMatchObject({ title: 'Новое', liked: true })
-    expect(await music.setLiked(t.id, 'да')).toMatchObject({ ok: false })
+    expect((await music.listTracks())[0]).toMatchObject({ title: 'Новое' })
     await start()
     expect(await music.musicUsage()).toEqual({ tracks: 1, bytes: WAV.length })
   })
