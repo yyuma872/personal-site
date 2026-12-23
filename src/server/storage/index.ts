@@ -5,7 +5,7 @@ import { createFsStorage } from './fs'
 import { createS3Storage } from './s3'
 import type { Storage } from './types'
 
-export type { Storage } from './types'
+export { isFsStorage, type FsStorage, type SignedRequest, type Storage } from './types'
 
 type S3Env = Extract<Env, { STORAGE_DRIVER: 's3' }>
 
@@ -16,6 +16,9 @@ export function s3ClientConfig(env: S3Env): S3ClientConfig {
     region: env.S3_REGION,
     forcePathStyle: true,
     credentials: { accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY },
+    // По умолчанию SDK подписывает в presigned PUT контрольную сумму пустого тела, и R2 отклонит настоящий файл.
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
   }
 }
 

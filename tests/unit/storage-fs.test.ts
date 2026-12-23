@@ -98,3 +98,58 @@ describe('assertStorageKey', () => {
     expect(() => assertStorageKey(key)).toThrow(/ключ/)
   })
 })
+
+const chunks = async function* (...parts: number[][]) {
+  for (const p of parts) yield Uint8Array.from(p)
+}
+const text = async (s: ReadableStream) => Buffer.from(await new Response(s).arrayBuffer())
+
+describe('fs-хранилище: большие файлы', () => {
+  it('подписывать нечем: presignPut и presignGet дают null', async () => {
+    const s = createFsStorage(root)
+    expect(await s.presignPut('a', { contentType: 'audio/mpeg', size: 1, expires: 60 })).toBeNull()
+    expect(await s.presignGet('a', { expires: 60 })).toBeNull()
+  })
+
+  it('head и getRange', async () => {
+    const s = createFsStorage(root)
+    expect(await s.head('a/none')).toBeNull()
+    await s.put('a/x', BODY, 'x/y')
+    expect(await s.head('a/x')).toEqual({ size: 6 })
+    expect([...(await s.getRange('a/x', 1, 3))]).toEqual([1, 2, 250])
+    expect([...(await s.getRange('a/x', 4, 100))]).toEqual([251, 252])
+  })
+
+  it('stream отдаёт кусок файла, большой файл приходит частями, отмена не ломает', async () => {
+    const s = createFsStorage(root)
+    const big = Buffer.alloc(200_000, 7)
+    await s.put('a/big', big, 'x/y')
+    expect((await text(await s.stream('a/big', 10, 150_009))).length).toBe(150_000)
+    const reader = (await s.stream('a/big', 0, big.length - 1)).getReader()
+    expect((await reader.read()).value!.length).toBeLessThanOrEqual(64 * 1024)
+    await reader.cancel()
+    await expect(s.stream('a/none', 0, 1)).rejects.toThrow()
+  })
+
+  it('write пишет поток только точного размера и не оставляет временных файлов', async () => {
+    const s = createFsStorage(root)
+    expect(await s.write('a/x', chunks([1, 2], [3]), 3)).toBe('ok')
+    expect([...(await s.get('a/x'))]).toEqual([1, 2, 3])
+    expect(await s.write('a/y', chunks([1, 2], [3]), 2)).toBe('size')
+    expect(await s.write('a/y', chunks([1]), 2)).toBe('size')
+    expect(await s.write('a/y', null, 2)).toBe('size')
+    expect(await s.write('a/x', chunks([9, 9, 9]), 3, async () => false)).toBe('rejected')
+    expect([...(await s.get('a/x'))]).toEqual([1, 2, 3])
+    expect((await stat(path.join(root, 'a/x'))).mode & 0o777).toBe(0o600)
+    expect(await readdir(path.join(root, 'a'))).toEqual(['x'])
+  })
+
+  it('новые методы тоже проверяют ключ', async () => {
+    const s = createFsStorage(root)
+    await expect(s.head('../a')).rejects.toThrow(/ключ/)
+    await expect(s.getRange('../a', 0, 1)).rejects.toThrow(/ключ/)
+    await expect(s.stream('../a', 0, 1)).rejects.toThrow(/ключ/)
+    await expect(s.write('../a', chunks([1]), 1)).rejects.toThrow(/ключ/)
+    expect(await readdir(root)).toEqual([])
+  })
+})

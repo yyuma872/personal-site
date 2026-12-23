@@ -1,5 +1,6 @@
-import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { describe, expect, it, vi } from 'vitest'
+import { s3ClientConfig } from '@/server/storage'
 import { createS3Storage } from '@/server/storage/s3'
 
 // Свой мок send: сеть не используется, проверяем команды и их параметры.
@@ -85,5 +86,59 @@ describe('s3-хранилище', () => {
     await expect(s.get('/a')).rejects.toThrow(/ключ/)
     await expect(s.delete('a//b')).rejects.toThrow(/ключ/)
     expect(client.send).not.toHaveBeenCalled()
+  })
+})
+
+describe('s3-хранилище: большие файлы', () => {
+  // Настоящий клиент: подпись считается локально, сеть не нужна.
+  const signer = () =>
+    createS3Storage({
+      client: new S3Client(
+        s3ClientConfig({
+          STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://acc.r2.test', S3_REGION: 'auto', S3_BUCKET: 'docs',
+          S3_ACCESS_KEY_ID: 'AKTEST', S3_SECRET_ACCESS_KEY: 'sk-test',
+        } as Parameters<typeof s3ClientConfig>[0]),
+      ),
+      bucket: 'docs',
+    })
+
+  it('presignPut: размер и тип в подписи, без контрольной суммы пустого тела', async () => {
+    const req = await signer().presignPut('private/music/a/audio', { contentType: 'audio/mpeg', size: 1234, expires: 900 })
+    const url = new URL(req!.url)
+    expect(req).toMatchObject({ method: 'PUT', headers: { 'Content-Type': 'audio/mpeg' } })
+    expect(url.origin + url.pathname).toBe('https://acc.r2.test/docs/private/music/a/audio')
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;content-type;host')
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('900')
+    expect(req!.url.toLowerCase()).not.toContain('checksum')
+    expect(req!.url).not.toContain('sk-test')
+  })
+
+  it('presignGet: срок, тип ответа и имя файла', async () => {
+    const url = new URL((await signer().presignGet('private/music/a/audio', { expires: 21600, contentType: 'audio/flac', filename: 'Песня "1".flac' }))!)
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('21600')
+    expect(url.searchParams.get('response-content-type')).toBe('audio/flac')
+    expect(url.searchParams.get('response-content-disposition')).toBe("attachment; filename*=UTF-8''%D0%9F%D0%B5%D1%81%D0%BD%D1%8F%20%221%22.flac")
+    expect(url.search.toLowerCase()).not.toContain('checksum')
+  })
+
+  it('head возвращает размер, отсутствующий объект null, чужая ошибка пробрасывается', async () => {
+    const client = mockClient(() => ({ ContentLength: 42 }))
+    expect(await createS3Storage({ client, bucket: 'docs' }).head('a')).toEqual({ size: 42 })
+    expect(client.send.mock.calls[0][0]).toBeInstanceOf(HeadObjectCommand)
+    const fail = (name: string, status: number) =>
+      createS3Storage({
+        client: mockClient(() => {
+          throw Object.assign(new Error(name), { name, $metadata: { httpStatusCode: status } })
+        }),
+        bucket: 'docs',
+      })
+    expect(await fail('NotFound', 404).head('a')).toBeNull()
+    await expect(fail('AccessDenied', 403).head('a')).rejects.toThrow('AccessDenied')
+  })
+
+  it('getRange просит только нужные байты', async () => {
+    const client = mockClient(() => ({ Body: { transformToByteArray: async () => new Uint8Array(BODY) } }))
+    await createS3Storage({ client, bucket: 'docs' }).getRange('a', 0, 15)
+    expect((client.send.mock.calls[0][0] as GetObjectCommand).input).toEqual({ Bucket: 'docs', Key: 'a', Range: 'bytes=0-15' })
   })
 })
