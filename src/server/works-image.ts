@@ -17,3 +17,8 @@ export async function toPublicWebp(bytes: Buffer): Promise<Buffer> {
     throw new Error('не удалось прочитать картинку')
   }
 }
+
+// Обложка трека: квадрат, лишнее по краям отрезается. Метаданные так же не переносятся.
+export async function toCoverWebp(bytes: Buffer): Promise<Buffer> {
+  return sharp(bytes, { failOn: 'error' }).rotate().resize(800, 800, { fit: 'cover' }).webp({ quality: 82 }).toBuffer()
+}

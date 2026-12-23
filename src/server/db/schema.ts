@@ -11,6 +11,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  real,
   smallint,
   text,
   timestamp,
@@ -305,3 +306,47 @@ export const projectSync = pgTable('project_sync', {
   openIssues: integer('open_issues'),
   openPulls: integer('open_pulls'),
 })
+
+// Музыка. Файл лежит в private/music/<id>/audio, обложка в private/music/<id>/cover.webp.
+// pending: адрес для загрузки выдан, файл ещё не проверен; старше суток убирает daily cron.
+export const trackStatus = pgEnum('track_status', ['pending', 'ready'])
+export const trackSource = pgEnum('track_source', ['web', 'bot'])
+
+export const tracks = pgTable(
+  'tracks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    artist: text('artist').notNull().default(''),
+    album: text('album').notNull().default(''),
+    duration: real('duration').notNull().default(0), // секунды
+    size: integer('size').notNull(),
+    mime: text('mime').notNull(),
+    liked: boolean('liked').notNull().default(false),
+    cover: boolean('cover').notNull().default(false),
+    wave: bytea('wave'), // формат src/lib/music/wave.ts
+    tgFileId: text('tg_file_id'),
+    tgUniqueId: text('tg_unique_id').unique(),
+    status: trackStatus('status').notNull().default('pending'),
+    source: trackSource('source').notNull().default('web'),
+    ...timestamps,
+  },
+  (t) => [check('tracks_size_check', sql`${t.size} between 1 and 104857600`)],
+)
+
+export const playlists = pgTable('playlists', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  position: integer('position').notNull().default(0),
+  ...timestamps,
+})
+
+export const playlistTracks = pgTable(
+  'playlist_tracks',
+  {
+    playlistId: uuid('playlist_id').notNull().references(() => playlists.id, { onDelete: 'cascade' }),
+    trackId: uuid('track_id').notNull().references(() => tracks.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.playlistId, t.trackId] }), index('playlist_tracks_track_idx').on(t.trackId)],
+)
