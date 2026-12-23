@@ -1,5 +1,5 @@
 // Виджеты главной панели. Порядок массива = порядок показа, у каждого блока свой размер (таблица dashboard_layout).
-export const WIDGET_IDS = ['orderClicks', 'botStatus', 'quickUpload', 'recentDocs', 'recentNotes'] as const
+export const WIDGET_IDS = ['orderClicks', 'botStatus', 'quickUpload', 'recentDocs', 'recentNotes', 'player'] as const
 export type WidgetId = (typeof WIDGET_IDS)[number]
 
 // S 1×1, M 2×1, L 2×2 клетки.
@@ -13,10 +13,12 @@ export const WIDGETS: Record<WidgetId, { title: string; short: string; size: Wid
   quickUpload: { title: 'Быстрая загрузка', short: 'Загрузка', size: 'S', desc: 'Положить документ в хранилище' },
   recentDocs: { title: 'Последние документы', short: 'Документы', size: 'M', desc: 'Что загружено недавно' },
   recentNotes: { title: 'Последние заметки', short: 'Заметки', size: 'M', desc: 'Что записано недавно' },
+  player: { title: 'Плеер', short: 'Музыка', size: 'M', desc: 'Что играет и кнопки' },
 }
 
 export const tileOf = (id: WidgetId): Tile => ({ id, size: WIDGETS[id].size })
-export const DEFAULT_LAYOUT: Tile[] = WIDGET_IDS.map(tileOf)
+// Плеер добавляют сами через «Добавить блок».
+export const DEFAULT_LAYOUT: Tile[] = WIDGET_IDS.filter((id) => id !== 'player').map(tileOf)
 
 // Из БД может прийти что угодно (старая расстановка из строк, ручная правка): неизвестное и повторы отбрасываем.
 export function sanitizeLayout(raw: unknown): Tile[] {

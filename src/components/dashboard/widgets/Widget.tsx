@@ -5,6 +5,7 @@ import type { ClicksData } from '@/lib/dashboard/clicks'
 import type { BotStatusView } from '@/server/bot/status'
 import type { DocItem } from '@/lib/documents'
 import { WIDGETS, type WidgetId, type WidgetSize } from '@/lib/dashboard/layout'
+import { PlayerWidget } from '@/components/dashboard/music/PlayerWidget'
 import { BotStatus } from './BotStatus'
 import { OrderClicks } from './OrderClicks'
 import { QuickUpload } from './QuickUpload'
@@ -37,6 +38,7 @@ export function Widget({ id, size, editing, clicks, docs, docsTotal, notes, note
             {id === 'quickUpload' && <QuickUpload size={size} docs={docs} />}
             {id === 'recentDocs' && <RecentDocs docs={docs} total={docsTotal} size={size} />}
             {id === 'recentNotes' && <RecentNotes notes={notes} total={notesTotal} size={size} />}
+            {id === 'player' && <PlayerWidget size={size} />}
           </div>
         </section>
         {editing && (

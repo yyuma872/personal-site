@@ -126,6 +126,28 @@
   .shell-link:not([aria-current="page"]):hover, .shell-settings:hover { background: var(--fill); }
 }
 .shell-foot { position: relative; margin-top: auto; }
+.shell-more { display: none; }
+/* Небольшое окно на <dialog>: музыка и шторка «Ещё». */
+.mu-dialog { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--bg-raised); color: var(--ink); box-shadow: var(--shadow-2); overscroll-behavior: contain; }
+.mu-dialog::backdrop { background: var(--shade); }
+.mu-dialog[open] { animation: mu-pop .2s var(--ease-out); }
+@keyframes mu-pop { from { opacity: 0; transform: scale(.96); } }
+.mu-dialog-body { display: grid; gap: 16px; padding: 22px; }
+.mu-dialog h2 { font-size: 1.125rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.mu-dialog .field .input { font-size: 1rem; }
+@media (prefers-reduced-motion: reduce) { .mu-dialog[open] { animation: none; } }
+/* Шторка «Ещё» (только телефон). */
+.mu-dialog.more-sheet { width: calc(100vw - 16px); max-width: 480px; margin: auto auto calc(8px + env(safe-area-inset-bottom)); border-radius: var(--r-l); }
+.more-nav { display: grid; gap: 2px; }
+.more-link { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 12px; border-radius: 14px; color: var(--ink); text-decoration: none; font-weight: 600; }
+.more-link .l-short { display: none; }
+.more-link svg { color: var(--ink-2); }
+.more-link[aria-current="page"] { background: var(--line); }
+.more-link[aria-current="page"] svg { color: var(--accent-text); }
+/* Мини-плеер: отступ, чтобы он ничего не закрывал. */
+.app { --pl-left: calc(var(--sb-w) + 2 * var(--sb-inset) + 12px); }
+.app:has(.pl-mini) .shell-main { padding-bottom: 132px; }
+.app:has(.pl-mini) .kb-tree { max-height: calc(100dvh - 160px); }
 .shell-settings[aria-expanded="true"] { background: var(--fill); }
 .shell-main { min-height: 100dvh; margin-left: calc(var(--sb-w) + 2 * var(--sb-inset)); padding: 40px clamp(24px, 3.2vw, 48px) 64px; }
 /* Узкое окно и планшет: меню сжато до иконок, название появляется подсказкой. */
@@ -152,8 +174,11 @@
     flex-direction: row; gap: 0; padding: 6px; border-radius: 26px;
   }
   .shell-brand { display: none; }
-  .shell-nav { flex: 5; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .shell-foot { flex: 1; margin: 0; }
+  .shell-nav { flex: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .shell-foot, .shell-nav .in-more { display: none; }
+  .shell-more { display: flex; }
+  .shell-link[data-current] { color: var(--ink); }
+  .shell-link[data-current] svg { color: var(--accent-text); }
   .shell-link, .shell-settings {
     flex-direction: column; justify-content: center; gap: 4px; min-height: 54px; padding: 0 2px; border-radius: 20px;
     font-size: .6875rem; font-weight: 600; text-align: center;
@@ -163,11 +188,12 @@
   .shell-link[aria-current="page"] { color: var(--ink); }
   .shell-link[aria-current="page"]::before { display: none; }
   .shell-main { margin-left: 0; padding: 20px 16px calc(104px + env(safe-area-inset-bottom)); }
+  .app:has(.pl-mini) .shell-main { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
 }
-/* Шесть вкладок на узком телефоне: мельче подпись и меньше полей, названия целиком. */
+/* Узкий телефон: меньше полей, названия вкладок целиком. */
 @media (max-width: 420px) {
   .shell-sidebar { left: 6px; right: 6px; padding-inline: 3px; }
-  .shell-link, .shell-settings { padding: 0; font-size: .625rem; letter-spacing: -0.01em; }
+  .shell-link { padding: 0; }
 }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 28px; }
 .page-head .label { margin-bottom: 10px; white-space: nowrap; }
@@ -405,3 +431,7 @@
 }
 .shell-brand small { overflow-wrap: anywhere; }
 .w-M .w-empty { margin-block: auto; justify-items: center; text-align: center; }
+
+/* Всплывающие сообщения разделов поднимаются над мини-плеером. */
+.app:has(.pl-mini) :is(.toast, .pf-toast) { bottom: 108px; }
+@media (max-width: 760px) { .app:has(.pl-mini) :is(.toast, .pf-toast) { bottom: calc(160px + env(safe-area-inset-bottom)); } }
