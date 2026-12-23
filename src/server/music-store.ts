@@ -1,8 +1,9 @@
 import 'server-only'
-import { and, eq, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import type { Playlist, Track } from '@/lib/music/types'
 import { getDb } from './db/client'
-import { tracks } from './db/schema'
+import { playlists, tracks } from './db/schema'
 import { getStorage } from './storage'
 
 // БД и хранилище без проверки прав: вызывают actions владельца, маршруты и cron.
@@ -19,6 +20,32 @@ export async function findTrack(id: unknown) {
     .from(tracks)
     .where(eq(tracks.id, parsed.data))
   return row ?? null
+}
+
+export const trackColumns = {
+  id: tracks.id, title: tracks.title, artist: tracks.artist, album: tracks.album, duration: tracks.duration,
+  size: tracks.size, mime: tracks.mime, cover: tracks.cover, source: tracks.source,
+  hasWave: sql<boolean>`${tracks.wave} is not null`, createdAt: tracks.createdAt, updatedAt: tracks.updatedAt,
+}
+
+export const readyTracks = (): Promise<Track[]> =>
+  getDb().select(trackColumns).from(tracks).where(eq(tracks.status, 'ready')).orderBy(desc(tracks.createdAt), asc(tracks.id))
+
+export const playlistColumns = {
+  id: playlists.id,
+  name: playlists.name,
+  position: playlists.position,
+  // Имена колонок написаны явно: внутри подзапроса drizzle не добавляет имя таблицы.
+  trackIds: sql<string[]>`array(select t.track_id::text from playlist_tracks t where t.playlist_id = playlists.id order by t.position, t.track_id)`,
+}
+
+export const allPlaylists = (): Promise<Playlist[]> => getDb().select(playlistColumns).from(playlists).orderBy(asc(playlists.position), asc(playlists.createdAt))
+
+export async function trackWave(id: unknown): Promise<Uint8Array | null> {
+  const parsed = trackId.safeParse(id)
+  if (!parsed.success) return null
+  const [row] = await getDb().select({ wave: tracks.wave }).from(tracks).where(and(eq(tracks.id, parsed.data), eq(tracks.status, 'ready')))
+  return row?.wave ? new Uint8Array(row.wave) : null
 }
 
 export async function removeFiles(id: string): Promise<void> {

@@ -1,6 +1,6 @@
 'use server'
 
-import { and, asc, count, desc, eq, sql, sum } from 'drizzle-orm'
+import { and, asc, count, eq, sql, sum } from 'drizzle-orm'
 import { z } from 'zod'
 import { audioMime, sniffAudio, titleFromName } from '@/lib/music/files'
 import { MAX_AUDIO_BYTES, MAX_COVER_BYTES, MAX_PLAYLIST_NAME, MAX_TEXT, type Playlist, type Track } from '@/lib/music/types'
@@ -9,7 +9,8 @@ import { sniffImage } from '@/lib/works'
 import { getDb } from './db/client'
 import { playlists, playlistTracks, tracks } from './db/schema'
 import { requireOwner } from './guard'
-import { coverKey, findTrack, logStorageError, removeFiles, removeTrack, trackId, trackKey } from './music-store'
+import { allPlaylists, coverKey, findTrack, logStorageError, readyTracks, removeFiles, removeTrack, trackColumns, trackId, trackKey, trackWave } from './music-store'
+import { sendTrack } from './music-send'
 import { getStorage, type SignedRequest } from './storage'
 import { toCoverWebp } from './works-image'
 
@@ -24,11 +25,6 @@ const NO_TRACK = 'Трек не найден.'
 const NO_PLAYLIST = 'Плейлист не найден.'
 const PUT_TTL = 3600
 
-const trackColumns = {
-  id: tracks.id, title: tracks.title, artist: tracks.artist, album: tracks.album, duration: tracks.duration,
-  size: tracks.size, mime: tracks.mime, cover: tracks.cover, source: tracks.source,
-  hasWave: sql<boolean>`${tracks.wave} is not null`, createdAt: tracks.createdAt, updatedAt: tracks.updatedAt,
-}
 const isReady = (id: string) => and(eq(tracks.id, id), eq(tracks.status, 'ready'))
 
 async function readyTrack(id: string): Promise<Track | undefined> {
@@ -43,7 +39,7 @@ async function patchTrack(id: string, values: Partial<typeof tracks.$inferInsert
 
 export async function listTracks(): Promise<Track[]> {
   await requireOwner()
-  return getDb().select(trackColumns).from(tracks).where(eq(tracks.status, 'ready')).orderBy(desc(tracks.createdAt), asc(tracks.id))
+  return readyTracks()
 }
 
 export async function musicUsage(): Promise<{ tracks: number; bytes: number }> {
@@ -138,7 +134,7 @@ export async function setCover(form: FormData): Promise<{ ok: true; track: Track
   }
   if (!(await readyTrack(id))) return fail(NO_TRACK)
   await getStorage().put(coverKey(id), webp, 'image/webp')
-  const track = await patchTrack(id, { cover: true })
+  const track = await patchTrack(id, { cover: true, tgFileId: null })
   if (track) return { ok: true, track }
   await getStorage().delete(coverKey(id))
   return fail(NO_TRACK)
@@ -158,10 +154,7 @@ export async function setWave(id: unknown, bytes: unknown): Promise<Ok> {
 
 export async function getWave(id: unknown): Promise<Uint8Array | null> {
   await requireOwner()
-  const tid = trackId.safeParse(id)
-  if (!tid.success) return null
-  const [row] = await getDb().select({ wave: tracks.wave }).from(tracks).where(isReady(tid.data))
-  return row?.wave ? new Uint8Array(row.wave) : null
+  return trackWave(id)
 }
 
 // ----- Треки -----
@@ -171,7 +164,7 @@ export async function updateTrack(id: unknown, input: unknown): Promise<{ ok: tr
   const tid = trackId.safeParse(id)
   const fields = names.safeParse(input)
   if (!tid.success || !fields.success) return fail('Проверьте название, исполнителя и альбом.')
-  const track = await patchTrack(tid.data, fields.data)
+  const track = await patchTrack(tid.data, { ...fields.data, tgFileId: null })
   return track ? { ok: true, track } : fail(NO_TRACK)
 }
 
@@ -188,24 +181,25 @@ export async function deleteTrack(id: unknown): Promise<Ok> {
   return OK
 }
 
+// ----- Telegram -----
+
+export async function sendToChat(id: unknown): Promise<Ok> {
+  await requireOwner()
+  const res = await sendTrack(id)
+  return res.ok ? OK : fail(res.error)
+}
+
 // ----- Плейлисты -----
 
 const playlistId = z.string().uuid()
 const playlistName = z.string().trim().min(1).max(MAX_PLAYLIST_NAME)
 const idList = z.array(z.string().uuid()).max(5000)
-const playlistColumns = {
-  id: playlists.id,
-  name: playlists.name,
-  position: playlists.position,
-  // Имена колонок написаны явно: внутри подзапроса drizzle не добавляет имя таблицы.
-  trackIds: sql<string[]>`array(select t.track_id::text from playlist_tracks t where t.playlist_id = playlists.id order by t.position, t.track_id)`,
-}
 const sameSet = (a: string[], b: string[]) => a.length === b.length && new Set(a).size === a.length && a.every((x) => b.includes(x))
 const STALE = 'Список изменился. Обновите страницу.'
 
 export async function listPlaylists(): Promise<Playlist[]> {
   await requireOwner()
-  return getDb().select(playlistColumns).from(playlists).orderBy(asc(playlists.position), asc(playlists.createdAt))
+  return allPlaylists()
 }
 
 export async function createPlaylist(name: unknown): Promise<{ ok: true; playlist: Playlist } | Fail> {

@@ -20,6 +20,17 @@ export function audioMime(name: string, declared: string): string | null {
   return type && (!declared || type[1].includes(declared.toLowerCase())) ? type[0] : null
 }
 
+// Файл из Telegram: имя и тип бывают не те или пустые. Кандидаты по типу и по расширению, дальше решает sniffAudio.
+export function audioCandidates(name: string, declared: string): string[] {
+  const type = declared.toLowerCase()
+  const generic = !type || type === 'application/octet-stream'
+  if (!generic && !type.startsWith('audio/') && type !== 'application/ogg') return []
+  const byType = Object.values(TYPES).find(([, list]) => !generic && list.includes(type))?.[0]
+  // .mp4 без аудиотипа это обычно видео.
+  const byName = generic && /\.mp4$/i.test(name) ? null : audioMime(name, '')
+  return [...new Set([byType, byName].filter((m): m is string => !!m))]
+}
+
 export const titleFromName = (name: string) => name.replace(/\.[^.]*$/, '').trim().slice(0, MAX_TEXT) || 'Без названия'
 
 const at = (b: Uint8Array, text: string, offset = 0) => [...text].every((c, i) => b[offset + i] === c.charCodeAt(0))
