@@ -43,3 +43,10 @@ export function sniffAudio(b: Uint8Array, mime: string): boolean {
       return false
   }
 }
+
+// Без тегов: имя файла вида «Исполнитель - Название».
+export function metaFromName(name: string): { artist: string; title: string } {
+  const [artist, ...rest] = titleFromName(name).split(' - ')
+  const title = rest.join(' - ').trim()
+  return title && artist.trim() ? { artist: artist.trim(), title } : { artist: '', title: titleFromName(name) }
+}

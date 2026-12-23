@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { audioMime, sniffAudio, titleFromName } from '@/lib/music/files'
+import { audioMime, sniffAudio, titleFromName, metaFromName } from '@/lib/music/files'
 
 const bytes = (s: string) => Uint8Array.from(Buffer.from(s, 'latin1'))
 
@@ -62,5 +62,14 @@ describe('titleFromName', () => {
     expect(titleFromName('Кино - Группа крови.mp3')).toBe('Кино - Группа крови')
     expect(titleFromName('.mp3')).toBe('Без названия')
     expect(titleFromName('a'.repeat(300) + '.mp3')).toHaveLength(200)
+  })
+})
+
+describe('metaFromName', () => {
+  it('«Исполнитель - Название» из имени файла', () => {
+    expect(metaFromName('Линия 9 - Город без карты.mp3')).toEqual({ artist: 'Линия 9', title: 'Город без карты' })
+    expect(metaFromName('A - B - C.flac')).toEqual({ artist: 'A', title: 'B - C' })
+    expect(metaFromName('Ночной-деплой.wav')).toEqual({ artist: '', title: 'Ночной-деплой' })
+    expect(metaFromName(' - .mp3')).toEqual({ artist: '', title: '-' })
   })
 })
