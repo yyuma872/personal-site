@@ -44,3 +44,10 @@ describe('клики по дням Asia/Almaty', () => {
     expect(fillClicks([{ day: '2026-12-14', count: 5 }, { day: '2026-12-01', count: 9 }], days)).toEqual([0, 0, 5])
   })
 })
+
+describe('блок «Плеер»', () => {
+  it('в расстановку по умолчанию не входит, добавленный сохраняется', () => {
+    expect(DEFAULT_LAYOUT.map((t) => t.id)).not.toContain('player')
+    expect(sanitizeLayout([{ id: 'player', size: 'L' }])).toEqual([{ id: 'player', size: 'L' }])
+  })
+})

@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+// Схема работает и в форме кабинета: без jitless zod пробует eval, и браузер пишет нарушение CSP.
+z.config({ jitless: true })
+
 // Общее для сервера и кабинета: правила полей, сигнатуры картинок, ключи хранилища.
 
 export const WORK_TYPES = ['web', 'bot', 'app', 'panel'] as const

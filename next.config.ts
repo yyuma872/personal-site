@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
-import { commonHeaders, publicCsp, tmaCsp } from './src/config/security-headers'
+import { commonHeaders, publicCsp, storageOrigin, tmaCsp } from './src/config/security-headers'
 
 const isProd = process.env.NODE_ENV === 'production'
 
@@ -19,8 +19,8 @@ const nextConfig: NextConfig = {
         source: '/((?!dashboard|api|files|media|_next|tma(?:/|$)).*)',
         headers: [{ key: 'Content-Security-Policy', value: publicCsp(!isProd) }],
       },
-      // Mini App Telegram: CSP с telegram.org и frame-ancestors для клиента Telegram.
-      { source: '/tma/:path*', headers: [{ key: 'Content-Security-Policy', value: tmaCsp(!isProd) }] },
+      // Mini App Telegram: CSP с telegram.org и frame-ancestors для клиента Telegram. Origin хранилища берётся при сборке.
+      { source: '/tma/:path*', headers: [{ key: 'Content-Security-Policy', value: tmaCsp(!isProd, storageOrigin(process.env)) }] },
     ]
   },
   // Экспорт Markdown (@blocknote/server-util) тянет @blocknote/react, которому нужен обычный react, а не его react-server сборка из route handler.

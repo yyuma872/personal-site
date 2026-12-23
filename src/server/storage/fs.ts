@@ -1,11 +1,13 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { access, mkdir, open, readdir, readFile, rename, rm, stat } from 'node:fs/promises'
+import { access, mkdir, open, readdir, readFile, rename, rm, stat, type FileHandle } from 'node:fs/promises'
 import path from 'node:path'
-import { assertStorageKey, assertStoragePrefix, type Storage } from './types'
+import { assertStorageKey, assertStoragePrefix, type FsStorage } from './types'
 
-export function createFsStorage(rootDir: string): Storage {
+const CHUNK = 64 * 1024
+
+export function createFsStorage(rootDir: string): FsStorage {
   const root = path.resolve(rootDir)
 
   function resolve(key: string): string {
@@ -15,30 +17,95 @@ export function createFsStorage(rootDir: string): Storage {
     return full
   }
 
+  // Атомарно: пишем во временный файл рядом и переименовываем. Читатель видит старую или новую версию целиком.
+  async function atomic<T extends string>(full: string, fill: (fh: FileHandle) => Promise<T>): Promise<T> {
+    await mkdir(path.dirname(full), { recursive: true, mode: 0o700 })
+    const tmp = `${full}.${randomUUID()}.tmp`
+    const fh = await open(tmp, 'wx', 0o600)
+    try {
+      let result: T
+      try {
+        result = await fill(fh)
+        if (result === 'ok') await fh.sync()
+      } finally {
+        await fh.close()
+      }
+      if (result === 'ok') await rename(tmp, full)
+      return result
+    } finally {
+      // После rename временного файла уже нет; при любой неудаче он убирается здесь.
+      await rm(tmp, { force: true })
+    }
+  }
+
   return {
     driver: 'fs',
     // contentType хранится в БД (documents.mime), на диск не пишется.
     async put(key, body) {
-      const full = resolve(key)
-      await mkdir(path.dirname(full), { recursive: true, mode: 0o700 })
-      // Атомарно: пишем во временный файл рядом и переименовываем. Читатель видит старую или новую версию целиком.
-      const tmp = `${full}.${randomUUID()}.tmp`
-      const fh = await open(tmp, 'wx', 0o600)
-      try {
+      await atomic(resolve(key), async (fh) => {
         await fh.writeFile(body)
-        await fh.sync()
-      } catch (e) {
-        await fh.close()
-        await rm(tmp, { force: true })
-        throw e
-      }
-      await fh.close()
+        return 'ok'
+      })
+    },
+    async write(key, body, size, commit) {
+      return atomic(resolve(key), async (fh) => {
+        let total = 0
+        for await (const chunk of body ?? []) {
+          total += chunk.byteLength
+          if (total > size) return 'size'
+          await fh.writeFile(chunk)
+        }
+        if (total !== size) return 'size'
+        return commit && !(await commit()) ? 'rejected' : 'ok'
+      })
+    },
+    async head(key) {
       try {
-        await rename(tmp, full)
+        return { size: (await stat(resolve(key))).size }
       } catch (e) {
-        await rm(tmp, { force: true })
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
         throw e
       }
+    },
+    async getRange(key, start, end) {
+      const fh = await open(resolve(key), 'r')
+      try {
+        const length = Math.max(0, Math.min(end + 1, (await fh.stat()).size) - start)
+        const { bytesRead, buffer } = await fh.read(Buffer.alloc(length), 0, length, start)
+        return buffer.subarray(0, bytesRead)
+      } finally {
+        await fh.close()
+      }
+    },
+    async stream(key, start, end) {
+      // Открываем до ответа: отсутствующий файл это ошибка здесь, а не оборванный поток.
+      const fh = await open(resolve(key), 'r')
+      let position = start
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          const length = Math.min(CHUNK, end - position + 1)
+          try {
+            const { bytesRead, buffer } = await fh.read(new Uint8Array(length), 0, length, position)
+            position += bytesRead
+            if (bytesRead) controller.enqueue(buffer.subarray(0, bytesRead))
+            if (bytesRead && position <= end) return
+            controller.close()
+          } catch (e) {
+            await fh.close()
+            throw e
+          }
+          await fh.close()
+        },
+        async cancel() {
+          await fh.close()
+        },
+      })
+    },
+    async presignPut() {
+      return null
+    },
+    async presignGet() {
+      return null
     },
     async get(key) {
       return readFile(resolve(key))

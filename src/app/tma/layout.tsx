@@ -5,6 +5,7 @@ import { fontVariables } from '@/styles/fonts'
 import '@/styles/tokens.css'
 import '@/styles/globals.css'
 import '@/styles/shell.css'
+import '@/styles/player.css'
 import '@/styles/tma.css'
 
 // Третий корневой layout: Mini App владельца в Telegram, вне [locale], только на русском.

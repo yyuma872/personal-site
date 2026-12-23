@@ -6,7 +6,7 @@ import { E2E_TG_OWNER_ID, E2E_TG_TOKEN } from './env'
 export const DARK = { bg_color: '#000000', secondary_bg_color: '#101011', section_bg_color: '#1c1c1d', text_color: '#ffffff', subtitle_text_color: '#98989e', hint_color: '#6e6e73', section_separator_color: '#2e2e30', button_color: '#3390ec', button_text_color: '#ffffff', accent_text_color: '#6ab3f3', link_color: '#6ab3f3', destructive_text_color: '#ff6961', bottom_bar_bg_color: '#111112' }
 export const LIGHT = { bg_color: '#ffffff', secondary_bg_color: '#efeff4', section_bg_color: '#f2f2f5', text_color: '#000000', subtitle_text_color: '#6d6d72', hint_color: '#a0a0a5', section_separator_color: '#d9d9de', button_color: '#2481cc', button_text_color: '#ffffff', accent_text_color: '#2481cc', link_color: '#2481cc', destructive_text_color: '#c8221c', bottom_bar_bg_color: '#f7f7f8' }
 
-export type TgState = { main: { text: string; visible: boolean; active: boolean; progress: boolean }; back: { visible: boolean }; ready: number; expand: number }
+export type TgState = { main: { text: string; visible: boolean; active: boolean; progress: boolean }; back: { visible: boolean }; ready: number; expand: number; swipes: boolean }
 declare global {
   interface Window {
     __tg: TgState
@@ -25,7 +25,7 @@ export async function installTma(page: Page, { scheme = 'dark', userId = E2E_TG_
   await page.route('https://telegram.org/js/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }))
   await page.addInitScript(
     ({ initData, themeParams, colorScheme }) => {
-      const state = { main: { text: '', visible: false, active: true, progress: false }, back: { visible: false }, ready: 0, expand: 0 }
+      const state = { main: { text: '', visible: false, active: true, progress: false }, back: { visible: false }, ready: 0, expand: 0, swipes: true }
       const main = new Set<() => void>()
       const back = new Set<() => void>()
       const events: Record<string, Set<() => void>> = {}
@@ -61,6 +61,9 @@ export async function installTma(page: Page, { scheme = 'dark', userId = E2E_TG_
         onClick: (cb: () => void) => void back.add(cb),
         offClick: (cb: () => void) => void back.delete(cb),
       }
+      app.isVersionAtLeast = () => true
+      app.disableVerticalSwipes = () => (state.swipes = false)
+      app.enableVerticalSwipes = () => (state.swipes = true)
       app.ready = () => state.ready++
       app.expand = () => state.expand++
       app.onEvent = (e: string, cb: () => void) => void (events[e] ??= new Set()).add(cb)

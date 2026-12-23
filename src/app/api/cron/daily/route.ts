@@ -5,6 +5,7 @@ import { clicksText } from '@/lib/bot'
 import { notifyOwner } from '@/server/bot/notify'
 import { secretEquals } from '@/server/bot/secret'
 import { getDb } from '@/server/db/client'
+import { cleanupUploads } from '@/server/music-store'
 import { syncAllProjects } from '@/server/projects-sync'
 import { orderClicks, processedUpdates, vaultHistory } from '@/server/db/schema'
 
@@ -30,8 +31,9 @@ export async function GET(request: Request): Promise<Response> {
     .where(lt(processedUpdates.at, sql`now() - make_interval(days => ${KEEP_UPDATES_DAYS})`))
     .returning({ id: processedUpdates.updateId })
   await db.delete(vaultHistory).where(lt(vaultHistory.replacedAt, sql`now() - make_interval(days => ${KEEP_VAULT_DAYS})`))
+  const uploads = await cleanupUploads()
   await notifyOwner('daily', clicksText(row?.count ?? 0))
   // Проекты после отчёта бота: долгий или упавший GitHub его не задерживает.
   const sync = await syncAllProjects(SYNC_BUDGET_MS)
-  return Response.json({ ok: true, purged: purged.length, ...sync })
+  return Response.json({ ok: true, purged: purged.length, uploads, ...sync })
 }

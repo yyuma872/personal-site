@@ -50,6 +50,7 @@ test.describe('публичные страницы', () => {
       expect(csp).toBeTruthy()
       expect(csp).not.toContain('unsafe-eval')
       expect(csp).not.toContain('nonce-')
+      expect(csp).not.toContain('media-src')
       for (const d of ["default-src 'self'", "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self'", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"]) {
         expect(directive(csp, d.split(' ')[0])).toBe(d)
       }
@@ -81,6 +82,11 @@ test.describe('публичные страницы', () => {
     expect(await seen.violations()).toEqual([])
   })
 
+  test('Mini App: media-src для плеера', async ({ request }) => {
+    const res = await request.get('/tma')
+    expect(directive(res.headers()['content-security-policy'], 'media-src')).toBe("media-src 'self' blob:")
+  })
+
   test('OG-картинка отдаётся как PNG с общими заголовками', async ({ request }) => {
     const res = await request.get('/ru/opengraph-image')
     expect(res.status()).toBe(200)
@@ -103,6 +109,8 @@ test.describe('кабинет', () => {
       expect(directive(csp, 'script-src')).toMatch(/^script-src 'self' 'nonce-[^']+' 'strict-dynamic'$/)
       expect(csp).not.toContain('unsafe-eval')
       expect(directive(csp, 'frame-ancestors')).toBe("frame-ancestors 'none'")
+      // e2e идёт на диске: своего origin достаточно.
+      expect(directive(csp, 'media-src')).toBe("media-src 'self' blob:")
       nonces.push(/'nonce-([^']+)'/.exec(csp)![1])
     }
     expect(nonces[0]).not.toBe(nonces[1])

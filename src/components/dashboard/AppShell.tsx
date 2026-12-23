@@ -1,17 +1,24 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { MONOGRAM } from '@/config/site'
+import { PlayerProvider, usePlayer } from '@/components/player/PlayerProvider'
+import type { Track } from '@/lib/music/types'
+import { MusicDialog } from './music/MusicDialog'
+import { dashboardSource } from './music/source'
+import { sendToChat } from '@/server/music'
 
 // Оболочка кабинета в стиле macOS (design/mockups/11-dashboard.html › AppShell): боковая панель, до 760px нижняя строка вкладок.
+// На телефоне семь пунктов не помещаются: разделы с more уходят в шторку «Ещё».
 export const SHELL_NAV = [
   { href: '/dashboard', label: 'Главная', short: 'Главная', icon: 'home' },
-  { href: '/dashboard/documents', label: 'Документы', short: 'Документы', icon: 'docs' },
+  { href: '/dashboard/documents', label: 'Документы', short: 'Документы', icon: 'docs', more: true },
   { href: '/dashboard/knowledge', label: 'База знаний', short: 'Знания', icon: 'notes' },
-  { href: '/dashboard/portfolio', label: 'Портфолио', short: 'Портфолио', icon: 'work' },
+  { href: '/dashboard/portfolio', label: 'Портфолио', short: 'Портфолио', icon: 'work', more: true },
   { href: '/dashboard/projects', label: 'Проекты', short: 'Проекты', icon: 'projects' },
+  { href: '/dashboard/music', label: 'Музыка', short: 'Музыка', icon: 'music' },
 ] as const
 const SETTINGS = { href: '/dashboard/settings', label: 'Настройки', short: 'Настройки', icon: 'gear' } as const
 
@@ -36,6 +43,14 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   projects: <path d="M4.5 17.5v-15M4.5 3.5h9l-2 3 2 3h-9" />,
+  music: (
+    <>
+      <path d="M7.5 14.5v-10l8-1.7v10" />
+      <circle cx="5.5" cy="14.5" r="2" />
+      <circle cx="13.5" cy="12.8" r="2" />
+    </>
+  ),
+  more: <path d="M4.5 10h.01M10 10h.01M15.5 10h.01" strokeWidth="2.6" />,
   gear: (
     <>
       <circle cx="10" cy="10" r="2.6" />
@@ -54,18 +69,40 @@ function ShellIcon({ name }: { name: string }) {
 
 const isCurrent = (path: string, href: string) => (href === '/dashboard' ? path === href : path === href || path.startsWith(`${href}/`))
 
-export function AppShell({ email, children }: { email: string; children: ReactNode }) {
+export function AppShell({ email, tracks, children }: { email: string; tracks: Track[]; children: ReactNode }) {
+  return (
+    <div className="app" data-dashboard="">
+      {/* Плеер живёт в оболочке: переход между разделами музыку не прерывает. */}
+      <PlayerProvider source={dashboardSource} tracks={tracks} onSend={sendToChat}>
+        <Shell email={email}>{children}</Shell>
+      </PlayerProvider>
+    </div>
+  )
+}
+
+function Shell({ email, children }: { email: string; children: ReactNode }) {
   const path = usePathname()
-  const item = (i: { href: string; label: string; short: string; icon: string }, cls: string) => (
-    <Link key={i.href} className={cls} href={i.href} aria-label={i.label} aria-current={isCurrent(path, i.href) ? 'page' : undefined}>
+  const { open } = usePlayer()
+  const [more, setMore] = useState(false)
+  const item = (i: { href: string; label: string; short: string; icon: string; more?: boolean }, cls: string) => (
+    <Link
+      key={i.href}
+      className={i.more ? `${cls} in-more` : cls}
+      href={i.href}
+      aria-label={i.label}
+      aria-current={isCurrent(path, i.href) ? 'page' : undefined}
+      onClick={() => setMore(false)}
+    >
       <ShellIcon name={i.icon} />
       <span className="l-full">{i.label}</span>
       <span className="l-short">{i.short}</span>
     </Link>
   )
+  const hidden = [...SHELL_NAV.filter((i) => 'more' in i), SETTINGS]
   return (
-    <div className="app" data-dashboard="">
-      <aside className="shell-sidebar glass" data-shell-sidebar="" aria-label="Кабинет">
+    <>
+      {/* Под открытым большим плеером меню и раздел не берут фокус. */}
+      <aside className="shell-sidebar glass" data-shell-sidebar="" aria-label="Кабинет" inert={open}>
         <Link className="shell-brand" href="/dashboard" aria-label="Кабинет, главная">
           <span className="mark" aria-hidden="true">{MONOGRAM}</span>
           <span>
@@ -75,12 +112,23 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
         </Link>
         <nav className="shell-nav" aria-label="Разделы">
           {SHELL_NAV.map((i) => item(i, 'shell-link'))}
+          <button type="button" className="shell-link shell-more" aria-haspopup="dialog" aria-expanded={more} data-current={hidden.some((i) => isCurrent(path, i.href)) || undefined} onClick={() => setMore(true)}>
+            <ShellIcon name="more" />
+            <span className="l-short">Ещё</span>
+          </button>
         </nav>
         <div className="shell-foot">{item(SETTINGS, 'shell-settings')}</div>
       </aside>
-      <main className="shell-main" id="main">
+      {more && (
+        <MusicDialog title="Ещё" className="more-sheet" onClose={() => setMore(false)}>
+          <nav className="more-nav" aria-label="Другие разделы">
+            {hidden.map((i) => item({ ...i, more: false }, 'more-link'))}
+          </nav>
+        </MusicDialog>
+      )}
+      <main className="shell-main" id="main" inert={open}>
         {children}
       </main>
-    </div>
+    </>
   )
 }

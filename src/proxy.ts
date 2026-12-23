@@ -3,7 +3,7 @@ import createMiddleware from 'next-intl/middleware'
 import { getSessionCookie } from 'better-auth/cookies'
 import { routing } from './i18n/routing'
 import { isForeignLocale } from './i18n/foreign-locale'
-import { dashboardCsp } from './config/security-headers'
+import { dashboardCsp, storageOrigin } from './config/security-headers'
 
 // Next 16: файл перехвата называется proxy.ts (раньше middleware.ts).
 // Корень / уводит на локаль браузера, по умолчанию на ru. /de и другие чужие коды языка идут дальше без редиректа и дают 404.
@@ -21,7 +21,7 @@ function dashboard(request: NextRequest) {
     return NextResponse.redirect(new URL(LOGIN, request.url))
   }
   const nonce = btoa(crypto.randomUUID())
-  const csp = dashboardCsp(nonce, process.env.NODE_ENV === 'development')
+  const csp = dashboardCsp(nonce, process.env.NODE_ENV === 'development', storageOrigin(process.env))
   const headers = new Headers(request.headers)
   headers.set('x-nonce', nonce)
   headers.set('content-security-policy', csp)

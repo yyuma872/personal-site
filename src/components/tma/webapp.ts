@@ -31,6 +31,10 @@ export type WebApp = {
   BackButton: TgBackButton
   ready(): void
   expand(): void
+  // Bot API 7.7+: иначе жест перемотки или «вниз» может свернуть приложение.
+  isVersionAtLeast?(version: string): boolean
+  disableVerticalSwipes?(): void
+  enableVerticalSwipes?(): void
   onEvent(event: string, cb: () => void): void
   offEvent(event: string, cb: () => void): void
 }
@@ -73,6 +77,8 @@ async function failure(status: number, body: unknown): Promise<ApiError> {
   if (status === 503) return new ApiError(status, 'Сервис ещё не настроен')
   return new ApiError(status, 'Не получилось, попробуйте ещё раз')
 }
+
+export const SESSION_EXPIRED = 'Сеанс Telegram истёк. Закройте приложение и откройте снова.'
 
 export async function api<T>(tg: WebApp, path: string, init: { method?: string; json?: unknown } = {}): Promise<T> {
   const res = await fetch(path, {
