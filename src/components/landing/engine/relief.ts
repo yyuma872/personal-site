@@ -2,7 +2,14 @@ import { bayer, clamp, smooth } from './math'
 import type { World } from './world'
 
 // Рельеф синей планеты: пиксельный растр, свет слева сверху. Клетки сетки загораются сами и под курсором.
-const COLORS = [[6, 13, 104], [14, 30, 184], [27, 52, 255], [52, 82, 255]]
+export const COLORS = [[6, 13, 104], [14, 30, 184], [27, 52, 255], [52, 82, 255]]
+
+// Высота рельефа в точке: те же волны для фона главной и обложек страниц.
+export function terrain(u: number, v: number, T: number) {
+  const a = u + 0.7 * Math.sin(v * 1.3 + T) + 0.35 * Math.sin(v * 2.7 - T * 0.7)
+  const b = v + 0.7 * Math.sin(u * 1.1 - T * 0.8) + 0.3 * Math.sin(u * 2.9 + T * 0.6)
+  return Math.sin(a * 1.7 + b * 0.6) + 0.55 * Math.sin(b * 2.3 - a * 0.9) + 0.22 * Math.sin(a * 4.1 + b * 3.3)
+}
 type Lit = { x: number; y: number; t: number; auto: boolean }
 
 export function createRelief(root: HTMLElement, canvas: HTMLCanvasElement, world: World, index: number) {
@@ -38,13 +45,7 @@ export function createRelief(root: HTMLElement, canvas: HTMLCanvasElement, world
     const d = image.data
     const shift = index ? 0 : Math.round(world.pan * w * 0.8)
     for (let y = 0; y <= h; y++) {
-      for (let x = 0; x <= w; x++) {
-        const u = (x + shift) * scale
-        const v = y * scale + offset
-        const a = u + 0.7 * Math.sin(v * 1.3 + T) + 0.35 * Math.sin(v * 2.7 - T * 0.7)
-        const b = v + 0.7 * Math.sin(u * 1.1 - T * 0.8) + 0.3 * Math.sin(u * 2.9 + T * 0.6)
-        hh[y * (w + 1) + x] = Math.sin(a * 1.7 + b * 0.6) + 0.55 * Math.sin(b * 2.3 - a * 0.9) + 0.22 * Math.sin(a * 4.1 + b * 3.3)
-      }
+      for (let x = 0; x <= w; x++) hh[y * (w + 1) + x] = terrain((x + shift) * scale, y * scale + offset, T)
     }
 
     const rect = canvas.getBoundingClientRect()

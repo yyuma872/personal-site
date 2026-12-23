@@ -63,21 +63,27 @@ function Cabinet({ inSheet = false }: { inSheet?: boolean }) {
   )
 }
 
-// Где мы на главной: раздел, перешедший середину экрана, и нужна ли своя кнопка заявки в капсуле.
-function useHomeSection(home: boolean) {
-  const [state, setState] = useState<{ section: Section; calm: boolean }>({ section: 'top', calm: true })
+// Где мы: на главной — раздел, перешедший середину экрана; везде — нужна ли своя кнопка заявки в капсуле.
+function usePlace(pathname: string) {
+  const home = pathname === '/'
+  const [state, setState] = useState<{ section: Section; calm: boolean }>({ section: 'top', calm: home })
   useEffect(() => {
-    if (!home) return
     let raf = 0
     const check = () => {
       raf = 0
       let section: Section = 'top'
-      for (const id of SECTIONS.slice(1)) {
-        const el = document.getElementById(id === 'works' ? 'wk' : id)
-        if (el && el.getBoundingClientRect().top < innerHeight * 0.5) section = id
+      let calm: boolean
+      if (home) {
+        for (const id of SECTIONS.slice(1)) {
+          const el = document.getElementById(id === 'works' ? 'wk' : id)
+          if (el && el.getBoundingClientRect().top < innerHeight * 0.5) section = id
+        }
+        calm = section === 'ask' || scrollY < innerHeight * 0.35
+      } else {
+        const dome = document.querySelector('.pub .dome')
+        calm = !!dome && dome.getBoundingClientRect().top < innerHeight * 0.75
       }
-      // кнопка уступает место названию раздела, когда на экране уже есть своя кнопка заявки
-      const calm = section === 'ask' || scrollY < innerHeight * 0.35
+      // кнопка уступает место названию, когда на экране уже есть своя кнопка заявки
       setState((s) => (s.section === section && s.calm === calm ? s : { section, calm }))
     }
     const request = () => {
@@ -93,9 +99,12 @@ function useHomeSection(home: boolean) {
       removeEventListener('scroll', request)
       observer.disconnect()
     }
-  }, [home])
-  return home ? state : { section: null, calm: false }
+  }, [home, pathname])
+  return { section: home ? state.section : null, calm: state.calm }
 }
+
+// Название страницы в капсуле на телефоне.
+const nameOf = (pathname: string) => (pathname.startsWith('/privacy') || pathname.startsWith('/terms') ? ('documents' as const) : null)
 
 function Lang() {
   const t = useTranslations('common')
@@ -119,7 +128,7 @@ export function SiteMenu() {
   const locale = useLocale()
   const pathname = usePathname()
   const home = pathname === '/'
-  const { section, calm } = useHomeSection(home)
+  const { section, calm } = usePlace(pathname)
   const current: Key | null = section ? SECTION_KEY[section] : pathname.startsWith('/portfolio') ? 'portfolio' : pathname.startsWith('/resume') ? 'resume' : null
   const [open, setOpen] = useState(false)
   const dock = useRef<HTMLDivElement>(null)
@@ -178,7 +187,7 @@ export function SiteMenu() {
     <>
       <nav id="rail" ref={rail} aria-label={t('menuLabel')}>
         <i id="pill" ref={pill} aria-hidden="true" />
-        <Link className="logo" href="/" aria-label={t('brandHome')} onClick={go('/')}>
+        <Link className="logo" href="/" prefetch={false} aria-label={t('brandHome')} onClick={go('/')}>
           {BRAND}
         </Link>
         {ITEMS.map(([key, href]) => (
@@ -203,14 +212,14 @@ export function SiteMenu() {
           <Lang />
         </div>
         <div className="bar">
-          <Link className="logo" href="/" aria-label={t('brandHome')} onClick={go('/')}>
+          <Link className="logo" href="/" prefetch={false} aria-label={t('brandHome')} onClick={go('/')}>
             {BRAND[0]}
           </Link>
           <div className="mid">
             <Link href="/#ask" prefetch={false} onClick={go('/#ask')}>
               {t('cta')}
             </Link>
-            <span aria-hidden={!calm && !open}>{t(section ? SECTION_NAME[section] : (current ?? 'documents'))}</span>
+            <span aria-hidden={!calm && !open}>{section ? t(SECTION_NAME[section]) : current ? t(current) : nameOf(pathname) ? t('documents') : BRAND}</span>
           </div>
           <button id="burger" ref={burger} type="button" aria-expanded={open} aria-controls="sheet" onClick={() => setOpen(!open)}>
             <i aria-hidden="true" />

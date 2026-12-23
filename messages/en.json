@@ -13,13 +13,12 @@
     "cta": "Send a request",
     "brandHome": "DEPLOY, go to home",
     "order": "Order",
-    "orderTg": "Order via Telegram",
     "lang": "Language",
-    "privacy": "Privacy policy",
     "orderText": "Hi! I would like to discuss a project.\nWhat I need: ",
     "skip": "Skip to content",
-    "footer": "© 2026 · Developer from Kazakhstan",
-    "documents": "Documents"
+    "documents": "Documents",
+    "privacyShort": "Privacy",
+    "termsShort": "Terms"
   },
   "home": {
     "title": "Websites, Telegram bots and Mini Apps · developer from Kazakhstan",
@@ -197,46 +196,58 @@
       "doneTitle": "Request received",
       "doneText": "I will reply to the contact you left.",
       "nojs": "The form needs JavaScript. Without it, message me on Telegram.",
-      "trap": "Leave this field empty"
+      "trap": "Leave this field empty",
+      "offNote": "Telegram will open with a ready message. The site saves nothing",
+      "offNoteUrl": "The order page will open by link. The site saves nothing",
+      "offDoneTitle": "Now send the message in Telegram",
+      "offDoneText": "The message is already typed: check it and press Send.",
+      "offDoneTitleUrl": "Now leave your request on the page that opened",
+      "offDoneTextUrl": "If the page did not open, press the button again.",
+      "again": "Open again",
+      "message": {
+        "intro": "Hi! I would like to discuss a project.",
+        "kind": "What is needed",
+        "name": "Name",
+        "task": "Task"
+      }
     },
     "footer": {
       "label": "Documents",
       "copy": "© 2026 DEPLOY, Kazakhstan",
       "privacy": "Privacy policy",
-      "terms": "Terms of use",
-      "termsText": "The terms are being prepared. If you need them now, message me on Telegram and I will reply.",
-      "close": "Close"
+      "terms": "Terms of use"
     },
     "description": "I build websites, Telegram bots and Mini Apps end to end, from the first page to the server. Send a request through the form on the site.",
     "tag": "#!/usr/bin/env node"
   },
   "portfolio": {
-    "close": "Close the story",
     "title": "Work: websites, Telegram bots and Mini Apps",
-    "label": "// portfolio · placeholders by direction",
-    "h1": "How it <hl>looks</hl>",
-    "lead": "One example per direction. These are placeholders: real projects will appear here once clients agree.",
+    "description": "Examples by direction: websites, Telegram bots, Mini Apps and web panels. Type, stack and task for each.",
+    "h1": "Portfolio",
+    "lead": "One example for each kind of task. Real projects will appear here once clients allow me to show them.",
     "filterLabel": "Project type",
     "all": "All",
-    "site": "Websites",
+    "site": "Sites",
     "bot": "Bots",
     "miniapp": "Mini Apps",
+    "panel": "Dashboards",
+    "type": "Type",
+    "year": "Year",
+    "stack": "Stack",
+    "link": "Link",
+    "task": "Task",
+    "solution": "Solution",
+    "note": "This is an example: no real client and no real data.",
+    "next": "Next project",
+    "empty": "Projects will appear here soon. Tell me about your task and I will show similar examples.",
+    "finH": "Need something like this?",
+    "finP": "Tell me about the task and I will suggest how to solve it.",
     "typeOne": {
       "site": "Website",
       "bot": "Telegram bot",
       "miniapp": "Mini App",
       "panel": "Web panel"
     },
-    "shown": "Shown: {n}",
-    "open": "Open the story",
-    "year": "Year",
-    "stack": "Stack",
-    "link": "Link",
-    "noLink": "Will appear after launch",
-    "type": "Type",
-    "task": "The task",
-    "solution": "The solution",
-    "note": "A placeholder example: no real client and no real data.",
     "story": {
       "site": [
         "Say what is sold on one screen and bring the visitor to a request.",
@@ -254,242 +265,288 @@
         "Bring requests from different places into one window and answer them without spreadsheets or forwarding.",
         "A private panel with Telegram sign-in: a list of requests, statuses, a reply to the client in the chat and CSV export."
       ]
-    },
-    "ctaLabel": "// order",
-    "ctaH": "Need something <hl>similar</hl>?",
-    "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
-    "works": {
-      "w1": [
-        "Service landing page",
-        "One page: what is sold, the price, a request button. Opens fast on a phone."
-      ],
-      "w2": [
-        "Request intake bot",
-        "Asks what is needed step by step and sends a ready request to the owner."
-      ],
-      "w3": [
-        "Appointment booking",
-        "Pick a day and time inside Telegram, confirm with the button at the bottom."
-      ],
-      "w4": [
-        "A maker’s business card site",
-        "A short intro, sample work and contacts. One screen, nothing extra."
-      ],
-      "w5": [
-        "Reminder bot",
-        "Reminds clients about a booking and lets them move it with one tap."
-      ],
-      "w6": [
-        "Catalogue with a cart",
-        "Products by category, a cart and checkout in the chat."
-      ],
-      "w7": [
-        "Catalogue and a Telegram request",
-        "A storefront without online payment: pick and message on Telegram."
-      ],
-      "w8": [
-        "FAQ bot",
-        "Answers common questions and calls a person when it does not know."
-      ],
-      "w9": [
-        "Client account",
-        "Order history and request status in an app inside Telegram."
-      ]
-    },
-    "panel": "Panels",
-    "description": "Examples by direction: websites, Telegram bots, Mini Apps and web panels. Type, stack and task for each."
-  },
-  "privacy": {
-    "title": "Privacy policy",
-    "label": "// document",
-    "h1": "<hl>Privacy</hl> policy",
-    "draft": "Draft. The final text is prepared by legal.",
-    "lead": "Short and plain: what data the site owner sees, why, and how to delete it. Parts in brackets [...] are still being confirmed.",
-    "toc": "Contents",
-    "sections": [
-      [
-        "Who is the operator",
-        [
-          "The operator of personal data on this site is the site owner, an individual self-employed developer from Kazakhstan. Operator contacts: [to be given in the final edition]."
-        ]
-      ],
-      [
-        "What data is processed",
-        [
-          "When you write on Telegram, the owner receives your name, username, Telegram ID and the text of your message.",
-          "The site counts presses of the “Order” button only as a number and a date, with no IP address and no identifiers."
-        ]
-      ],
-      [
-        "Why and on what basis",
-        [
-          "The data is needed to reply to your message and discuss an order. Basis: you start the conversation yourself. [Legal will refine the wording of the basis and consent.]"
-        ]
-      ],
-      [
-        "Messages on Telegram",
-        [
-          "There are no forms on the site: the “Order” button opens Telegram with a ready text. The conversation happens on Telegram, and the owner sees only what you send."
-        ]
-      ],
-      [
-        "Click counter and analytics",
-        [
-          "Only the number of presses and a date are stored. No IP address, user agent or identifier is recorded. [If this changes, the section will be updated.]"
-        ]
-      ],
-      [
-        "Cookies and browser data",
-        [
-          "The site uses no cookies: not for tracking, not for settings. The language is not stored; it is visible in the page address (/ru or /en).",
-          "Your chosen theme is kept in your browser’s localStorage under the key theme and is not sent anywhere. You can delete it in the browser settings. [Legal will say whether a banner is needed.]"
-        ]
-      ],
-      [
-        "Hosting and logs",
-        [
-          "The site is hosted on Vercel (USA). The host keeps technical logs, including IP addresses, as an independent data controller under its own rules."
-        ]
-      ],
-      [
-        "Who receives the data",
-        [
-          "Telegram and the hosting provider receive the data. Both are outside Kazakhstan, so this is a cross-border transfer. [Legal will confirm the requirements.]"
-        ]
-      ],
-      [
-        "Retention and deletion",
-        [
-          "The conversation is kept while the order is discussed and worked on. Period afterwards: [to be given]. You can ask to delete the conversation."
-        ]
-      ],
-      [
-        "Your rights",
-        [
-          "You can request access to your data, correction or deletion, and withdraw consent.",
-          "Write to the contact below; a reply comes within a reasonable time: [legal will set the period]."
-        ]
-      ],
-      [
-        "Contact for requests",
-        [
-          "Owner’s Telegram: [to be given]. Write there with any data questions."
-        ]
-      ],
-      [
-        "Changes and edition date",
-        [
-          "The policy may be updated; the current version is always on this page. Edition date: [to be given]. Main law: Law of Kazakhstan “On Personal Data and Their Protection” of 21.05.2013 No. 94-V [legal will verify references]."
-        ]
-      ]
-    ],
-    "description": "What data the site handles and how: no cookies, the theme is kept in the browser, orders go through Telegram."
+    }
   },
   "resume": {
     "title": "Resume · developer of websites, Telegram bots and Mini Apps",
-    "run": "resume",
-    "h1": "A <hl>full-cycle</hl> developer",
-    "lead": "Websites, Telegram bots and Mini Apps: from the first talk about the task to the server and support after launch.",
-    "stubNote": "Experience and education are placeholders; the owner fills them in before launch.",
-    "stub": "placeholder",
-    "fileMeta": "PDF",
-    "fileNote": "",
-    "pdf": "[Download PDF]",
-    "sAbout": "// in short",
-    "sExp": "// experience",
-    "sStack": "// stack",
-    "sEdu": "// education",
-    "sCert": "// certificates",
-    "summary": "I build websites, Telegram bots and apps inside Telegram. I work alone: I discuss the task, design, write the code and put it on the server myself.",
+    "description": "Experience, stack and way of working: React, Next.js, Node.js, Postgres, Telegram Bot API and WebApp SDK.",
+    "h1": "Full-cycle developer",
+    "lead": "I build websites, Telegram bots and apps inside Telegram. I work solo: I discuss the task, design it, write the code and deploy it myself.",
+    "pdf": "Download PDF",
+    "ask": "Send a request",
+    "stackLabel": "Stack",
     "facts": [
       [
-        "where",
+        "Based in",
         "Kazakhstan, remote"
       ],
       [
-        "format",
-        "client projects"
+        "Format",
+        "Projects to order"
       ],
       [
-        "languages",
+        "Languages",
         "Russian, English B2"
-      ],
-      [
-        "contact",
-        "Telegram"
       ]
     ],
-    "when": "dates to be confirmed",
-    "role": "independent · client work",
+    "exp": "Experience",
     "jobs": [
       [
         "Websites and landing pages",
+        "landing",
         [
-          "Pages that say what is sold and lead to a request.",
-          "Fast on a phone, a clear structure, one main button."
+          "Pages that explain what is sold and lead to a request.",
+          "Fast loading on phones, a clear structure, one main button."
         ],
-        "react · next.js · typescript"
+        "React, Next.js, TypeScript"
       ],
       [
         "Telegram bots",
+        "bot",
         [
-          "Step-by-step request intake and notifications to the owner.",
-          "Answers to common questions and booking reminders for clients."
+          "Step-by-step request intake and notifications for the owner.",
+          "Answers to common questions, booking reminders for clients."
         ],
-        "node.js · bot api · postgres"
+        "Node.js, Bot API, Postgres"
       ],
       [
-        "Mini Apps in Telegram",
+        "Telegram Mini Apps",
+        "booking",
         [
-          "Booking, a catalogue and an account with nothing to install.",
+          "Booking, catalogue and client account with nothing to install.",
           "Telegram theme and buttons, user data verified on the server."
         ],
-        "react · webapp sdk"
+        "React, WebApp SDK"
       ],
       [
         "Server and support",
+        "server",
         [
           "I deploy projects myself and set up the domain and HTTPS.",
-          "I keep them running after launch and make changes."
+          "I watch how it runs after launch and make changes."
         ],
-        "linux · nginx · git"
+        "Linux, Nginx, Git"
       ]
     ],
-    "stackTitle": "stack.txt",
-    "edu": [
-      [
-        "[University]",
-        "[years]",
-        "[Degree]: the owner will confirm."
-      ]
-    ],
+    "certsTitle": "Certificates",
     "certs": [
       [
         "React course",
-        "Sep 2026"
+        "September 2026"
       ],
       [
-        "TypeScript, advanced",
-        "Jun 2026"
+        "Advanced TypeScript",
+        "June 2026"
       ],
       [
         "English B2",
-        "Mar 2025"
+        "March 2025"
       ]
     ],
-    "certNote": "Certificate files are kept in the dashboard, under Documents.",
-    "ctaLabel": "// contact",
-    "ctaH": "Let’s talk about your <hl>task</hl>",
-    "ctaLead": "The button opens Telegram with a message ready to send. Just add what you need.",
-    "write": "[Message me on Telegram]",
-    "description": "Experience, stack and way of working: React, Next.js, Node.js, Postgres, Telegram Bot API and WebApp SDK."
+    "finH": "Let’s talk about your task",
+    "finP": "Describe it in a couple of words, I will ask the rest."
+  },
+  "docs": {
+    "toc": "Contents",
+    "tabsLabel": "Documents",
+    "tabPolicy": "Privacy",
+    "tabTerms": "Terms",
+    "home": "Home",
+    "policy": {
+      "title": "Privacy policy",
+      "description": "What the site knows about you and what happens to the request form: what the owner sees and how to delete it.",
+      "lead": "In short: what the site knows about you and what happens to the form.",
+      "draft": "Draft. The owner’s name and contact will appear before launch.",
+      "sections": [
+        [
+          "Who runs the site",
+          [
+            "The site owner, a self-employed developer from Kazakhstan. The name and contact for requests will appear here before launch."
+          ]
+        ],
+        [
+          "What happens to the form",
+          [
+            "The site does not store or receive what you type in the form. The form turns it into a ready message right in your browser and opens Telegram. Whether to send it is up to you."
+          ]
+        ],
+        [
+          "Messages in Telegram",
+          [
+            "When you send the message, the owner sees your Telegram name, username and the text. They are used to reply and discuss the project. No ads, no mailing lists.",
+            "The chat is kept in Telegram. It is a separate service with its own rules, and its servers are outside Kazakhstan."
+          ]
+        ],
+        [
+          "What the site counts",
+          [
+            "The number of clicks on the order button and the date. No name, IP address or other details about you.",
+            "The hosting provider keeps its own technical logs, which may include an IP address and browser details."
+          ]
+        ],
+        [
+          "Cookies and browser storage",
+          [
+            "The site only remembers that you closed the cookie notice. There are no visit statistics or ad trackers.",
+            "If statistics appear, they will run only with your permission."
+          ]
+        ],
+        [
+          "How long the chat is kept",
+          [
+            "While we discuss and work on the project. Ask, and the owner will delete the chat unless the law requires keeping it."
+          ]
+        ],
+        [
+          "Your rights",
+          [
+            "You can find out what data the owner has about you, correct it or ask to delete it. Message the owner in Telegram.",
+            "If you believe your rights are violated, you can contact the data protection authority or go to court."
+          ]
+        ],
+        [
+          "Changes",
+          [
+            "The current version is always on this page. If the site starts storing requests, the policy will change before that.",
+            "Governing law: Law of the Republic of Kazakhstan “On Personal Data and Their Protection” of 21 May 2013 No. 94-V."
+          ]
+        ]
+      ]
+    },
+    "policyStore": {
+      "title": "Privacy policy",
+      "description": "What data the site owner sees, why it is needed and how to delete it. Privacy policy.",
+      "lead": "What data the site owner sees, why it is needed and how to delete it.",
+      "draft": "Draft. The final text will be prepared with a lawyer before launch.",
+      "sections": [
+        [
+          "Who is responsible for the data",
+          [
+            "The site owner, a self-employed developer from Kazakhstan. The name and contact will appear here before launch."
+          ]
+        ],
+        [
+          "What the site collects",
+          [
+            "The request form: your name, a contact for the reply (Telegram, phone or email), what is needed and a description of the task.",
+            "The date, page language and your consent mark are saved with the request."
+          ]
+        ],
+        [
+          "What it is used for",
+          [
+            "To reply to the request, discuss the project and carry it out. The data is not used for ads or mailing lists."
+          ]
+        ],
+        [
+          "Where it is kept and who receives it",
+          [
+            "The request is kept in the site’s database, and the owner gets a notification in Telegram. The site is hosted on Vercel, so some servers are outside Kazakhstan."
+          ]
+        ],
+        [
+          "Cookies and browser storage",
+          [
+            "The site only remembers that you closed the cookie notice. There are no visit statistics or ad trackers.",
+            "If statistics appear, they will run only with your permission."
+          ]
+        ],
+        [
+          "How long it is kept",
+          [
+            "The request is kept while we work on it. The exact term after that will be stated before launch."
+          ]
+        ],
+        [
+          "Your rights",
+          [
+            "You can find out what data there is about you, correct it, ask to delete it and withdraw your consent. Write to the owner using the contact in the first section."
+          ]
+        ],
+        [
+          "Changes",
+          [
+            "A new version is published on this page. The effective date will be stated before launch."
+          ]
+        ]
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "description": "How to use the site, what happens after you send a request and who owns the site materials.",
+      "lead": "How to use the site and what happens after you send a request.",
+      "draft": "Draft. The final text will be prepared with a lawyer before launch.",
+      "sections": [
+        [
+          "What these terms cover",
+          [
+            "The site belongs to the site owner, a self-employed developer from Kazakhstan. Here you can see what they do and leave a request.",
+            "By sending a request you accept these terms. Personal data is handled separately: there is a privacy policy."
+          ]
+        ],
+        [
+          "A request is not a contract",
+          [
+            "Sending the form commits neither you nor the owner: it is the start of a conversation.",
+            "Service descriptions and examples on the site are not a public offer. Price, deadlines, scope, rights to the result and support are set out in a separate contract.",
+            "The owner may decline a request, for example if the task is not a good fit."
+          ]
+        ],
+        [
+          "What you may and may not do",
+          [
+            "You are free to browse the site and share links.",
+            "You may not send other people’s data without their consent, pose as someone else, send spam through the form, try to get into the private area or disrupt the site."
+          ]
+        ],
+        [
+          "Examples on the site",
+          [
+            "The bot, booking and stock dashboard demos show how such things can look. They do not book an appointment or order anything.",
+            "Works marked “example” or “placeholder” have no real client and no real data. They do not promise the same result for your project."
+          ]
+        ],
+        [
+          "Site materials",
+          [
+            "The texts, design and animations belong to the site owner or are used with the rights holders’ permission. You may not copy them into your own projects without written consent.",
+            "Rights to portfolio works are set by the contracts with clients."
+          ]
+        ],
+        [
+          "Liability",
+          [
+            "The site is provided “as is”: there may be interruptions and errors. If the form does not send, write on Telegram.",
+            "As far as the law allows, the owner is not liable for losses caused by site interruptions or by third-party services that links lead to. This does not limit any liability that cannot be limited by law.",
+            "Liability for ordered work is set by the contract."
+          ]
+        ],
+        [
+          "Law and disputes",
+          [
+            "The law of the Republic of Kazakhstan applies. Please send any disagreement on Telegram first and we will try to settle it in writing. This does not take away your right to go to court."
+          ]
+        ],
+        [
+          "Changes",
+          [
+            "A new version is published on this page. A request already sent is governed by the version in force on the day it was sent."
+          ]
+        ]
+      ]
+    }
   },
   "notFound": {
     "title": "Page not found",
-    "label": "// error 404",
-    "h1": "There is <hl>no</hl> such page",
-    "lead": "The link is out of date or the address has a typo. Start from the home page or look at the work.",
-    "home": "Go to the home page",
-    "works": "[All work] →"
+    "h1": "There is no such page",
+    "lead": "The link is outdated or there is a typo in the address.",
+    "home": "Home",
+    "works": "Portfolio"
+  },
+  "cookie": {
+    "title": "Cookies",
+    "text": "The site only remembers that you closed this window. There are no statistics or ads here.",
+    "ok": "Got it",
+    "settings": "Cookie settings"
   }
 }

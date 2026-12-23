@@ -5,19 +5,20 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useOrderLink } from '@/components/shell/OrderLinkContext'
 import { tgUsername } from '@/config/site'
 import { LEAD_KINDS, LEAD_LIMITS, leadInput } from '@/lib/leads'
-import { trackOrderClick } from '@/lib/order-link'
+import { orderMessage, trackOrderClick } from '@/lib/order-link'
 import { orderHref } from '@/lib/site-settings'
 import { useLaunchPlane } from './LandingRoot'
-import { TermsButton } from './Terms'
 
 const FIELDS = ['name', 'contact', 'consent'] as const
 type Field = (typeof FIELDS)[number]
-type State = { step: 'edit' | 'sending' | 'done' } | { step: 'fail'; reason: 'server' | 'rate' | 'invalid' }
+type State = { step: 'edit' | 'sending' | 'done' } | { step: 'opened'; href: string } | { step: 'fail'; reason: 'server' | 'rate' | 'invalid' }
 
 const noop = () => () => {}
 
-// Форма заявки: POST /api/leads. Поля неуправляемые, поэтому при ошибке всё введённое остаётся.
-export function LeadForm() {
+// Форма заявки в двух режимах (LEADS_STORE). store: POST /api/leads. Иначе сервер не получает ничего:
+// после проверки полей браузер сам открывает ссылку заказа с готовым сообщением.
+// Поля неуправляемые, поэтому при ошибке всё введённое остаётся.
+export function LeadForm({ store }: { store: boolean }) {
   const t = useTranslations('home.ask')
   const common = useTranslations('common')
   const locale = useLocale()
@@ -30,8 +31,28 @@ export function LeadForm() {
   const ready = useSyncExternalStore(noop, () => true, () => false)
 
   useEffect(() => {
-    if (state.step === 'done') done.current?.focus()
+    if (state.step === 'done' || state.step === 'opened') done.current?.focus()
   }, [state.step])
+
+  // Открывать прямо в обработчике нажатия: после await iPhone блокирует новое окно.
+  function openOrder(href: string) {
+    trackOrderClick()
+    window.open(href, '_blank', 'noopener')
+  }
+
+  function send(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const data = new FormData(form)
+    const name = String(data.get('name') ?? '').trim()
+    setBad(name ? [] : ['name'])
+    if (!name) return form.querySelector<HTMLElement>('[name="name"]')?.focus()
+    const message = orderMessage(t.raw('message'), { kind: t(`kinds.${data.get('kind') as (typeof LEAD_KINDS)[number]}`), name, task: String(data.get('task') ?? '') })
+    const href = orderHref(link, message, tgUsername)
+    openOrder(href)
+    setState({ step: 'opened', href })
+    launchPlane()
+  }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -76,10 +97,25 @@ export function LeadForm() {
   )
   const invalid = (field: Field) => ({ 'aria-invalid': bad.includes(field), 'aria-describedby': bad.includes(field) ? `err-${field}` : undefined })
   const sending = state.step === 'sending'
+  // Документы открываются в новой вкладке: переход в этой же стёр бы введённое.
+  const doc = (path: 'privacy' | 'terms', chunks: React.ReactNode) => (
+    <a className="lnk" href={`/${locale}/${path}`} target="_blank" rel="noopener">{chunks}</a>
+  )
+  // Ссылка из настроек ведёт не в Telegram: текст в неё не подставить, открываем как есть.
+  const url = link?.kind === 'url'
 
+  // method="dialog" без хранения: даже если скрипт не сработает, браузер не отправит поля на сервер.
   return (
-    <form className="panel" data-glass="0" id="form" method="post" noValidate onSubmit={submit}>
-      {state.step === 'done' ? (
+    <form className="panel" data-glass="0" id="form" method={store ? 'post' : 'dialog'} noValidate onSubmit={store ? submit : send}>
+      {state.step === 'opened' ? (
+        <div className="done" tabIndex={-1} ref={done} data-lead-done="">
+          <h3>{t(url ? 'offDoneTitleUrl' : 'offDoneTitle')}</h3>
+          <p>{t(url ? 'offDoneTextUrl' : 'offDoneText')}</p>
+          <button type="button" className="lbtn" data-order="" onClick={() => openOrder(state.href)}>
+            {t('again')}
+          </button>
+        </div>
+      ) : state.step === 'done' ? (
         <div className="done" tabIndex={-1} ref={done} data-lead-done="">
           <h3>{t('doneTitle')}</h3>
           <p>{t('doneText')}</p>
@@ -97,45 +133,47 @@ export function LeadForm() {
               ))}
             </div>
           </fieldset>
-          <div className="two">
+          <div className={store ? 'two' : undefined}>
             <div>
               <label className="l" htmlFor="nm">{t('name')}</label>
               <input className="inp" id="nm" name="name" autoComplete="name" maxLength={LEAD_LIMITS.name} {...invalid('name')} />
               {error('name')}
             </div>
-            <div>
-              <label className="l" htmlFor="ct">{t('contact')}</label>
-              <input className="inp" id="ct" name="contact" autoComplete="off" maxLength={LEAD_LIMITS.contact} {...invalid('contact')} />
-              {error('contact')}
-            </div>
+            {store && (
+              <div>
+                <label className="l" htmlFor="ct">{t('contact')}</label>
+                <input className="inp" id="ct" name="contact" autoComplete="off" maxLength={LEAD_LIMITS.contact} {...invalid('contact')} />
+                {error('contact')}
+              </div>
+            )}
           </div>
           <div>
             <label className="l" htmlFor="tx">{t('task')}</label>
             <textarea className="inp" id="tx" name="task" maxLength={LEAD_LIMITS.task} />
           </div>
-          <div className="trap" aria-hidden="true">
-            <label>
-              {t('trap')}
-              <input name="website" tabIndex={-1} autoComplete="off" />
-            </label>
-          </div>
-          <div>
-            <label className="ok">
-              <input type="checkbox" id="ag" name="consent" {...invalid('consent')} />
-              <span>
-                {t.rich('consent', {
-                  // новая вкладка: переход в этой же стёр бы введённое
-                  privacy: (chunks) => (
-                    <a className="lnk" href={`/${locale}/privacy`} target="_blank" rel="noopener">{chunks}</a>
-                  ),
-                  terms: (chunks) => (
-                    <TermsButton>{chunks}</TermsButton>
-                  ),
-                })}
-              </span>
-            </label>
-            {error('consent')}
-          </div>
+          {store && (
+            <>
+              <div className="trap" aria-hidden="true">
+                <label>
+                  {t('trap')}
+                  <input name="website" tabIndex={-1} autoComplete="off" />
+                </label>
+              </div>
+              <div>
+                <label className="ok">
+                  <input type="checkbox" id="ag" name="consent" {...invalid('consent')} />
+                  <span>
+                    {t.rich('consent', {
+                      // новая вкладка: переход в этой же стёр бы введённое
+                      privacy: (chunks) => doc('privacy', chunks),
+                      terms: (chunks) => doc('terms', chunks),
+                    })}
+                  </span>
+                </label>
+                {error('consent')}
+              </div>
+            </>
+          )}
           {state.step === 'fail' && (
             <div className="fail" role="alert" data-lead-fail="">
               <p className="err">{t(`fail.${state.reason}`)}</p>
@@ -147,6 +185,13 @@ export function LeadForm() {
           <button className="lbtn send" type="submit" disabled={!ready || sending} aria-busy={sending}>
             {sending ? t('sending') : t('send')}
           </button>
+          {!store && (
+            <p className="offnote">
+              {t(url ? 'offNoteUrl' : 'offNote')}
+              {doc('privacy', common('privacyShort'))}
+              {doc('terms', common('termsShort'))}
+            </p>
+          )}
           <p className="nojs">
             {t('nojs')}{' '}
             <a className="lnk" href={orderHref(link, common('orderText'), tgUsername)}>{t('telegram')}</a>

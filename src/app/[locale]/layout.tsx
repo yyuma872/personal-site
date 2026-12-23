@@ -6,14 +6,14 @@ import { getTranslations } from 'next-intl/server'
 import { routing } from '@/i18n/routing'
 import { SiteMenu } from '@/components/shell/SiteMenu'
 import { OrderLinkProvider } from '@/components/shell/OrderLinkContext'
+import { CookieNotice } from '@/components/shell/CookieNotice'
+import { PageTransition } from '@/components/shell/PageTransition'
 import { faviconUrl } from '@/lib/site-settings'
 import { getFaviconId, getOrderLink } from '@/server/site-settings'
-import { fontVariables } from '@/styles/fonts'
 import { geologica, robotoFlex } from '@/styles/public-fonts'
 import { SITE_URL } from '@/lib/seo'
-import '@/styles/tokens.css'
-import '@/styles/globals.css'
-import '@/styles/shell.css'
+import '@/styles/site.css'
+import '@/styles/pub.css'
 import '@/styles/menu.css'
 
 // Публичная часть всегда тёмная: переключателя темы нет.
@@ -52,15 +52,18 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     // data-scroll-behavior: при переходах между страницами Next прокручивает сразу, хотя на главной прокрутка плавная.
-    <html lang={locale} data-theme="dark" data-scroll-behavior="smooth" className={`${fontVariables} ${geologica.variable} ${robotoFlex.variable}`}>
+    <html lang={locale} data-theme="dark" data-scroll-behavior="smooth" className={`${geologica.variable} ${robotoFlex.variable}`}>
       <body>
         <NextIntlClientProvider>
           <OrderLinkProvider link={orderLink}>
-            <a className="btn btn-secondary btn-sm glass skip" href="#main">
+            <a className="skip" href="#main">
               {t('skip')}
             </a>
             <SiteMenu />
+            {/* до children: страница читает, откуда пришли */}
+            <PageTransition />
             {children}
+            <CookieNotice />
           </OrderLinkProvider>
         </NextIntlClientProvider>
       </body>

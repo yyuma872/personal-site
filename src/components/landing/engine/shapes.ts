@@ -21,9 +21,9 @@ export function raster(cols: number, rows: number, paint: Paint): Cell[] {
 }
 
 type G = CanvasRenderingContext2D
-const fill = (g: G, x: number, y: number, w: number, h: number) => g.fillRect(x, y, w, h)
-const erase = (g: G, x: number, y: number, w: number, h: number) => g.clearRect(x, y, w, h)
-const box = (g: G, x: number, y: number, w: number, h: number) => {
+export const fill = (g: G, x: number, y: number, w: number, h: number) => g.fillRect(x, y, w, h)
+export const erase = (g: G, x: number, y: number, w: number, h: number) => g.clearRect(x, y, w, h)
+export const box = (g: G, x: number, y: number, w: number, h: number) => {
   fill(g, x, y, w, h)
   erase(g, x + 1, y + 1, w - 2, h - 2)
 }
