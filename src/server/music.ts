@@ -1,6 +1,6 @@
 'use server'
 
-import { and, asc, count, eq, sql, sum } from 'drizzle-orm'
+import { and, count, eq, sql, sum } from 'drizzle-orm'
 import { z } from 'zod'
 import { audioMime, sniffAudio, titleFromName } from '@/lib/music/files'
 import { MAX_AUDIO_BYTES, MAX_COVER_BYTES, MAX_PLAYLIST_NAME, MAX_TEXT, type Playlist, type Track } from '@/lib/music/types'

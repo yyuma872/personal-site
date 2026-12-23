@@ -8,6 +8,7 @@ import { PlayerProvider, usePlayer } from '@/components/player/PlayerProvider'
 import type { Track } from '@/lib/music/types'
 import { MusicDialog } from './music/MusicDialog'
 import { dashboardSource } from './music/source'
+import { sendToChat } from '@/server/music'
 
 // Оболочка кабинета в стиле macOS (design/mockups/11-dashboard.html › AppShell): боковая панель, до 760px нижняя строка вкладок.
 // На телефоне семь пунктов не помещаются: разделы с more уходят в шторку «Ещё».
@@ -72,7 +73,7 @@ export function AppShell({ email, tracks, children }: { email: string; tracks: T
   return (
     <div className="app" data-dashboard="">
       {/* Плеер живёт в оболочке: переход между разделами музыку не прерывает. */}
-      <PlayerProvider source={dashboardSource} tracks={tracks}>
+      <PlayerProvider source={dashboardSource} tracks={tracks} onSend={sendToChat}>
         <Shell email={email}>{children}</Shell>
       </PlayerProvider>
     </div>

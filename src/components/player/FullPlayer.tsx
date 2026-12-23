@@ -13,7 +13,7 @@ const DRAWER = 'cubic-bezier(.32,.72,0,1)'
 const OUT = 'cubic-bezier(.23,1,.32,1)'
 
 export function FullPlayer({ compact, origin }: { compact?: boolean; origin: RefObject<DOMRect | null> }) {
-  const { engine, state, open, closeFull, say } = usePlayer()
+  const { engine, state, open, closeFull, say, send, sending, sendNote } = usePlayer()
   const track = engine.track()
   const narrow = useMedia('(max-width: 760px)')
   const calm = useCalm()
@@ -170,8 +170,17 @@ export function FullPlayer({ compact, origin }: { compact?: boolean; origin: Ref
           <button type="button" className="pl-ic" aria-label="Свернуть" onClick={closeFull}>
             <Icon name="close" />
           </button>
-          <span className="pl-sub pl-cut">Сейчас играет · {state.from}</span>
-          <span className="pl-gap" />
+          <span className="pl-from">
+            <span className="pl-sub pl-cut">Сейчас играет · {state.from}</span>
+            {sendNote && <span className="pl-sub pl-note">{sendNote}</span>}
+          </span>
+          {send ? (
+            <button type="button" className="pl-ic" aria-label="Отправить в чат" title="Отправить в чат" disabled={sending} onClick={() => send(track.id)}>
+              <Icon name="send" />
+            </button>
+          ) : (
+            <span className="pl-gap" />
+          )}
         </div>
         <div className="pl-stage" onPointerDown={swipe}>
           <div className="pl-artw" ref={art}>

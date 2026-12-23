@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { MAX_PLAYLIST_NAME, MAX_TEXT, type Playlist, type Track } from '@/lib/music/types'
+import { usePlayer } from '@/components/player/PlayerProvider'
 import { MusicDialog } from './MusicDialog'
 
 export type TrackActions = {
@@ -22,6 +23,7 @@ export function TrackDialog({ track, playlists, actions, onClose }: { track: Tra
   const [view, setView] = useState<View>('menu')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const { send } = usePlayer()
   const run = async (action: () => Promise<string>) => {
     setBusy(true)
     const problem = await action()
@@ -40,6 +42,7 @@ export function TrackDialog({ track, playlists, actions, onClose }: { track: Tra
         <div className="mu-items">
           {item('Играть следующим', () => (actions.playNext(track.id), onClose()))}
           {item('В плейлист', () => setView('lists'))}
+          {send && item('Отправить в чат', () => (send(track.id), onClose()))}
           {actions.move && item('Выше в плейлисте', () => run(() => actions.move!(track.id, -1)))}
           {actions.move && item('Ниже в плейлисте', () => run(() => actions.move!(track.id, 1)))}
           {actions.takeOut && item('Убрать из плейлиста', () => run(() => actions.takeOut!(track.id)))}

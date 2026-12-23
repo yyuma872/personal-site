@@ -14,7 +14,13 @@ type Ctx = {
   openFull: (from?: Element | null) => void
   closeFull: () => void
   say: (text: string) => void
+  /** Отправить трек в чат Telegram. Нет: кнопки не показываются. */
+  send?: (id: string) => void
+  sending: boolean
+  sendNote?: string
 }
+
+export type SendTrack = (id: string) => Promise<{ ok: true } | { ok: false; error: string }>
 
 const PlayerContext = createContext<Ctx | null>(null)
 
@@ -25,8 +31,19 @@ export function usePlayer(): Ctx & { state: PlayerState } {
   return { ...ctx, state }
 }
 
-/** compact: раскладка карточкой на любой ширине (Mini App). */
-export function PlayerProvider({ source, tracks, compact, children }: { source: PlayerSource; tracks: Track[]; compact?: boolean; children: ReactNode }) {
+type Props = {
+  source: PlayerSource
+  tracks: Track[]
+  /** Раскладка карточкой на любой ширине (Mini App). */
+  compact?: boolean
+  /** Кабинет даёт server action, Mini App свой маршрут. */
+  onSend?: SendTrack
+  /** Подпись рядом с «Отправить в чат». */
+  sendNote?: string
+  children: ReactNode
+}
+
+export function PlayerProvider({ source, tracks, compact, onSend, sendNote, children }: Props) {
   const [engine] = useState(() => createEngine(source, tracks))
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState<{ text: string; key: number } | null>(null)
@@ -50,6 +67,29 @@ export function PlayerProvider({ source, tracks, compact, children }: { source: 
     return () => clearTimeout(t)
   }, [notice])
 
+  const [sending, setSending] = useState(false)
+  const busy = useRef(false)
+  const send = useMemo(
+    () =>
+      onSend &&
+      (async (id: string) => {
+        if (busy.current) return
+        busy.current = true
+        setSending(true)
+        say('Отправляю…')
+        try {
+          const res = await onSend(id)
+          say(res.ok ? 'Отправлено в чат' : res.error)
+        } catch {
+          say('Нет связи с сервером. Попробуйте ещё раз.')
+        } finally {
+          busy.current = false
+          setSending(false)
+        }
+      }),
+    [onSend, say],
+  )
+
   const openFull = useCallback((from?: Element | null) => {
     origin.current = from?.getBoundingClientRect() ?? null
     opener.current = document.activeElement as HTMLElement | null
@@ -60,11 +100,15 @@ export function PlayerProvider({ source, tracks, compact, children }: { source: 
     // Фокус возвращаем туда, откуда открыли: после снятия inert.
     requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }))
   }, [])
-  const value = useMemo(() => ({ engine, open, openFull, closeFull, say }), [engine, open, openFull, closeFull, say])
+  const value = useMemo(() => ({ engine, open, openFull, closeFull, say, send, sending, sendNote }), [engine, open, openFull, closeFull, say, send, sending, sendNote])
 
   // Свежий список с сервера (router.refresh). Первый уже в ядре.
   useEffect(() => {
-    if (known.current !== tracks) engine.setLibrary((known.current = tracks))
+    if (known.current === tracks) return
+    const first = !known.current.length
+    engine.setLibrary((known.current = tracks))
+    // Список пришёл после запуска (Mini App): вернуть трек и позицию.
+    if (first) engine.restore()
   }, [engine, tracks])
 
   useEffect(() => {

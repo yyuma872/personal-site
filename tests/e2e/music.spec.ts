@@ -3,6 +3,7 @@ import { Pool } from 'pg'
 import sharp from 'sharp'
 import { TEST_DATABASE_URL } from '../setup/db'
 import { OWNER_SESSION } from './support/env'
+import { wav } from './support/wav'
 
 // Плеер в кабинете. Звук здесь же и генерируется (WAV), хранилище fs: загрузка идёт через свой маршрут.
 // Библиотека одна на владельца, поэтому тесты по очереди в одном проекте; телефон проверяется внутри.
@@ -22,30 +23,6 @@ test.afterAll(async () => {
   await pool.end()
 })
 
-// Тон с «бочкой» два раза в секунду: у волны есть басы.
-function wav(seconds: number, hz: number) {
-  const rate = 8000
-  const n = rate * seconds
-  const b = Buffer.alloc(44 + n * 2)
-  b.write('RIFF', 0)
-  b.writeUInt32LE(36 + n * 2, 4)
-  b.write('WAVEfmt ', 8)
-  b.writeUInt32LE(16, 16)
-  b.writeUInt16LE(1, 20)
-  b.writeUInt16LE(1, 22)
-  b.writeUInt32LE(rate, 24)
-  b.writeUInt32LE(rate * 2, 28)
-  b.writeUInt16LE(2, 32)
-  b.writeUInt16LE(16, 34)
-  b.write('data', 36)
-  b.writeUInt32LE(n * 2, 40)
-  for (let i = 0; i < n; i++) {
-    const t = i / rate
-    const kick = Math.sin(2 * Math.PI * 60 * t) * Math.exp(-(t % 0.5) * 12)
-    b.writeInt16LE(Math.round((kick * 0.6 + Math.sin(2 * Math.PI * hz * t) * 0.2) * 30000), 44 + i * 2)
-  }
-  return b
-}
 const file = (name: string, seconds = 40, hz = 440) => ({ name, mimeType: 'audio/wav', buffer: wav(seconds, hz) })
 
 // WAV с тегами ID3 (чанк «id3 ») и обложкой внутри.
@@ -430,4 +407,20 @@ test('на странице входа плеера нет', async ({ browser })
   await expect(page.getByLabel('Пароль', { exact: true })).toBeVisible()
   await expect(page.locator('[data-mini], [data-player-full]')).toHaveCount(0)
   await context.close()
+})
+
+test('кнопка «Отправить в чат»: в меню трека и в большом плеере', async ({ page }) => {
+  await page.goto('/dashboard/music')
+  // До настоящего Telegram не доходим: обрываем server action, проверяем кнопку и сообщение.
+  await page.route('**/dashboard/music', (r) => (r.request().method() === 'POST' && r.request().postData()?.includes(sent) ? r.abort() : r.continue()))
+  const { rows } = await pool.query<{ id: string }>("select id from tracks where title = 'Город без карты'")
+  const sent = rows[0].id
+  const toast = page.locator('.pl-toast')
+  await page.getByRole('button', { name: 'Действия: Город без карты' }).click()
+  await page.locator('dialog').getByRole('button', { name: 'Отправить в чат' }).click()
+  await expect(toast).toHaveText('Нет связи с сервером. Попробуйте ещё раз.')
+  await page.getByRole('button', { name: 'Играть: Город без карты' }).click()
+  await mini(page).getByRole('button', { name: 'Открыть плеер на весь экран' }).click()
+  await expect(full(page).getByRole('button', { name: 'Отправить в чат' })).toBeEnabled()
+  problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('net::ERR_FAILED')))
 })

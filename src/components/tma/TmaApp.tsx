@@ -1,17 +1,24 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, ApiError, applyTheme, getWebApp, type WebApp } from './webapp'
+import type { Playlist } from '@/lib/music/types'
+import { PlayerProvider, usePlayer } from '@/components/player/PlayerProvider'
+import { MusicTab } from './MusicTab'
+import { sendToChat, tmaSource, type TmaTrack } from './music-source'
+import { api, ApiError, applyTheme, getWebApp, SESSION_EXPIRED, type WebApp } from './webapp'
 import { NotePanel, type SavedNote, type Tag } from './NotePanel'
 import { UploadPanel } from './UploadPanel'
 import { FeedPanel, type FeedItem } from './FeedPanel'
 import { Check } from './icons'
 
-type TabId = 'note' | 'upload' | 'feed'
+type TabId = 'note' | 'upload' | 'feed' | 'music'
 const TABS: { id: TabId; label: string }[] = [
   { id: 'note', label: 'Заметка' },
   { id: 'upload', label: 'Загрузка' },
   { id: 'feed', label: 'Лента' },
+  { id: 'music', label: 'Музыка' },
 ]
+type Library = { tracks: TmaTrack[]; playlists: Playlist[] }
+const NO_TRACKS: TmaTrack[] = []
 type FeedPage = { items: FeedItem[]; nextCursor: string | null }
 const stamp = () =>
   new Intl.DateTimeFormat('ru-RU', {
@@ -45,6 +52,18 @@ function Gate({ title, text }: { title: string; text: string }) {
   )
 }
 
+// Большой плеер и Telegram: BackButton его закрывает (обработчик отдаётся наверх), вертикальные жесты не сворачивают приложение.
+function PlayerBridge({ tg, onPlayer }: { tg: WebApp; onPlayer: (close: (() => void) | null) => void }) {
+  const { open, closeFull } = usePlayer()
+  useEffect(() => {
+    onPlayer(open ? closeFull : null)
+    if (!open || !tg.isVersionAtLeast?.('7.7')) return
+    tg.disableVerticalSwipes?.()
+    return () => tg.enableVerticalSwipes?.()
+  }, [tg, open, closeFull, onPlayer])
+  return null
+}
+
 export function TmaApp() {
   const [tg, setTg] = useState<WebApp | null>(null)
   const [phase, setPhase] = useState<'boot' | 'outside' | 'ready'>('boot')
@@ -57,6 +76,11 @@ export function TmaApp() {
   const [noteError, setNoteError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const noteSeq = useRef(0)
+
+  const [music, setMusic] = useState<Library | null>(null)
+  const [musicError, setMusicError] = useState<string | null>(null)
+  const [closePlayer, setClosePlayer] = useState<(() => void) | null>(null)
+  const onPlayer = useCallback((close: (() => void) | null) => setClosePlayer(() => close), [])
 
   const [feed, setFeed] = useState<FeedItem[] | null>(null)
   const [cursor, setCursor] = useState<string | null>(null)
@@ -115,7 +139,7 @@ export function TmaApp() {
   useEffect(() => {
     if (!tg) return
     const mb = tg.MainButton
-    if (tab !== 'note') {
+    if (tab !== 'note' || closePlayer) {
       mb.hide()
       return
     }
@@ -130,20 +154,30 @@ export function TmaApp() {
     else mb.hideProgress()
     mb.onClick(click)
     return () => mb.offClick(click)
-  }, [tg, tab, canSave, saving])
+  }, [tg, tab, canSave, saving, closePlayer])
 
-  // BackButton: на вкладках «Загрузка» и «Лента» возвращает к заметке.
+  // BackButton: сначала закрывает большой плеер, потом с других вкладок возвращает к заметке.
   useEffect(() => {
     if (!tg) return
     const bb = tg.BackButton
-    if (tab === 'note') {
+    if (tab === 'note' && !closePlayer) {
       bb.hide()
       return
     }
-    const back = () => setTab('note')
+    const back = closePlayer ?? (() => setTab('note'))
     bb.show()
     bb.onClick(back)
     return () => bb.offClick(back)
+  }, [tg, tab, closePlayer])
+
+  // Список и свежие адреса при каждом открытии вкладки: бот мог добавить треки. initData живёт час,
+  // позже остаётся уже загруженный список.
+  useEffect(() => {
+    if (!tg || tab !== 'music') return
+    api<Library>(tg, '/api/tma/music').then(
+      (next) => (setMusic(next), setMusicError(null)),
+      (e) => setMusicError(e instanceof ApiError && e.status === 401 ? SESSION_EXPIRED : message(e)),
+    )
   }, [tg, tab])
 
   const loadFeed = useCallback(
@@ -186,6 +220,8 @@ export function TmaApp() {
 
   const unread = feed?.filter((i) => !i.read).length ?? 0
   return (
+    <PlayerProvider source={tmaSource} tracks={music?.tracks ?? NO_TRACKS} compact onSend={sendToChat} sendNote="Играет, пока приложение открыто">
+    <PlayerBridge tg={tg} onPlayer={onPlayer} />
     <div className="tg-stage">
       <div className="tg-app">
         <div className="tg-body">
@@ -206,6 +242,7 @@ export function TmaApp() {
           {tab === 'note' && <NotePanel text={text} tag={tag} notes={notes} error={noteError} onText={setText} onTag={setTag} />}
           {tab === 'upload' && <UploadPanel tg={tg} />}
           {tab === 'feed' && <FeedPanel items={feed} error={feedError} hasMore={cursor !== null} onMore={() => cursor && void loadFeed(cursor)} onRead={markRead} />}
+          {tab === 'music' && <MusicTab playlists={music?.playlists ?? []} loaded={music !== null} error={musicError} />}
         </div>
         {toast && (
           <div className="toast-zone">
@@ -217,5 +254,6 @@ export function TmaApp() {
         )}
       </div>
     </div>
+    </PlayerProvider>
   )
 }

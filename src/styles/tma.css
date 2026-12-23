@@ -65,7 +65,7 @@ body {
 }
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding: 3px;
   border-radius: var(--r-pill);
   background: var(--fill);
@@ -582,4 +582,146 @@ body {
   .toast {
     animation: none;
   }
+}
+
+/* ----- Музыка: вкладка и плеер. Список и мини-плеер в цветах Telegram, большой плеер всегда тёмный (player.css). ----- */
+.tm-search {
+  width: 100%;
+  height: 44px;
+  margin-top: 18px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--app-cell);
+  color: var(--app-ink);
+  font: 400 1rem/1 var(--font-text);
+}
+.tm-search::placeholder {
+  color: var(--app-ink-2);
+}
+.tm-search:focus-visible {
+  outline: 2px solid var(--app-accent-text);
+  outline-offset: 2px;
+}
+.tm-lists {
+  display: flex;
+  gap: 8px;
+  margin: 12px -20px 0;
+  padding: 4px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tm-lists .chip {
+  flex: none;
+  min-height: 44px;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-rows {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.tm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.tm-row + .tm-row {
+  border-top: 1px solid var(--app-line);
+}
+.tm-play,
+.tm-send {
+  border: 0;
+  background: none;
+  color: var(--app-ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tm-play {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0;
+  text-align: left;
+}
+.tm-play .pl-cover {
+  width: 48px;
+  border-radius: 12px;
+}
+.tm-play > span:last-child {
+  min-width: 0;
+}
+.tm-play b {
+  font-weight: 600;
+  font-size: 1rem;
+}
+.tm-play .meta {
+  margin-top: 2px;
+}
+.tm-row.on .tm-play b {
+  color: var(--app-accent-text);
+}
+.tm-send {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--app-ink-2);
+}
+.tm-send:disabled {
+  opacity: 0.4;
+}
+.tm-play:focus-visible,
+.tm-send:focus-visible {
+  outline: 2px solid var(--app-accent-text);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.tg-stage ~ .pl-mini {
+  --ink: var(--app-ink);
+  --ink-2: var(--app-ink-2);
+  --bg: var(--app-bg);
+  --pl-glass: color-mix(in srgb, var(--app-cell) 90%, transparent);
+  left: 8px;
+  right: 8px;
+  max-width: 414px;
+  /* От видимой высоты Telegram, а не от низа окна: под нижней кнопкой плеер не должен прятаться. */
+  bottom: calc(100dvh - var(--tg-viewport-stable-height, 100dvh) + 8px + env(safe-area-inset-bottom, 0px));
+  height: 64px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 0 8px 0 6px;
+  border-radius: 20px;
+}
+.tg-stage ~ .pl-mini .pl-open .pl-cover {
+  width: 50px;
+  border-radius: 14px;
+}
+.tg-stage ~ .pl-mini :is(.pl-right, .pl-wide) {
+  display: none;
+}
+.tg-stage ~ .pl-mini .pl-play {
+  width: 44px;
+  height: 44px;
+}
+/* Место под мини-плеер: нижние строки и кнопки не должны оказаться под ним. */
+.tg-stage:has(~ .pl-mini) .tg-body {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.tg-stage ~ .pl-full {
+  width: min(100%, 430px);
+  margin-inline: auto;
+}
+.tg-stage ~ .pl-toast {
+  bottom: calc(100dvh - var(--tg-viewport-stable-height, 100dvh) + 96px);
 }

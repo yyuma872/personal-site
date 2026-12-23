@@ -53,11 +53,11 @@ test('CSP /tma: telegram.org и frame-ancestors Telegram, остальной с�
   expect((await page.request.get('/tma', { maxRedirects: 0 })).status()).toBe(200)
 })
 
-test('SDK: ready и expand вызваны, три вкладки, BackButton на вкладках', async ({ page }, info) => {
+test('SDK: ready и expand вызваны, четыре вкладки, BackButton на вкладках', async ({ page }, info) => {
   const problems = watch(page)
   await open(page, info)
   expect(await page.evaluate(() => [window.__tg.ready, window.__tg.expand])).toEqual([1, 1])
-  await expect(page.getByRole('tab')).toHaveText([/Заметка/, /Загрузка/, /Лента/])
+  await expect(page.getByRole('tab')).toHaveText([/Заметка/, /Загрузка/, /Лента/, /Музыка/])
   expect(await page.evaluate(() => window.__tg.back.visible)).toBe(false)
 
   await page.getByRole('tab', { name: 'Загрузка' }).click()
