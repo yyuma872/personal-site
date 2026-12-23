@@ -367,7 +367,7 @@
         [
           "What happens to the form",
           [
-            "The site does not store or receive what you type in the form. The form turns it into a ready message right in your browser and opens Telegram. Whether to send it is up to you."
+            "The site does not store or receive what you type in the form. The form turns it into a ready message right in your browser and opens Telegram. The text is passed to Telegram in the link address as soon as it opens, before you tap “Send”. Whether to send it is up to you."
           ]
         ],
         [
