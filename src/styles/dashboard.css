@@ -128,6 +128,24 @@
 .shell-foot { position: relative; margin-top: auto; }
 .shell-settings[aria-expanded="true"] { background: var(--fill); }
 .shell-main { min-height: 100dvh; margin-left: calc(var(--sb-w) + 2 * var(--sb-inset)); padding: 40px clamp(24px, 3.2vw, 48px) 64px; }
+/* Узкое окно и планшет: меню сжато до иконок, название появляется подсказкой. */
+@media (min-width: 761px) and (max-width: 1023px) {
+  .app { --sb-w: 60px; }
+  .shell-sidebar { padding-inline: 8px; }
+  .shell-brand { justify-content: center; padding-inline: 0; }
+  .shell-brand .mark + span { display: none; }
+  .shell-link, .shell-settings { justify-content: center; min-height: 44px; padding: 0; }
+  .shell-link[aria-current="page"]::before { left: -8px; }
+  .shell-link .l-full, .shell-settings .l-full {
+    position: absolute; left: calc(100% + 14px); top: 50%; translate: 0 -50%; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); font-size: .8125rem; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--d-hover) var(--ease-out);
+  }
+  .shell-link:focus-visible .l-full, .shell-settings:focus-visible .l-full { opacity: 1; }
+  .shell-main { padding-inline: 24px; }
+}
+@media (min-width: 761px) and (max-width: 1023px) and (hover: hover) {
+  .shell-link:hover .l-full, .shell-settings:hover .l-full { opacity: 1; }
+}
 @media (max-width: 760px) {
   .shell-sidebar {
     top: auto; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto;

@@ -176,6 +176,28 @@ test.describe('база знаний', () => {
   })
 })
 
+test('узкое окно: меню кабинета сжато до иконок, дерево страниц на экране и сворачивается', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'ширину окна задаёт сам тест')
+  const sidebar = page.locator('[data-shell-sidebar]')
+  const tree = page.locator('[data-kb-tree]')
+  for (const width of [770, 880, 1023]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/dashboard/knowledge')
+    await expect(tree).toBeInViewport({ ratio: 1 })
+    expect((await sidebar.boundingBox())!.width).toBeLessThanOrEqual(64)
+    expect((await tree.boundingBox())!.x).toBeGreaterThan(64)
+    await expect(sidebar.getByRole('link', { name: 'База знаний' })).toHaveAttribute('aria-current', 'page')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  }
+  // Подсказка с названием видна при наведении.
+  await sidebar.getByRole('link', { name: 'Проекты' }).hover()
+  await expect(sidebar.getByRole('link', { name: 'Проекты' }).locator('.l-full')).toHaveCSS('opacity', '1')
+  await page.getByRole('button', { name: 'Скрыть страницы' }).click()
+  await expect(tree).toBeHidden()
+  await page.setViewportSize({ width: 1200, height: 900 })
+  expect((await sidebar.boundingBox())!.width).toBeGreaterThan(200)
+})
+
 test.describe('база знаний на телефоне', () => {
   test.skip(({ isMobile }) => !isMobile, 'шторка только на узком экране')
 
