@@ -19,7 +19,7 @@ export async function WorkPage({ work, next }: { work: Card; next: Card | null }
         <canvas className="dn" data-big="" data-seed={work.seed} aria-hidden="true" />
         {isMediaCover(work.cover) ? (
           // eslint-disable-next-line @next/next/no-img-element -- отдаёт наш /media
-          <img className="shot" src={work.cover} alt={work.title} decoding="async" />
+          <img className="shot big" src={work.cover} alt={work.title} decoding="async" />
         ) : (
           <canvas className="fg big" data-art={work.art} aria-hidden="true" />
         )}

@@ -12,18 +12,22 @@ export function heroRect(hero: HTMLElement): Rect | null {
     ? { w: phone ? (low ? 0.6 : 0.86) : 0.42, h: phone ? 0.4 : 0.44, y: phone ? (low ? 0.475 : 0.52) : 0.31, x: phone ? 0.5 : 0.64 }
     : { w: phone ? (low ? 0.72 : 0.86) : 0.44, h: phone ? 0.4 : 0.5, y: phone ? (low ? 0.38 : 0.43) : 0.35, x: phone ? 0.5 : 0.58 }
   const cell = Math.min((width * at.w) / 72, (height * at.h) / 48)
-  const box = { x: width * at.x - 36 * cell, y: height * at.y - 24 * cell, width: 72 * cell, height: 48 * cell }
-  const { top, bottom } = freeSpace(hero, box)
-  return fitFigure(box, { top, bottom })
+  // В макете класс big (крупный заголовок «Опыт») достаётся и холсту шапки: его отступ сверху опускает фигуру.
+  // Так макет и утверждён, поэтому отступ остаётся, а расчёт свободного места учитывает его.
+  const shift = parseFloat(getComputedStyle(hero.querySelector('.big')!).marginTop) || 0
+  const box = { x: width * at.x - 36 * cell, y: height * at.y - 24 * cell + shift, width: 72 * cell, height: 48 * cell }
+  const fit = fitFigure(box, freeSpace(hero, box))
+  // координаты холста (и картинки): они уже сдвинуты отступом
+  return fit && { ...fit, y: fit.y - shift }
 }
 
 // Свободная полоса: на телефоне между заголовком и подписью, на компьютере над тем из них, что под фигурой.
 function freeSpace(hero: HTMLElement, box: Rect) {
   const title = hero.querySelector<HTMLElement>('h1')!
   const lead = hero.querySelector<HTMLElement>(':scope > p')
-  if (innerWidth <= 820) return { top: title.offsetTop + title.offsetHeight + 12, bottom: lead ? lead.offsetTop - 12 : hero.clientHeight }
+  if (innerWidth <= 820) return { top: title.offsetTop + title.offsetHeight + 4, bottom: lead ? lead.offsetTop - 4 : hero.clientHeight }
   const under = [title, lead].filter((el): el is HTMLElement => !!el && el.offsetLeft < box.x + box.width && el.offsetLeft + el.offsetWidth > box.x)
-  return { top: 16, bottom: Math.min(hero.clientHeight, ...under.map((el) => el.offsetTop - 16)) }
+  return { top: 16, bottom: Math.min(hero.clientHeight, ...under.map((el) => el.offsetTop - 4)) }
 }
 
 // Длинным названию и описанию мало одного экрана: шапка растёт, чтобы фигуре осталось место.

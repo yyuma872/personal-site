@@ -35,9 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-// Только известные локали: /de и прочее дают 404 без рендера.
-export const dynamicParams = false
-
+// dynamicParams = false стоит на страницах, а не здесь: в layout он закрыл бы и работы, добавленные после сборки.
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }))
 }

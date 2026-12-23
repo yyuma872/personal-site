@@ -5,6 +5,9 @@ import { pageMetadata } from '@/lib/page-metadata'
 
 type Props = { params: Promise<{ locale: string }> }
 
+// Только известные локали: /de и прочее дают 404 без рендера.
+export const dynamicParams = false
+
 // Текст зависит от того, хранит ли сайт заявки.
 const doc = () => (leadsStored() ? 'policyStore' : 'policy')
 
