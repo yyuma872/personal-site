@@ -143,6 +143,20 @@ test('пустой раздел, загрузка трёх файлов чере
   await page.locator('[data-music-files]').setInputFiles({ name: 'заметки.txt', mimeType: 'text/plain', buffer: Buffer.from('x') })
   await expect(page.locator('[data-upload="error"]')).toContainText('не аудио')
   await page.locator('[data-upload="error"]').getByRole('button', { name: 'Убрать' }).click()
+  // Перетаскивание файла в раздел.
+  const dropped = await page.evaluateHandle((bytes) => {
+    const data = new DataTransfer()
+    data.items.add(new File([new Uint8Array(bytes)], 'Перетащенный.wav', { type: 'audio/wav' }))
+    return data
+  }, [...wav(5, 200)])
+  await page.dispatchEvent('body', 'dragenter', { dataTransfer: dropped })
+  await expect(page.getByText('Отпустите, чтобы добавить')).toBeVisible()
+  await page.dispatchEvent('body', 'drop', { dataTransfer: dropped })
+  await expect(row(page, 'Перетащенный')).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Действия: Перетащенный' }).click()
+  await page.getByRole('button', { name: 'Удалить', exact: true }).click()
+  await page.getByRole('button', { name: 'Удалить навсегда' }).click()
+  await expect(page.locator('.mu-row')).toHaveCount(3)
   // До нажатия музыка не включается.
   expect(await audio(page)).toBeNull()
 })
@@ -374,6 +388,25 @@ test.describe('телефон', () => {
       await full(page).getByRole('button', { name: 'Свернуть' }).click()
       await expect(full(page)).toBeHidden()
     }
+
+    // Жесты сцены: вбок следующий трек, вниз свернуть.
+    await mini(page).getByRole('button', { name: 'Открыть плеер на весь экран' }).click()
+    const heading = full(page).getByRole('heading', { level: 2 })
+    const was = await heading.textContent()
+    const swipe = async (dx: number, dy: number) => {
+      const box = (await full(page).locator('.pl-artw').boundingBox())!
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + dx, y + dy, { steps: 8 })
+      await page.mouse.up()
+    }
+    await page.waitForTimeout(700) // лист доехал
+    await swipe(-150, 0)
+    await expect(heading).not.toHaveText(was!)
+    await page.waitForTimeout(400)
+    await swipe(0, 220)
+    await expect(full(page)).toBeHidden()
   })
 })
 
