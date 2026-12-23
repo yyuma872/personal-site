@@ -16,7 +16,7 @@ import { announceLock } from '@/lib/vault/browser'
 import { NewSecretDialog } from './vault/VaultDialogs'
 
 const GRAPH = '/dashboard/knowledge/graph'
-const NARROW = '(max-width: 1023px)'
+const NARROW = '(max-width: 760px)' // дерево шторкой только на телефоне, тот же порог в knowledge.css
 const subscribe = (cb: () => void) => {
   const mq = window.matchMedia(NARROW)
   mq.addEventListener('change', cb)
