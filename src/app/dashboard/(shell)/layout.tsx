@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/dashboard/AppShell'
 import { requireOwnerPage } from '@/server/guard'
+import { countNewLeads } from '@/server/leads'
 import { listTracks } from '@/server/music'
 import '@/styles/player.css'
 
@@ -11,7 +12,7 @@ export const maxDuration = 60
 export default async function ShellLayout({ children }: { children: ReactNode }) {
   const session = await requireOwnerPage()
   return (
-    <AppShell email={session.user.email} tracks={await listTracks()}>
+    <AppShell email={session.user.email} tracks={await listTracks()} newLeads={await countNewLeads()}>
       {children}
     </AppShell>
   )

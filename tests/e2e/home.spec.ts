@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Главная по design/mockups/16-site.html. Сервера заявок здесь нет: ответ POST /api/leads подменяется.
+// Главная по design/mockups/16-site.html. Здесь ответ POST /api/leads подменяется; настоящий приём — в leads.spec.ts.
 
 function collectProblems(page: Page) {
   const problems: string[] = []

@@ -11,9 +11,10 @@ import { dashboardSource } from './music/source'
 import { sendToChat } from '@/server/music'
 
 // Оболочка кабинета в стиле macOS (design/mockups/11-dashboard.html › AppShell): боковая панель, до 760px нижняя строка вкладок.
-// На телефоне семь пунктов не помещаются: разделы с more уходят в шторку «Ещё».
+// На телефоне восемь пунктов не помещаются: разделы с more уходят в шторку «Ещё».
 export const SHELL_NAV = [
   { href: '/dashboard', label: 'Главная', short: 'Главная', icon: 'home' },
+  { href: '/dashboard/leads', label: 'Заявки', short: 'Заявки', icon: 'leads' },
   { href: '/dashboard/documents', label: 'Документы', short: 'Документы', icon: 'docs', more: true },
   { href: '/dashboard/knowledge', label: 'База знаний', short: 'Знания', icon: 'notes' },
   { href: '/dashboard/portfolio', label: 'Портфолио', short: 'Портфолио', icon: 'work', more: true },
@@ -50,6 +51,12 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="13.5" cy="12.8" r="2" />
     </>
   ),
+  leads: (
+    <>
+      <path d="M3 11.5 5 4.5h10l2 7V16a.5.5 0 0 1-.5.5h-13A.5.5 0 0 1 3 16z" />
+      <path d="M3 11.5h4l1 2h4l1-2h4" />
+    </>
+  ),
   more: <path d="M4.5 10h.01M10 10h.01M15.5 10h.01" strokeWidth="2.6" />,
   gear: (
     <>
@@ -69,35 +76,39 @@ function ShellIcon({ name }: { name: string }) {
 
 const isCurrent = (path: string, href: string) => (href === '/dashboard' ? path === href : path === href || path.startsWith(`${href}/`))
 
-export function AppShell({ email, tracks, children }: { email: string; tracks: Track[]; children: ReactNode }) {
+export function AppShell({ email, tracks, newLeads, children }: { email: string; tracks: Track[]; newLeads: number; children: ReactNode }) {
   return (
     <div className="app" data-dashboard="">
       {/* Плеер живёт в оболочке: переход между разделами музыку не прерывает. */}
       <PlayerProvider source={dashboardSource} tracks={tracks} onSend={sendToChat}>
-        <Shell email={email}>{children}</Shell>
+        <Shell email={email} newLeads={newLeads}>{children}</Shell>
       </PlayerProvider>
     </div>
   )
 }
 
-function Shell({ email, children }: { email: string; children: ReactNode }) {
+function Shell({ email, newLeads, children }: { email: string; newLeads: number; children: ReactNode }) {
   const path = usePathname()
   const { open } = usePlayer()
   const [more, setMore] = useState(false)
-  const item = (i: { href: string; label: string; short: string; icon: string; more?: boolean }, cls: string) => (
-    <Link
-      key={i.href}
-      className={i.more ? `${cls} in-more` : cls}
-      href={i.href}
-      aria-label={i.label}
-      aria-current={isCurrent(path, i.href) ? 'page' : undefined}
-      onClick={() => setMore(false)}
-    >
-      <ShellIcon name={i.icon} />
-      <span className="l-full">{i.label}</span>
-      <span className="l-short">{i.short}</span>
-    </Link>
-  )
+  const item = (i: { href: string; label: string; short: string; icon: string; more?: boolean }, cls: string) => {
+    const badge = i.icon === 'leads' ? newLeads : 0
+    return (
+      <Link
+        key={i.href}
+        className={i.more ? `${cls} in-more` : cls}
+        href={i.href}
+        aria-label={badge ? `${i.label}, новых: ${badge}` : i.label}
+        aria-current={isCurrent(path, i.href) ? 'page' : undefined}
+        onClick={() => setMore(false)}
+      >
+        <ShellIcon name={i.icon} />
+        <span className="l-full">{i.label}</span>
+        <span className="l-short">{i.short}</span>
+        {badge > 0 && <span className="shell-badge" data-new-leads="" aria-hidden="true">{badge > 99 ? '99+' : badge}</span>}
+      </Link>
+    )
+  }
   const hidden = [...SHELL_NAV.filter((i) => 'more' in i), SETTINGS]
   return (
     <>
