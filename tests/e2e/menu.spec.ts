@@ -10,14 +10,15 @@ const hrefs = (page: Page, selector: string) => page.locator(selector).evaluateA
 const LINKS = ['/ru', '/ru/portfolio', '/ru/resume', '/ru#ask', '/dashboard']
 const NAMES = ['Главная', 'Портфолио', 'Резюме', 'Заявка', 'Кабинет']
 
-test('1440: капсула слева с пунктами, кабинетом и языком, переключателя темы нет', async ({ page }, info) => {
+test('1440: капсула слева с пунктами и кабинетом, без надписи DEPLOY и переключателей языка и темы', async ({ page }, info) => {
   onlyDesktop(info.project.name)
   await page.goto('/ru')
   const rail = page.getByRole('navigation', { name: 'Главное меню' })
-  await expect(rail.locator('a:not(.logo)')).toHaveText(NAMES)
-  expect(await hrefs(page, '#rail a:not(.logo)')).toEqual(LINKS)
+  await expect(rail.locator('a')).toHaveText(NAMES)
+  expect(await hrefs(page, '#rail a')).toEqual(LINKS)
   await expect(rail.getByRole('link', { name: 'Главная', exact: true })).toHaveAttribute('aria-current', 'page')
-  await expect(rail.locator('[data-lang-switch] button')).toHaveText(['RU', 'EN'])
+  await expect(rail).not.toContainText('DEPLOY')
+  await expect(rail.getByRole('button')).toHaveCount(0)
   await expect(page.locator('[data-theme-switch]')).toHaveCount(0)
   const box = (await rail.boundingBox())!
   expect(box.x).toBe(16)
@@ -81,7 +82,7 @@ test('390: капсула открывается вверх, Escape закрыв
   await expect(sheet).not.toHaveAttribute('inert', '')
   await expect(sheet.locator('.links a')).toHaveText(NAMES)
   expect(await hrefs(page, '#sheet .links a')).toEqual(LINKS)
-  await expect(sheet.locator('[data-lang-switch] button')).toHaveText(['RU', 'EN'])
+  await expect(sheet.getByRole('button')).toHaveCount(0)
 
   await page.keyboard.press('Escape')
   await expect(burger).toHaveAttribute('aria-expanded', 'false')
@@ -126,19 +127,6 @@ test('390: на внутренних страницах меню есть, ни�
     expect(last.y + last.height, path).toBeLessThanOrEqual(page.viewportSize()!.height - 72)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true)
   }
-})
-
-test('RU/EN меняет язык и сохраняет путь, cookie локали нет', async ({ page, context }) => {
-  await page.goto('/ru/resume')
-  const phone = page.viewportSize()!.width <= 820
-  const menu = page.locator(phone ? '#dock' : '#rail')
-  if (phone) await page.locator('#burger').click()
-  await menu.locator('[data-lang-switch] button', { hasText: 'EN' }).click()
-  await expect(page).toHaveURL(/\/en\/resume$/)
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.locator('#rail a[href="/en/portfolio"]')).toHaveText('Portfolio')
-  await expect(menu.locator('[data-lang-switch] button', { hasText: 'EN' })).toHaveAttribute('aria-pressed', 'true')
-  expect((await context.cookies()).map((c) => c.name)).not.toContain('NEXT_LOCALE')
 })
 
 test('переход по меню закрывается синими квадратами, фокус на заголовке новой страницы', async ({ page }, info) => {

@@ -6,7 +6,7 @@ import { isForeignLocale } from './i18n/foreign-locale'
 import { dashboardCsp, storageOrigin } from './config/security-headers'
 
 // Next 16: файл перехвата называется proxy.ts (раньше middleware.ts).
-// Корень / уводит на локаль браузера, по умолчанию на ru. /de и другие чужие коды языка идут дальше без редиректа и дают 404.
+// Корень / уводит на /ru. /de и другие чужие коды языка идут дальше без редиректа и дают 404.
 const intl = createMiddleware(routing)
 
 const DASHBOARD = /^\/dashboard(\/|$)/

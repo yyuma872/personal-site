@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import NextLink from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { routing } from '@/i18n/routing'
-import { Link, usePathname, useRouter } from '@/i18n/navigation'
+import { useTranslations } from 'next-intl'
+import { Link, usePathname } from '@/i18n/navigation'
 import { BRAND } from '@/config/site'
 
 const PHONE = '(max-width: 820px)'
@@ -106,26 +105,9 @@ function usePlace(pathname: string) {
 // Название страницы в капсуле на телефоне.
 const nameOf = (pathname: string) => (pathname.startsWith('/privacy') || pathname.startsWith('/terms') ? ('documents' as const) : null)
 
-function Lang() {
-  const t = useTranslations('common')
-  const locale = useLocale()
-  const pathname = usePathname()
-  const router = useRouter()
-  return (
-    <div className="lang" role="group" aria-label={t('lang')} data-lang-switch="" style={{ '--i': ITEMS.length + 1 } as React.CSSProperties}>
-      {routing.locales.map((l) => (
-        <button key={l} type="button" lang={l} aria-pressed={locale === l} onClick={() => l !== locale && router.replace(pathname, { locale: l, scroll: false })}>
-          {l.toUpperCase()}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 // Меню публичных страниц: вертикальная капсула слева, на телефоне капсула снизу, которая подрастает вверх.
 export function SiteMenu() {
   const t = useTranslations('common')
-  const locale = useLocale()
   const pathname = usePathname()
   const home = pathname === '/'
   const { section, calm } = usePlace(pathname)
@@ -150,7 +132,7 @@ export function SiteMenu() {
     // на телефоне капсула скрыта и размеров не имеет: пересчитать при смене ширины
     addEventListener('resize', place)
     return () => removeEventListener('resize', place)
-  }, [current, locale])
+  }, [current])
 
   useEffect(() => {
     if (!open) return
@@ -187,9 +169,6 @@ export function SiteMenu() {
     <>
       <nav id="rail" ref={rail} aria-label={t('menuLabel')}>
         <i id="pill" ref={pill} aria-hidden="true" />
-        <Link className="logo" href="/" prefetch={false} aria-label={t('brandHome')} onClick={go('/')}>
-          {BRAND}
-        </Link>
         {ITEMS.map(([key, href]) => (
           <Link key={key} href={href} prefetch={false} aria-current={aria(key, href)} onClick={go(href)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[key]}</svg>
@@ -197,7 +176,6 @@ export function SiteMenu() {
           </Link>
         ))}
         <Cabinet />
-        <Lang />
       </nav>
       <div id="dock" ref={dock} className={`${open ? 'open' : ''}${calm || open ? ' calm' : ''}`}>
         <div className="list" id="sheet" inert={!open}>
@@ -209,7 +187,6 @@ export function SiteMenu() {
             ))}
             <Cabinet inSheet />
           </nav>
-          <Lang />
         </div>
         <div className="bar">
           <Link className="logo" href="/" prefetch={false} aria-label={t('brandHome')} onClick={go('/')}>

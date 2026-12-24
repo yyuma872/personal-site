@@ -66,7 +66,7 @@ test.describe('локали', () => {
     expect(new URL(res.headers()['location'], 'http://x').pathname).toBe('/ru')
   })
 
-  for (const [browserLocale, expected] of [['ru-RU', 'ru'], ['en-US', 'en']] as const) {
+  for (const [browserLocale, expected] of [['ru-RU', 'ru'], ['en-US', 'ru']] as const) {
     test.describe(`браузер ${browserLocale}`, () => {
       test.use({ locale: browserLocale })
       test(`/ открывает /${expected}`, async ({ page }) => {
@@ -76,11 +76,14 @@ test.describe('локали', () => {
     })
   }
 
-  for (const locale of ['ru', 'en']) {
-    test(`/${locale}: lang и тексты локали`, async ({ page }) => {
-      await page.goto(`/${locale}`)
-      await expect(page.locator('html')).toHaveAttribute('lang', locale)
-      await expect(page.locator('#dock .mid a')).toHaveText(locale === 'ru' ? 'Оставить заявку' : 'Send a request')
-    })
-  }
+  test('английского нет: старые адреса ведут на те же русские страницы', async ({ page, request }) => {
+    for (const [from, to] of [['/en', '/ru'], ['/en/portfolio/w1', '/ru/portfolio/w1'], ['/en/privacy', '/ru/privacy']]) {
+      const res = await request.get(from, { maxRedirects: 0 })
+      expect(res.status(), from).toBe(307)
+      expect(new URL(res.headers()['location'], 'http://x').pathname).toBe(to)
+    }
+    await page.goto('/en/resume')
+    await expect(page).toHaveURL(/\/ru\/resume$/)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
+  })
 })

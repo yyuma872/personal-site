@@ -40,8 +40,8 @@ beforeEach(async () => {
 })
 
 const input = (over: Record<string, unknown> = {}) => ({
-  title: { ru: 'Сайт', en: 'Site' },
-  summary: { ru: 'Описание', en: 'Summary' },
+  title: { ru: 'Сайт' },
+  summary: { ru: 'Описание' },
   type: 'web',
   year: 2026,
   stack: ['Next.js'],
@@ -74,7 +74,7 @@ describe('createWork / updateWork / setShowOnSite / deleteWork', () => {
 
   it('отклоняет неверный ввод и ничего не пишет', async () => {
     await expect(actions.createWork(input({ link: 'javascript:alert(1)' }))).rejects.toThrow()
-    await expect(actions.createWork(input({ title: { ru: '', en: 'x' } }))).rejects.toThrow()
+    await expect(actions.createWork(input({ title: { ru: '' } }))).rejects.toThrow()
     expect(await ids()).toEqual([])
     expect(revalidate).not.toHaveBeenCalled()
   })
@@ -82,7 +82,7 @@ describe('createWork / updateWork / setShowOnSite / deleteWork', () => {
   it('updateWork меняет поля, неизвестный id даёт ошибку', async () => {
     const a = await actions.createWork(input())
     revalidate.mockClear()
-    const u = await actions.updateWork(a.id, input({ title: { ru: 'Новое', en: 'New' }, link: '', type: 'panel' }))
+    const u = await actions.updateWork(a.id, input({ title: { ru: 'Новое' }, link: '', type: 'panel' }))
     expect(u.title.ru).toBe('Новое')
     expect(u.link).toBeUndefined()
     expect(u.type).toBe('panel')
@@ -259,7 +259,7 @@ describe('seedWorks', () => {
     const all = await listAllWorks()
     expect(all.map((w) => w.id)).toEqual(SEED_WORKS.map((w) => w.id))
     expect(all[9]).toMatchObject({ type: 'panel', cover: 'panel-0', year: 2026, showOnSite: true })
-    await actions.updateWork('w1', input({ title: { ru: 'Правка', en: 'Edit' } }))
+    await actions.updateWork('w1', input({ title: { ru: 'Правка' } }))
     await seedWorks(getPool())
     expect((await listAllWorks())[0].title.ru).toBe('Правка')
     await seedWorks(getPool(), { overwrite: true })

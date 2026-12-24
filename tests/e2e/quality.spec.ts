@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Сводная проверка качества: каждый публичный маршрут × ru/en × тёмная/светлая тема системы.
+// Сводная проверка качества: каждый публичный маршрут × тёмная/светлая тема системы.
 // Сайт при любой теме системы тёмный.
 // Два вьюпорта (1440 и 390) дают проекты из playwright.config.ts.
 
 const ROUTES = ['', '/portfolio', '/portfolio/w2', '/resume', '/privacy', '/terms', '/nope-404'] as const
-const LOCALES = ['ru', 'en'] as const
+const LOCALES = ['ru'] as const
 const THEMES = ['dark', 'light'] as const
 
 // Разрешённые сообщения консоли. Каждое с объяснением; всё остальное (error и warning) роняет тест.

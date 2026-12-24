@@ -190,4 +190,3 @@
 }
 
 /* общая 404: два языка в разметке, показывается тот, что у документа */
-html:lang(ru) [data-nf-lang="en"],html:lang(en) [data-nf-lang="ru"] { display:none }

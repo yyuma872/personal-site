@@ -89,7 +89,7 @@ test('favicon: лендинг получает новую иконку по ве
   await expect(form.locator('img')).toHaveAttribute('src', /^\/media\/site\/[0-9a-f-]{36}-180\.png$/)
 
   const site = await context.newPage()
-  for (const path of ['/ru', '/en/resume']) {
+  for (const path of ['/ru', '/ru/resume']) {
     await site.goto(path)
     const icon = site.locator('link[rel="icon"]')
     await expect(icon, path).toHaveCount(1)

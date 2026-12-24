@@ -97,7 +97,6 @@ export function LeadsView({ leads }: { leads: LeadItem[] }) {
             <div><dt>Контакт</dt><dd>{lead.contact}</dd></div>
             <div><dt>Что нужно</dt><dd>{LEAD_KIND_LABELS[lead.kind]}</dd></div>
             <div><dt>Задача</dt><dd className="ld-task">{lead.task || 'Без описания'}</dd></div>
-            <div><dt>Язык сайта</dt><dd>{lead.locale === 'ru' ? 'Русский' : 'Английский'}</dd></div>
             <div><dt>Получена</dt><dd>{stamp(lead.createdAt)}</dd></div>
             <div><dt>Согласие</dt><dd>{stamp(lead.consentAt)}, версия текста <span className="ld-nowrap">{lead.consentVersion}</span></dd></div>
           </dl>

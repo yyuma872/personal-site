@@ -38,7 +38,7 @@ const COMMON = {
 const directive = (csp: string, name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `))
 
 test.describe('публичные страницы', () => {
-  for (const path of ['/ru', '/en', '/ru/portfolio', '/ru/portfolio/w1', '/ru/privacy', '/ru/terms', '/ru/resume']) {
+  for (const path of ['/ru', '/ru/portfolio', '/ru/portfolio/w1', '/ru/privacy', '/ru/terms', '/ru/resume']) {
     test(`${path}: заголовки и строгий CSP без nonce`, async ({ request }) => {
       const res = await request.get(path)
       expect(res.status()).toBe(200)
@@ -75,7 +75,7 @@ test.describe('публичные страницы', () => {
 
   test('портфолио и резюме: нет нарушений CSP', async ({ page }) => {
     const seen = await watch(page)
-    for (const path of ['/ru/portfolio', '/ru/portfolio/w1', '/en/privacy', '/en/terms', '/ru/resume', '/de']) {
+    for (const path of ['/ru/portfolio', '/ru/portfolio/w1', '/ru/privacy', '/ru/terms', '/ru/resume', '/de']) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
     }

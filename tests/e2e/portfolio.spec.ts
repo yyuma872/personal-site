@@ -20,14 +20,14 @@ const live = (page: Page) => expect(page.locator('.pub')).toHaveAttribute('data-
 const filter = (page: Page, type: string) => page.locator(`[data-filter] [data-f="${type}"]`)
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
-for (const locale of ['ru', 'en'] as const) {
+for (const locale of ['ru'] as const) {
   test.describe(`портфолио, ${locale}`, () => {
     test('открывается: 10 работ из базы, консоль чистая', async ({ page }) => {
       const problems = watchConsole(page)
       const res = await page.goto(`/${locale}/portfolio`)
       expect(res?.status()).toBe(200)
       await live(page)
-      await expect(page.locator('h1')).toHaveText(locale === 'ru' ? 'Портфолио' : 'Portfolio')
+      await expect(page.locator('h1')).toHaveText('Портфолио')
       await expect(shown(page)).toHaveCount(10)
       await expect(page.locator(`${CARD}[data-id="w2"]`)).toHaveAttribute('href', `/${locale}/portfolio/w2`)
       await noOverflow(page)

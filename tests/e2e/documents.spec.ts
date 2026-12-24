@@ -122,13 +122,13 @@ test.describe('документы', () => {
     const sw = page.locator('[data-resume-visible]')
     await sw.click()
     await expect(sw).toHaveAttribute('aria-checked', 'true')
-    await expect(page.locator('[data-site-chip]')).toContainText('На сайте · RU')
+    await expect(page.locator('[data-site-chip]')).toContainText('На сайте')
 
     const ru = await anon.get('/files/resume-ru.pdf')
     expect(ru.status()).toBe(200)
     expect(ru.headers()['content-type']).toBe('application/pdf')
     expect(Buffer.from(await ru.body()).equals(pdf('RESUME'))).toBe(true)
-    expect((await anon.get('/files/resume-en.pdf')).status()).toBe(200) // en без своей версии отдаёт ru
+    expect((await anon.get('/files/resume-en.pdf')).status()).toBe(200) // старая ссылка уводит на русское
 
     await sw.click()
     await expect(sw).toHaveAttribute('aria-checked', 'false')

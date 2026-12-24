@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { CAT_LABEL, CAT_ONE, CATEGORIES, EXT_LABEL, fmtDate, fmtSize, type Category, type DocItem, type SiteLocale } from '@/lib/documents'
+import { CAT_LABEL, CAT_ONE, CATEGORIES, EXT_LABEL, fmtDate, fmtSize, type Category, type DocItem } from '@/lib/documents'
 import { deleteDocument, listDocuments, renameDocument, setShowOnSite } from '@/server/documents'
 import { EASE_OUT } from '@/components/shell/motion'
 import { EncBadge, Ico, Paper } from './parts'
@@ -51,7 +51,7 @@ function DocRow({ doc, selected, onOpen }: { doc: DocItem; selected: boolean; on
         </span>
         {doc.showOnSite ? (
           <span className="site-chip" data-site-chip="">
-            На сайте · {doc.locale?.toUpperCase()}
+            На сайте
           </span>
         ) : null}
         <EncBadge />
@@ -126,9 +126,9 @@ export function DocumentsView({ initial }: { initial: DocItem[] }) {
     setToast(`Удалено: ${d.name}`)
     requestAnimationFrame(() => (listRef.current?.querySelector<HTMLElement>('[data-doc]') ?? searchRef.current)?.focus())
   }
-  // Отметка «на сайте» снимает старую на том же языке: проще перечитать список.
-  const site = async (on: boolean, locale: SiteLocale) => {
-    await setShowOnSite({ id: selId, on, locale })
+  // Отметка «на сайте» снимает старую: проще перечитать список.
+  const site = async (on: boolean) => {
+    await setShowOnSite({ id: selId, on })
     setDocs(await listDocuments())
   }
 

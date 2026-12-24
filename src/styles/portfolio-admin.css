@@ -89,15 +89,8 @@
   .pf-wf-foot .btn { flex: 1; }
   .pf-wf-foot .grow { display: none; }
   .pf-wf-foot .pf-danger { flex-basis: 100%; }
-}/* Дополнения к макету: язык текстов в форме, панель порядка, подсказка, ошибка формы, тост */
-.pf-seg { display: inline-flex; justify-self: start; padding: 4px; border-radius: 999px; background: var(--fill); }
-.pf-seg button {
-  min-width: 52px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2);
-  font: 600 .875rem/1 var(--font-text); letter-spacing: .06em; cursor: pointer;
-  transition: background-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out);
 }
-.pf-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.pf-seg button[data-has-error="true"]::after { content: " •"; color: var(--danger); }
+/* Дополнения к макету: панель порядка, подсказка, ошибка формы, тост */
 .pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .pf-form-error { padding: 10px 14px; border-radius: var(--r-s); border: 1px solid var(--danger); color: var(--danger); font-size: .9375rem; font-weight: 500; }
 .pf-order { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 44px; }

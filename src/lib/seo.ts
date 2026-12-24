@@ -15,15 +15,9 @@ export function resolveSiteUrl(explicit: string | undefined, vercelProd: string 
 
 export const SITE_URL = resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL)
 
-const languages = (path: string, base = '') =>
-  Object.fromEntries(routing.locales.map((l) => [l, `${base}/${l}${path}`])) as Record<Locale, string>
-
 // alternates для generateMetadata: относительные пути, metadataBase делает их абсолютными.
 export function alternatesFor(locale: Locale, path: PublicPath) {
-  return {
-    canonical: `/${locale}${path}`,
-    languages: { ...languages(path), 'x-default': `/${routing.defaultLocale}${path}` },
-  }
+  return { canonical: `/${locale}${path}` }
 }
 
 // works — страницы работ из базы: их список знает только sitemap.ts.
@@ -33,7 +27,6 @@ export function sitemapEntries(base: string, works: PublicPath[] = []): Metadata
       url: `${base}/${l}${path}`,
       changeFrequency: 'monthly' as const,
       priority: path === '' ? 1 : 0.7,
-      alternates: { languages: languages(path, base) },
     })),
   )
 }

@@ -10,9 +10,6 @@ export type Category = (typeof CATEGORIES)[number]
 export const CAT_LABEL: Record<Category, string> = { certificate: 'Сертификаты', contract: 'Договоры', resume: 'Резюме', other: 'Прочее' }
 export const CAT_ONE: Record<Category, string> = { certificate: 'Сертификат', contract: 'Договор', resume: 'Резюме', other: 'Файл' }
 
-export const SITE_LOCALES = ['ru', 'en'] as const
-export type SiteLocale = (typeof SITE_LOCALES)[number]
-
 export type DocItem = {
   id: string
   name: string
@@ -21,7 +18,6 @@ export type DocItem = {
   size: number
   createdAt: string
   showOnSite: boolean
-  locale: SiteLocale | null
 }
 
 export const EXT_LABEL: Record<string, string> = { 'application/pdf': 'PDF', 'image/png': 'PNG', 'image/jpeg': 'JPG' }

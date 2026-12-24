@@ -5,10 +5,10 @@ import { routing } from '@/i18n/routing'
 import { BRAND } from '@/config/site'
 import { alternatesFor, type PublicPath } from './seo'
 
-const OG_LOCALE = { ru: 'ru_RU', en: 'en_US' } as const
+const OG_LOCALE = { ru: 'ru_RU' } as const
 type Locale = (typeof routing.locales)[number]
 
-// Метаданные публичной страницы: hreflang ru/en/x-default и Open Graph. Картинку Open Graph рисует
+// Метаданные публичной страницы: canonical и Open Graph. Картинку Open Graph рисует
 // [locale]/opengraph-image.tsx. Ссылка на неё указана явно: openGraph вложенной страницы заменяет родительский
 // целиком, и без images у вложенных страниц og:image пропадает.
 export function metadataFor(locale: Locale, path: PublicPath, title: string, description: string): Metadata {

@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
   logging: { serverFunctions: false },
   // app/global-not-found.tsx: 404 для путей вне [locale] (/de). В Next 16 включается флагом.
   // serverActions.bodySizeLimit: загрузка обложки работы (до 4 МБ) идёт через server action, по умолчанию лимит 1 МБ.
+  // Английской версии больше нет. Перенаправления временные (307): язык могут вернуть, а постоянные браузер запоминает.
+  async redirects() {
+    return [
+      { source: '/en/:path*', destination: '/ru/:path*', permanent: false },
+      { source: '/files/resume-en.pdf', destination: '/files/resume-ru.pdf', permanent: false },
+    ]
+  },
   // Общие заголовки на всё. CSP публичной части только на страницах сайта: кабинет получает свой CSP с nonce в proxy.ts,
   // а /api/documents/[id] держит собственный `Content-Security-Policy: sandbox` (его нельзя перезаписывать), /files и /media отдают файлы.
   async headers() {

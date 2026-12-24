@@ -4,18 +4,16 @@ import { useSyncExternalStore } from 'react'
 import { NextIntlClientProvider } from 'next-intl'
 import { CookieNotice } from '@/components/shell/CookieNotice'
 import { SiteMenu } from '@/components/shell/SiteMenu'
-import en from '../../../messages/en.json'
 import ru from '../../../messages/ru.json'
 
 const noop = () => () => {}
-const locale = () => (/^\/en(\/|$)/.test(location.pathname) ? 'en' : 'ru')
 
-// Меню и окно cookie на общей 404: локаль известна только по адресу, поэтому появляются в браузере.
+// Меню и окно cookie на общей 404: адрес страницы известен только в браузере, поэтому появляются там.
 export function LostShell() {
-  const lang = useSyncExternalStore(noop, locale, () => null)
-  if (!lang) return null
+  const ready = useSyncExternalStore(noop, () => true, () => false)
+  if (!ready) return null
   return (
-    <NextIntlClientProvider locale={lang} messages={lang === 'en' ? en : ru} timeZone="Asia/Almaty">
+    <NextIntlClientProvider locale="ru" messages={ru} timeZone="Asia/Almaty">
       <SiteMenu />
       <CookieNotice />
     </NextIntlClientProvider>

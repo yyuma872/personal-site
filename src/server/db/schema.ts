@@ -74,7 +74,8 @@ export const documents = pgTable(
 
 export const workType = pgEnum('work_type', ['web', 'bot', 'app', 'panel'])
 
-type Localized = { ru: string; en: string }
+// en остался в старых строках, сайт его не показывает.
+type Localized = { ru: string; en?: string }
 
 // Поля повторяют тип Work из src/content/works.ts (задача 7 переведёт getWorks на эту таблицу).
 export const works = pgTable('works', {

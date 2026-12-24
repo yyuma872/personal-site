@@ -9,16 +9,11 @@
 #rail a,#rail button{position:relative;display:grid;justify-items:center;align-content:center;gap:7px;min-height:68px;border-radius:22px;text-decoration:none;font-size:13px;font-weight:500;line-height:1;color:#fff;transition:background .2s,color .2s,transform .15s}
 #rail a:active,#rail button:active{transform:scale(.96)}
 #rail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
-#rail .logo{font-weight:700;min-height:52px;font-size:14px;color:#fff}
 #pill{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -14px 20px rgba(0,0,60,.4);position:absolute;left:8px;right:8px;top:0;height:68px;border-radius:22px;background:var(--blue);transition:translate .45s var(--ease)}
 #rail [aria-current]{color:#fff}
 @media(hover:hover){#rail a:not([aria-current]):hover,#rail button:hover{background:rgba(255,255,255,.12);color:#fff}}
-#rail .logo,#dock .logo{font-family:var(--font-roboto-flex),"Roboto Flex",sans-serif;font-variation-settings:"wdth" 151;font-weight:700;text-decoration:none}
-/* язык */
+#dock .logo{font-family:var(--font-roboto-flex),"Roboto Flex",sans-serif;font-variation-settings:"wdth" 151;font-weight:700;text-decoration:none}
 #rail .cab{margin-top:13px}#rail .cab::before{content:"";position:absolute;left:14px;right:14px;top:-9px;height:1px;background:rgba(255,255,255,.2)}
-#rail .lang { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.14); }
-#rail .lang button { min-height: 40px; border-radius: 14px; font-size: 12px; font-weight: 600; }
-#rail .lang [aria-pressed="true"] { background: #fff; color: #050509; }
 #dock { display: none; }
 @media (max-width: 820px) {
 #rail{display:none}
@@ -41,9 +36,6 @@
 #burger{flex:none;height:50px;padding:0 16px 0 12px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;border-radius:25px}
 #burger i{position:relative;width:20px;height:12px}#burger i::before,#burger i::after{content:"";position:absolute;left:0;right:0;height:2px;border-radius:2px;background:currentColor;transition:translate .35s var(--ease),rotate .35s var(--ease)}#burger i::before{top:1px}#burger i::after{bottom:1px}
 #dock.open #burger i::before{translate:0 4px;rotate:45deg}#dock.open #burger i::after{translate:0 -4px;rotate:-45deg}
-#dock .lang { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-#dock .lang button { min-height: 46px; border-radius: 14px; font-size: 15px; font-weight: 500; color: #fff; }
-#dock .lang [aria-pressed="true"] { background: #fff; color: #050509; }
 }
 @media (prefers-reduced-motion: reduce) {
   #rail *,#dock,#dock * { transition-duration: .01ms !important; transition-delay: 0s !important; }

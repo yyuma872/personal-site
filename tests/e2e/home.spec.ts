@@ -46,7 +46,6 @@ const send = (page: Page) => page.locator('#form button[type=submit]')
 
 for (const [locale, h1, title] of [
   ['ru', 'DEPLOY: сайты, Telegram-боты и Mini Apps на заказ', /разработчик из Казахстана/],
-  ['en', 'DEPLOY: custom websites, Telegram bots and Mini Apps', /developer from Kazakhstan/],
 ] as const) {
   test(`${locale}: заголовок и SEO, консоль чистая и нет горизонтальной прокрутки на всей высоте`, async ({ page }) => {
     const problems = collectProblems(page)
@@ -280,11 +279,11 @@ test.describe('форма с хранением (LEADS_STORE=on)', () => {
 })
 
 test('ссылки «обо мне» и футера ведут на резюме и политику', async ({ page }) => {
-  await page.goto('/en')
-  await expect(page.locator('#me').getByRole('link', { name: 'Resume' })).toHaveAttribute('href', '/en/resume')
-  await expect(page.locator('#ask footer').getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/en/privacy')
-  await expect(page.locator('#ask footer').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms')
-  await expect(page.locator('#ask footer').getByRole('button', { name: 'Cookie settings' })).toBeVisible()
+  await page.goto('/ru')
+  await expect(page.locator('#me').getByRole('link', { name: 'Резюме' })).toHaveAttribute('href', '/ru/resume')
+  await expect(page.locator('#ask footer').getByRole('link', { name: 'Политика конфиденциальности' })).toHaveAttribute('href', '/ru/privacy')
+  await expect(page.locator('#ask footer').getByRole('link', { name: 'Пользовательское соглашение' })).toHaveAttribute('href', '/ru/terms')
+  await expect(page.locator('#ask footer').getByRole('button', { name: 'Настройки cookie' })).toBeVisible()
   await expect(page.locator('#ask footer')).toContainText('© 2026 DEPLOY')
 })
 
@@ -322,22 +321,6 @@ test.describe('без движения', () => {
     await noOverflow(page)
     expect(problems).toEqual([])
   })
-})
-
-test('смена языка пересобирает главную без ошибок', async ({ page }) => {
-  const problems = collectProblems(page)
-  await page.goto('/ru')
-  await live(page)
-  const phone = page.viewportSize()!.width <= 820
-  if (phone) await page.locator('#burger').click()
-  await page.locator(phone ? '#dock' : '#rail').getByRole('button', { name: 'EN' }).click()
-  await expect(page).toHaveURL(/\/en$/)
-  await live(page)
-  await expect(page.locator('.sum')).toHaveText('Custom websites, Telegram bots and Mini Apps')
-  await expect.poll(async () => Number(await page.locator('#stage').getAttribute('data-particles'))).toBeGreaterThan(500)
-  await scrollToEl(page, '#works')
-  await expect.poll(() => trackX(page).then(Math.abs)).toBeLessThan(2)
-  expect(problems).toEqual([])
 })
 
 test.describe('без JavaScript', () => {

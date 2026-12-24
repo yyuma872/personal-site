@@ -14,7 +14,7 @@ export const MEDIA_PREFIX = '/media/works/'
 const KEY_PREFIX = 'public/works/'
 
 const text = (max: number) => z.string().trim().min(1, 'заполните поле').max(max, `не длиннее ${max} знаков`)
-const localized = (max: number) => z.object({ ru: text(max), en: text(max) })
+const localized = (max: number) => z.object({ ru: text(max) })
 
 // Ссылка только http(s): javascript: и data: на публичной странице недопустимы.
 const link = z

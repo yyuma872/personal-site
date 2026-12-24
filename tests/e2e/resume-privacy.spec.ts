@@ -19,7 +19,6 @@ const live = (page: import('@playwright/test').Page) => expect(page.locator('.pu
 
 for (const [locale, h1, draft] of [
   ['ru', /Разработчик/, 'Черновик'],
-  ['en', /developer/i, 'Draft'],
 ] as const) {
   test.describe(`резюме и документы, ${locale}`, () => {
     test('резюме: PDF из документов, заявка ведёт к форме, 12 технологий, образования нет', async ({ page }) => {

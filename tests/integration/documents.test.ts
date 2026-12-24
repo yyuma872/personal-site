@@ -180,10 +180,10 @@ describe('GET /api/documents/:id', () => {
 })
 
 describe('резюме на сайте', () => {
-  it('отметка ru открывает /files/resume-ru.pdf без входа, снятие снова даёт 404', async () => {
+  it('отметка открывает /files/resume-ru.pdf без входа, снятие снова даёт 404', async () => {
     const id = await upload('Резюме.pdf', pdf('RESUME-RU'), 'resume')
     expect((await getPublic('resume-ru.pdf')).status).toBe(404)
-    await setShowOnSite({ id, on: true, locale: 'ru' })
+    await setShowOnSite({ id, on: true })
     guard.fail = 401 // публичная отдача не зависит от входа
     const res = await getPublic('resume-ru.pdf')
     expect(res.status).toBe(200)
@@ -191,26 +191,25 @@ describe('резюме на сайте', () => {
     expect(res.headers.get('content-type')).toBe('application/pdf')
     expect(res.headers.get('cache-control')).toBe('public, max-age=300')
     guard.fail = null
-    await setShowOnSite({ id, on: false, locale: 'ru' })
+    await setShowOnSite({ id, on: false })
     expect((await getPublic('resume-ru.pdf')).status).toBe(404)
   })
 
-  it('en без английской версии отдаёт ru; с английской — её', async () => {
+  it('резюме, отмеченное как английское раньше, остаётся на сайте; русская отметка его заменяет', async () => {
+    const old = await upload('old.pdf', pdf('OLD'), 'resume')
+    await db.update(documents).set({ showOnSite: true, locale: 'en' }).where(eq(documents.id, old))
+    expect(Buffer.from(await (await getPublic('resume-ru.pdf')).arrayBuffer()).equals(pdf('OLD'))).toBe(true)
     const ru = await upload('ru.pdf', pdf('RU'), 'resume')
-    expect((await getPublic('resume-en.pdf')).status).toBe(404)
-    await setShowOnSite({ id: ru, on: true, locale: 'ru' })
-    expect(Buffer.from(await (await getPublic('resume-en.pdf')).arrayBuffer()).equals(pdf('RU'))).toBe(true)
-    const en = await upload('en.pdf', pdf('EN'), 'resume')
-    await setShowOnSite({ id: en, on: true, locale: 'en' })
-    expect(Buffer.from(await (await getPublic('resume-en.pdf')).arrayBuffer()).equals(pdf('EN'))).toBe(true)
+    await setShowOnSite({ id: ru, on: true })
     expect(Buffer.from(await (await getPublic('resume-ru.pdf')).arrayBuffer()).equals(pdf('RU'))).toBe(true)
+    expect((await listDocuments()).filter((d) => d.showOnSite).map((d) => d.id)).toEqual([ru])
   })
 
-  it('на локаль отмечен только один документ: новая отметка снимает старую', async () => {
+  it('на сайте отмечен только один документ: новая отметка снимает старую', async () => {
     const a = await upload('a.pdf', pdf('A'), 'resume')
     const b = await upload('b.pdf', pdf('B'), 'resume')
-    await setShowOnSite({ id: a, on: true, locale: 'ru' })
-    await setShowOnSite({ id: b, on: true, locale: 'ru' })
+    await setShowOnSite({ id: a, on: true })
+    await setShowOnSite({ id: b, on: true })
     const marked = (await listDocuments()).filter((d) => d.showOnSite)
     expect(marked.map((d) => d.id)).toEqual([b])
     expect(Buffer.from(await (await getPublic('resume-ru.pdf')).arrayBuffer()).equals(pdf('B'))).toBe(true)
@@ -218,10 +217,10 @@ describe('резюме на сайте', () => {
 
   it('отметить можно только PDF из раздела «Резюме»; чужие имена файлов — 404', async () => {
     const contract = await upload('c.pdf', pdf(), 'contract')
-    await expect(setShowOnSite({ id: contract, on: true, locale: 'ru' })).rejects.toThrow()
+    await expect(setShowOnSite({ id: contract, on: true })).rejects.toThrow()
     const png = await uploadRoute.POST(uploadRequest({ name: 'r.png', type: 'image/png', bytes: PNG }, 'resume'))
     const pngId = ((await png.json()) as { doc: { id: string } }).doc.id
-    await expect(setShowOnSite({ id: pngId, on: true, locale: 'ru' })).rejects.toThrow()
+    await expect(setShowOnSite({ id: pngId, on: true })).rejects.toThrow()
     expect((await getPublic('resume-de.pdf')).status).toBe(404)
     expect((await getPublic('passwd')).status).toBe(404)
   })

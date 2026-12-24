@@ -9,20 +9,18 @@ import { createWork, deleteWork, updateWork, uploadWorkImage } from '@/server/wo
 import { Cover, drawingOf } from './parts'
 import { SiteCard } from './SiteCard'
 
-type Lang = 'ru' | 'en'
-const LANGS: Lang[] = ['ru', 'en']
 const IMAGE_ERROR = 'Нужен PNG, JPG или WebP до 4 МБ'
 
-type Draft = { title: Record<Lang, string>; summary: Record<Lang, string>; type: Work['type']; year: string; stack: string; link: string; showOnSite: boolean }
+type Draft = { title: string; summary: string; type: Work['type']; year: string; stack: string; link: string; showOnSite: boolean }
 
 const toDraft = (w: Work | null): Draft =>
   w
-    ? { title: { ...w.title }, summary: { ...w.summary }, type: w.type, year: String(w.year), stack: w.stack.join(', '), link: w.link ?? '', showOnSite: w.showOnSite }
-    : { title: { ru: '', en: '' }, summary: { ru: '', en: '' }, type: 'web', year: String(new Date().getFullYear()), stack: '', link: '', showOnSite: true }
+    ? { title: w.title.ru, summary: w.summary.ru, type: w.type, year: String(w.year), stack: w.stack.join(', '), link: w.link ?? '', showOnSite: w.showOnSite }
+    : { title: '', summary: '', type: 'web', year: String(new Date().getFullYear()), stack: '', link: '', showOnSite: true }
 
 const toInput = (d: Draft) => ({
-  title: d.title,
-  summary: d.summary,
+  title: { ru: d.title },
+  summary: { ru: d.summary },
   type: d.type,
   year: d.year.trim() === '' ? NaN : Number(d.year),
   stack: d.stack.split(',').map((s) => s.trim()).filter(Boolean),
@@ -41,7 +39,6 @@ type Props = {
 export function WorkForm({ work, list, onSaved, onDeleted, onClose }: Props) {
   const isNew = !work
   const [d, setD] = useState(() => toDraft(work))
-  const [lang, setLang] = useState<Lang>('ru')
   const [errs, setErrs] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -87,8 +84,8 @@ export function WorkForm({ work, list, onSaved, onDeleted, onClose }: Props) {
   const clear = (k: string) => setErrs((x) => ({ ...x, [k]: '' }))
   const text = (k: 'title' | 'summary') => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const v = e.target.value
-    setD((p) => ({ ...p, [k]: { ...p[k], [lang]: v } }))
-    clear(`${k}.${lang}`)
+    setD((p) => ({ ...p, [k]: v }))
+    clear(k)
   }
   const plain = (k: 'year' | 'stack' | 'link') => (e: ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value
@@ -116,11 +113,8 @@ export function WorkForm({ work, list, onSaved, onDeleted, onClose }: Props) {
     const parsed = workInput.safeParse(toInput(d))
     if (!parsed.success) {
       const next: Record<string, string> = {}
-      for (const i of parsed.error.issues) next[i.path.slice(0, 2).join('.').replace(/^(year|stack|link|type).*/, '$1')] ??= i.message
+      for (const i of parsed.error.issues) next[String(i.path[0])] ??= i.message
       setErrs(next)
-      const first = Object.keys(next)[0]
-      const l = first.split('.')[1] as Lang | undefined
-      if (l && LANGS.includes(l)) setLang(l)
       requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
       return
     }
@@ -165,8 +159,8 @@ export function WorkForm({ work, list, onSaved, onDeleted, onClose }: Props) {
   const drawing = drawingOf(list, work?.id ?? 'new', d.type)
   const card = {
     drawing,
-    title: d.title[lang],
-    summary: d.summary[lang],
+    title: d.title,
+    summary: d.summary,
     type: d.type,
     year: Number(d.year) || null,
     link: d.link.trim(),
@@ -200,30 +194,16 @@ export function WorkForm({ work, list, onSaved, onDeleted, onClose }: Props) {
             </header>
             <div className="pf-wf-body">
               <div className="pf-wf-fields">
-                <div className="pf-seg" role="group" aria-label="Язык текстов">
-                  {LANGS.map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      data-lang={l}
-                      aria-pressed={lang === l}
-                      data-has-error={Boolean(errs[`title.${l}`] || errs[`summary.${l}`])}
-                      onClick={() => setLang(l)}
-                    >
-                      {l.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
                 <div className="field" data-field="title">
-                  <label htmlFor="wf-name">Название ({lang.toUpperCase()})</label>
-                  <input id="wf-name" name="title" className="input" value={d.title[lang]} onChange={text('title')} maxLength={80} aria-invalid={inv(`title.${lang}`)} placeholder={lang === 'ru' ? 'Например, сайт для мастерской' : 'For example, a site for a workshop'} />
-                  {errText(`title.${lang}`)}
+                  <label htmlFor="wf-name">Название</label>
+                  <input id="wf-name" name="title" className="input" value={d.title} onChange={text('title')} maxLength={80} aria-invalid={inv('title')} placeholder="Например, сайт для мастерской" />
+                  {errText('title')}
                 </div>
                 <div className="field" data-field="summary">
-                  <label htmlFor="wf-desc">Описание ({lang.toUpperCase()})</label>
-                  <textarea id="wf-desc" name="summary" className="input" rows={3} maxLength={280} value={d.summary[lang]} onChange={text('summary')} aria-invalid={inv(`summary.${lang}`)} placeholder="Задача и результат в двух-трёх предложениях" />
-                  <span className="pf-counter" aria-hidden="true">{d.summary[lang].length} / 280</span>
-                  {errText(`summary.${lang}`)}
+                  <label htmlFor="wf-desc">Описание</label>
+                  <textarea id="wf-desc" name="summary" className="input" rows={3} maxLength={280} value={d.summary} onChange={text('summary')} aria-invalid={inv('summary')} placeholder="Задача и результат в двух-трёх предложениях" />
+                  <span className="pf-counter" aria-hidden="true">{d.summary.length} / 280</span>
+                  {errText('summary')}
                 </div>
                 <fieldset className="field" data-field="type">
                   <legend>Тип</legend>
