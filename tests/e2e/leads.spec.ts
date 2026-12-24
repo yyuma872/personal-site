@@ -93,6 +93,13 @@ test('заявка с главной появляется в кабинете: �
     await noOverflow(page)
     const clipped = await nav.locator('.l-short:visible').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.parentElement!.clientWidth).map((e) => e.textContent))
     expect(clipped).toEqual([])
+    // Запас на разницу в отрисовке шрифта между машинами.
+    const room = await nav.locator('.l-short:visible').evaluateAll((els) => Math.min(...els.map((e) => {
+      const range = document.createRange()
+      range.selectNodeContents(e)
+      return e.parentElement!.clientWidth - range.getBoundingClientRect().width
+    })))
+    expect(room).toBeGreaterThanOrEqual(2)
     await page.screenshot({ path: `${SHOTS}/list-320.png` })
     await page.setViewportSize(viewport)
   }

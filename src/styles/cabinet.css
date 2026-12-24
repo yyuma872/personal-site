@@ -43,6 +43,8 @@
   .app .shell-link[data-current] { background: var(--fill); }
 }
 @media (max-width: 420px) { .app .shell-sidebar { padding-inline: 4px; } }
+/* Самый узкий телефон: «Проекты» влезали впритык и обрезались, если шрифт рисуется чуть шире */
+@media (max-width: 350px) { .app .shell-link, .app .shell-settings { padding-inline: 0; font-size: .625rem; letter-spacing: -.01em; } }
 
 /* ----- Заголовки разделов ----- */
 .app .page-title { font-size: clamp(2.25rem, 4vw, 3.75rem); letter-spacing: -0.045em; line-height: 1; }
