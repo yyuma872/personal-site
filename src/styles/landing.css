@@ -163,6 +163,8 @@
 }
 
 /* отправка, ошибка сервера и ловушка для ботов: в макете этих состояний не было */
+/* Подпись контакта в узкой колонке занимает две строки и сбивает поля: ставим их друг под друга */
+@media (max-width: 1179px) { .lp .two { grid-template-columns: 1fr; } }
 .lp .acts { display: grid; gap: 10px; }
 .lp .acts .lbtn { min-height: 58px; font-size: 18px; white-space: nowrap; }
 @media (min-width: 1180px) { .lp .acts:has(.line) { grid-template-columns: 1fr 1fr; } .lp .acts:has(.line) .lbtn { padding-inline: 14px; font-size: 17px; } }
