@@ -2,19 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { SEED_WORKS as WORKS } from '@/content/works-seed'
 import { MSG_KEY, filtersFor } from '@/components/portfolio/types'
 import ru from '../../messages/ru.json'
-import en from '../../messages/en.json'
 
 describe('работы портфолио', () => {
-  it('у каждого типа работы есть подписи в сообщениях ru и en, panel тоже', () => {
+  it('у каждого типа работы есть подписи в сообщениях, panel тоже', () => {
     const types = new Set(WORKS.map((w) => w.type))
     expect(types.has('panel')).toBe(true)
-    for (const m of [ru, en]) {
-      for (const tp of types) {
-        const key = MSG_KEY[tp]
-        expect(m.portfolio.typeOne, `${tp} typeOne`).toHaveProperty(key)
-        expect(m.portfolio, `${tp} filter`).toHaveProperty(key)
-        expect(m.portfolio.story[key as keyof typeof m.portfolio.story], `${tp} story`).toHaveLength(2)
-      }
+    for (const tp of types) {
+      const key = MSG_KEY[tp]
+      expect(ru.portfolio.typeOne, `${tp} typeOne`).toHaveProperty(key)
+      expect(ru.portfolio, `${tp} filter`).toHaveProperty(key)
+      expect(ru.portfolio.story[key as keyof typeof ru.portfolio.story], `${tp} story`).toHaveLength(2)
     }
   })
 

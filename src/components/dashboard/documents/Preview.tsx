@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { motion } from 'motion/react'
-import { CAT_LABEL, EXT_LABEL, fmtDate, fmtSize, SITE_LOCALES, type DocItem, type SiteLocale } from '@/lib/documents'
+import { CAT_LABEL, EXT_LABEL, fmtDate, fmtSize, type DocItem } from '@/lib/documents'
 import { EASE_DRAWER } from '@/components/shell/motion'
 import { Ico } from './parts'
 
@@ -12,7 +12,7 @@ type Props = {
   onClose: (refocus: boolean) => void
   onRename: (name: string) => Promise<void>
   onDelete: () => Promise<void>
-  onSite: (on: boolean, locale: SiteLocale) => Promise<void>
+  onSite: (on: boolean) => Promise<void>
 }
 
 const errText = (e: unknown) => (e instanceof Error && e.message.length < 80 ? e.message : 'Не получилось, попробуйте ещё раз')
@@ -27,7 +27,6 @@ export function Preview({ doc, drawer, onClose, onRename, onDelete, onSite }: Pr
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [lang, setLang] = useState<SiteLocale>(doc.locale ?? 'ru')
   const onCloseRef = useRef(onClose)
   useEffect(() => {
     onCloseRef.current = onClose
@@ -189,37 +188,18 @@ export function Preview({ doc, drawer, onClose, onRename, onDelete, onSite }: Pr
           <div className="site-row">
             <span id={`site-l-${doc.id}`}>
               <b>Показывать на сайте</b>
-              <span className="small">Страница «Резюме», версия {lang.toUpperCase()}</span>
+              <span className="small">Страница «Резюме»</span>
             </span>
-            <span className="site-lang">
-              <span className="seg seg-s" role="group" aria-label="Язык версии">
-                {SITE_LOCALES.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    aria-pressed={lang === l}
-                    data-resume-locale={l}
-                    disabled={busy}
-                    onClick={() => {
-                      setLang(l)
-                      if (doc.showOnSite && l !== doc.locale) run(() => onSite(true, l))
-                    }}
-                  >
-                    {l.toUpperCase()}
-                  </button>
-                ))}
-              </span>
-              <button
-                type="button"
-                role="switch"
-                className="switch"
-                data-resume-visible=""
-                aria-checked={doc.showOnSite ? 'true' : 'false'}
-                aria-labelledby={`site-l-${doc.id}`}
-                disabled={busy}
-                onClick={() => run(() => onSite(!doc.showOnSite, lang))}
-              />
-            </span>
+            <button
+              type="button"
+              role="switch"
+              className="switch"
+              data-resume-visible=""
+              aria-checked={doc.showOnSite ? 'true' : 'false'}
+              aria-labelledby={`site-l-${doc.id}`}
+              disabled={busy}
+              onClick={() => run(() => onSite(!doc.showOnSite))}
+            />
           </div>
         ) : (
           <p className="small">На сайт можно поставить только PDF.</p>

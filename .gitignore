@@ -8,6 +8,7 @@ graphify-out/
 .playwright-mcp/
 
 .next/
+.next-on/
 out/
 .env*
 !.env.example

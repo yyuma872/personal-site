@@ -122,6 +122,10 @@
   content: ""; position: absolute; left: -10px; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 0 3px 3px 0; background: var(--accent-text);
 }
 .shell-link:active, .shell-settings:active { transform: scale(0.98); }
+.shell-badge {
+  margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink);
+  font: 700 .6875rem/20px var(--font-text); text-align: center; font-variant-numeric: tabular-nums;
+}
 @media (hover: hover) and (pointer: fine) {
   .shell-link:not([aria-current="page"]):hover, .shell-settings:hover { background: var(--fill); }
 }
@@ -158,6 +162,7 @@
   .shell-brand .mark + span { display: none; }
   .shell-link, .shell-settings { justify-content: center; min-height: 44px; padding: 0; }
   .shell-link[aria-current="page"]::before { left: -8px; }
+  .shell-badge { position: absolute; top: 2px; right: 0; margin: 0; }
   .shell-link .l-full, .shell-settings .l-full {
     position: absolute; left: calc(100% + 14px); top: 50%; translate: 0 -50%; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line);
     background: var(--surface); color: var(--ink); font-size: .8125rem; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--d-hover) var(--ease-out);
@@ -174,7 +179,8 @@
     flex-direction: row; gap: 0; padding: 6px; border-radius: 26px;
   }
   .shell-brand { display: none; }
-  .shell-nav { flex: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .shell-nav { flex: 1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .shell-badge { position: absolute; top: 2px; left: calc(50% + 4px); margin: 0; }
   .shell-foot, .shell-nav .in-more { display: none; }
   .shell-more { display: flex; }
   .shell-link[data-current] { color: var(--ink); }
@@ -202,7 +208,7 @@
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: relative; }
 .btn svg { flex: none; }
 .icon-btn-s { width: 40px; height: 40px; }
-/* Переключатель в духе iOS: включён — чернилами, лайм не тратим */
+/* Переключатель в духе iOS: включён — чернилами, синий не тратим */
 .switch {
   position: relative; flex: none; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }

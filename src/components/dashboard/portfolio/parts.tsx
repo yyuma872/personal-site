@@ -1,13 +1,24 @@
+import type { Work } from '@/content/works'
+import { withArt } from '@/components/portfolio/types'
 import { isMediaCover } from '@/lib/works'
+import { PixelCover } from './PixelCover'
 
-// Обложка в кабинете: загруженный файл, локальный просмотр до сохранения или рисунок-заглушка из токенов.
-const ART: Record<string, string> = { site: 'cov-1', chat: 'cov-2', app: 'cov-3', panel: 'cov-4' }
+export type Drawing = { art: string; seed: number }
 
-export function Cover({ cover, preview }: { cover: string; preview?: string | null }) {
+// Рисунок, который работа получит на сайте: он зависит от типа и места среди видимых работ.
+export function drawingOf(list: Work[], id: string, type: Work['type']): Drawing {
+  const shown = list.filter((w) => w.showOnSite || w.id === id).map((w) => ({ id: w.id, type: w.id === id ? type : w.type }))
+  if (!shown.some((w) => w.id === id)) shown.push({ id, type })
+  const i = shown.findIndex((w) => w.id === id)
+  return { art: withArt(shown)[i].art, seed: i + 1 }
+}
+
+// Обложка в кабинете: загруженный файл, локальный просмотр до сохранения или рисунок, как на сайте.
+export function Cover({ cover, preview, drawing }: { cover: string; preview?: string | null; drawing: Drawing }) {
   const src = preview ?? (isMediaCover(cover) ? cover : null)
   // eslint-disable-next-line @next/next/no-img-element -- локальный blob: или наш /media, оптимизатор не нужен
   if (src) return <img src={src} alt="" />
-  return <div className={`cov ${ART[cover.split('-')[0]] ?? 'cov-1'}`} />
+  return <PixelCover {...drawing} />
 }
 
 export const host = (u?: string | null) => {

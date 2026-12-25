@@ -1,7 +1,7 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, ne } from 'drizzle-orm'
-import type { Category, DocItem, DocMime, SiteLocale } from '@/lib/documents'
+import type { Category, DocItem, DocMime } from '@/lib/documents'
 import { decryptFile, decryptName, encryptFile, encryptName } from '@/server/crypto/envelope'
 import { getDb } from '@/server/db/client'
 import { documents } from '@/server/db/schema'
@@ -23,7 +23,6 @@ function toItem(row: Row): DocItem {
     size: row.size,
     createdAt: row.createdAt.toISOString(),
     showOnSite: row.showOnSite,
-    locale: row.locale as SiteLocale | null,
   }
 }
 
@@ -102,8 +101,8 @@ export async function deleteDocumentById(id: string): Promise<void> {
   await getDb().delete(documents).where(eq(documents.id, id))
 }
 
-// Одна отметка на язык: старая снимается в той же транзакции (плюс частичный уникальный индекс в БД).
-export async function setResumeOnSite(id: string, on: boolean, locale: SiteLocale): Promise<void> {
+// На сайте одно резюме: прежняя отметка снимается в той же транзакции.
+export async function setResumeOnSite(id: string, on: boolean): Promise<void> {
   await getDb().transaction(async (tx) => {
     const [row] = await tx.select().from(documents).where(eq(documents.id, id)).for('update')
     if (!row) throw new Error('документ не найден')
@@ -115,19 +114,18 @@ export async function setResumeOnSite(id: string, on: boolean, locale: SiteLocal
     await tx
       .update(documents)
       .set({ showOnSite: false })
-      .where(and(eq(documents.showOnSite, true), eq(documents.locale, locale), ne(documents.id, id)))
-    await tx.update(documents).set({ showOnSite: true, locale }).where(eq(documents.id, id))
+      .where(and(eq(documents.showOnSite, true), ne(documents.id, id)))
+    await tx.update(documents).set({ showOnSite: true, locale: 'ru' }).where(eq(documents.id, id))
   })
 }
 
-// Публичное резюме: для en без своей версии отдаётся ru.
-export async function getPublicResume(locale: SiteLocale) {
-  for (const l of locale === 'en' ? (['en', 'ru'] as const) : (['ru'] as const)) {
-    const [row] = await getDb()
-      .select()
-      .from(documents)
-      .where(and(eq(documents.category, 'resume'), eq(documents.showOnSite, true), eq(documents.locale, l), eq(documents.mime, 'application/pdf')))
-    if (row) return open(row)
-  }
-  return null
+// Публичное резюме. Отметка могла остаться со времён двух языков, поэтому русская версия первой, иначе любая.
+export async function getPublicResume() {
+  const [row] = await getDb()
+    .select()
+    .from(documents)
+    .where(and(eq(documents.category, 'resume'), eq(documents.showOnSite, true), eq(documents.mime, 'application/pdf')))
+    .orderBy(desc(documents.locale))
+    .limit(1)
+  return row ? open(row) : null
 }

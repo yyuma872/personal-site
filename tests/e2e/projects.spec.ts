@@ -74,13 +74,16 @@ test('создать проект, завести этапы, отметить �
   await noOverflow(page)
 
   // Перетаскивание указателем: последний этап встаёт первым и сохраняется.
-  const from = (await page.getByRole('button', { name: /^Переместить «Вёрстка»/ }).boundingBox())!
-  const to = (await page.locator('[data-stage="Макет"]').boundingBox())!
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(from.x + from.width / 2, to.y, { steps: 20 })
-  await page.mouse.up()
-  await expect.poll(stored).toEqual(['Вёрстка:doing', 'Макет:done', 'Запуск:todo'])
+  // После reload страница может ещё не ожить, тогда первое движение пропадает: пробуем ещё раз.
+  await expect(async () => {
+    const from = (await page.getByRole('button', { name: /^Переместить «Вёрстка»/ }).boundingBox())!
+    const to = (await page.locator('[data-stage="Макет"]').boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(from.x + from.width / 2, to.y, { steps: 20 })
+    await page.mouse.up()
+    await expect.poll(stored, { timeout: 3000 }).toEqual(['Вёрстка:doing', 'Макет:done', 'Запуск:todo'])
+  }).toPass({ timeout: 15_000 })
 
   await page.getByRole('button', { name: 'Удалить', exact: true }).click()
   await page.locator('[data-confirm-delete]').click()

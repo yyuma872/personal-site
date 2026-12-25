@@ -6,7 +6,7 @@ import type { Work } from '@/content/works'
 import { EASE_OUT } from '@/components/shell/motion'
 import { TYPE_LABEL } from '@/lib/works'
 import { reorderWorks, setShowOnSite } from '@/server/works'
-import { Cover, Grip, host } from './parts'
+import { Cover, drawingOf, Grip, host } from './parts'
 import { SiteCard } from './SiteCard'
 import { WorkForm } from './WorkForm'
 
@@ -58,7 +58,7 @@ function Row({ w, index, list, setList, selected, onSelect, onEdit, onToggle }: 
       >
         <Grip />
       </button>
-      <span className="work-cover" aria-hidden="true"><Cover cover={w.cover} /></span>
+      <span className="work-cover" aria-hidden="true"><Cover cover={w.cover} drawing={drawingOf(list, w.id, w.type)} /></span>
       <button type="button" className="work-meta" aria-label={`Показать превью «${w.title.ru}»`} onClick={() => onSelect(w.id)}>
         <span className="work-title" data-work-title="">{w.title.ru}</span>
         <span className="work-sub">{TYPE_LABEL[w.type]}{host(w.link) ? ` · ${host(w.link)}` : ''}</span>
@@ -187,10 +187,10 @@ export function PortfolioView({ initial }: { initial: Work[] }) {
               <span>Карточка на сайте</span>
               <span>{selected ? `${list.indexOf(selected) + 1} / ${list.length}` : ''}</span>
             </p>
-            {selected && <SiteCard w={{ title: selected.title.ru, summary: selected.summary.ru, type: selected.type, year: selected.year, link: selected.link ?? '', showOnSite: selected.showOnSite, cover: selected.cover }} />}
+            {selected && <SiteCard w={{ title: selected.title.ru, summary: selected.summary.ru, type: selected.type, year: selected.year, link: selected.link ?? '', showOnSite: selected.showOnSite, cover: selected.cover, drawing: drawingOf(list, selected.id, selected.type) }} />}
           </aside>
         </div>
-        <AnimatePresence>{form && <WorkForm key={form.work?.id ?? 'new'} work={form.work} onSaved={onSaved} onDeleted={onDeleted} onClose={close} />}</AnimatePresence>
+        <AnimatePresence>{form && <WorkForm key={form.work?.id ?? 'new'} work={form.work} list={list} onSaved={onSaved} onDeleted={onDeleted} onClose={close} />}</AnimatePresence>
         <AnimatePresence mode="wait">
           {toast && (
             <motion.div

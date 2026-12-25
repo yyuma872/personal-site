@@ -59,10 +59,10 @@ function runScript(opts: { stored?: string; prefersLight?: boolean; storageThrow
 
 describe('THEME_SCRIPT', () => {
   it('system и светлая система дают light', () => {
-    expect(runScript({ prefersLight: true })).toEqual({ theme: 'light', mode: 'system', color: '#F4F1E8' })
+    expect(runScript({ prefersLight: true })).toEqual({ theme: 'light', mode: 'system', color: '#F0F0F2' })
   })
   it('system и тёмная система дают dark', () => {
-    expect(runScript({ prefersLight: false })).toEqual({ theme: 'dark', mode: 'system', color: '#0B0C0A' })
+    expect(runScript({ prefersLight: false })).toEqual({ theme: 'dark', mode: 'system', color: '#050509' })
   })
   it('сохранённый выбор сильнее системы', () => {
     expect(runScript({ stored: 'dark', prefersLight: true }).theme).toBe('dark')

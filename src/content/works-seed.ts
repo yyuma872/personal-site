@@ -2,44 +2,34 @@ import type { Work } from './works.ts'
 
 // Заглушки из этапа 2a. Живой источник работ — БД: `npm run seed:works` переносит их туда один раз.
 // Тексты без чужих клиентов. cover — «вид-вариант» для обложек-рисунков сайта.
-type Base = [id: string, type: Work['type'], cover: string, stack: string[], ru: [string, string], en: [string, string]]
+type Base = [id: string, type: Work['type'], cover: string, stack: string[], ru: [string, string]]
 
 const BASE: Base[] = [
   ['w1', 'web', 'site-0', ['Next.js', 'React', 'CSS'],
-    ['Лендинг услуги', 'Одна страница: что продаётся, цена, кнопка заявки. Быстро открывается на телефоне.'],
-    ['Service landing page', 'One page: what is sold, the price, a request button. Opens fast on a phone.']],
+    ['Лендинг услуги', 'Одна страница: что продаётся, цена, кнопка заявки. Быстро открывается на телефоне.']],
   ['w2', 'bot', 'chat-0', ['Node.js', 'Bot API', 'Postgres'],
-    ['Бот приёма заявок', 'Спрашивает по шагам, что нужно, и присылает готовую заявку владельцу.'],
-    ['Request intake bot', 'Asks what is needed step by step and sends a ready request to the owner.']],
+    ['Бот приёма заявок', 'Спрашивает по шагам, что нужно, и присылает готовую заявку владельцу.']],
   ['w3', 'app', 'app-0', ['React', 'WebApp SDK'],
-    ['Запись на приём', 'Выбор дня и времени внутри Telegram, подтверждение кнопкой внизу экрана.'],
-    ['Appointment booking', 'Pick a day and time inside Telegram, confirm with the button at the bottom.']],
+    ['Запись на приём', 'Выбор дня и времени внутри Telegram, подтверждение кнопкой внизу экрана.']],
   ['w4', 'web', 'site-1', ['Next.js', 'MDX'],
-    ['Сайт-визитка мастера', 'Коротко о себе, примеры работ и контакты. Один экран, без лишнего.'],
-    ['A maker’s business card site', 'A short intro, sample work and contacts. One screen, nothing extra.']],
+    ['Сайт-визитка мастера', 'Коротко о себе, примеры работ и контакты. Один экран, без лишнего.']],
   ['w5', 'bot', 'chat-1', ['Node.js', 'Bot API', 'Cron'],
-    ['Бот-напоминания', 'Напоминает клиентам о записи и даёт перенести её одним нажатием.'],
-    ['Reminder bot', 'Reminds clients about a booking and lets them move it with one tap.']],
+    ['Бот-напоминания', 'Напоминает клиентам о записи и даёт перенести её одним нажатием.']],
   ['w6', 'app', 'app-1', ['React', 'WebApp SDK', 'API'],
-    ['Каталог с корзиной', 'Товары по категориям, корзина и оформление заказа в чате.'],
-    ['Catalogue with a cart', 'Products by category, a cart and checkout in the chat.']],
+    ['Каталог с корзиной', 'Товары по категориям, корзина и оформление заказа в чате.']],
   ['w7', 'web', 'site-2', ['Next.js', 'React'],
-    ['Каталог и заявка в Telegram', 'Витрина без онлайн-оплаты: человек выбирает и пишет в Telegram.'],
-    ['Catalogue and a Telegram request', 'A storefront without online payment: pick and message on Telegram.']],
+    ['Каталог и заявка в Telegram', 'Витрина без онлайн-оплаты: человек выбирает и пишет в Telegram.']],
   ['w8', 'bot', 'chat-2', ['Node.js', 'Bot API'],
-    ['Бот с ответами на вопросы', 'Отвечает на частые вопросы и зовёт человека, когда не знает ответа.'],
-    ['FAQ bot', 'Answers common questions and calls a person when it does not know.']],
+    ['Бот с ответами на вопросы', 'Отвечает на частые вопросы и зовёт человека, когда не знает ответа.']],
   ['w9', 'app', 'app-2', ['React', 'WebApp SDK', 'Postgres'],
-    ['Личный кабинет', 'История заказов и статус заявки в приложении внутри Telegram.'],
-    ['Client account', 'Order history and request status in an app inside Telegram.']],
+    ['Личный кабинет', 'История заказов и статус заявки в приложении внутри Telegram.']],
   ['w10', 'panel', 'panel-0', ['Next.js', 'Postgres', 'Bot API'],
-    ['Панель заявок', 'Заявки с сайта и из бота в одном списке: статус, ответ клиенту, выгрузка.'],
-    ['Request dashboard', 'Requests from the site and the bot in one list: status, a reply to the client, export.']],
+    ['Панель заявок', 'Заявки с сайта и из бота в одном списке: статус, ответ клиенту, выгрузка.']],
 ]
 
-export const SEED_WORKS: Work[] = BASE.map(([id, type, cover, stack, ru, en]) => ({
+export const SEED_WORKS: Work[] = BASE.map(([id, type, cover, stack, ru]) => ({
   id, type, cover, stack, year: 2026, showOnSite: true,
-  title: { ru: ru[0], en: en[0] },
-  summary: { ru: ru[1], en: en[1] },
+  title: { ru: ru[0] },
+  summary: { ru: ru[1] },
 }))
 

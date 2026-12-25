@@ -1,7 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { SITE_LOCALES, type DocItem } from '@/lib/documents'
+import type { DocItem } from '@/lib/documents'
 import { sanitizeName } from './docs/file'
 import { deleteDocumentById, listDocumentItems, renameDocumentById, setResumeOnSite } from './docs/store'
 import { requireOwner } from './guard'
@@ -32,6 +32,6 @@ export async function deleteDocument(input: unknown): Promise<void> {
 
 export async function setShowOnSite(input: unknown): Promise<void> {
   await requireOwner()
-  const v = z.object({ id, on: z.boolean(), locale: z.enum(SITE_LOCALES) }).parse(input)
-  await setResumeOnSite(v.id, v.on, v.locale)
+  const v = z.object({ id, on: z.boolean() }).parse(input)
+  await setResumeOnSite(v.id, v.on)
 }

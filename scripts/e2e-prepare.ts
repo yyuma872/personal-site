@@ -7,7 +7,7 @@ import { migrateDatabase, resetDatabase, TEST_DATABASE_URL } from '../tests/setu
 import { seedWorks } from '../src/server/works-seed.ts'
 
 // Кэш unstable_cache переживает сборки (.next/cache/fetch-cache): без очистки сборка взяла бы список работ прошлого прогона.
-await rm('.next/cache/fetch-cache', { recursive: true, force: true })
+for (const dir of ['.next', '.next-on']) await rm(`${dir}/cache/fetch-cache`, { recursive: true, force: true })
 if (!/_test$/.test(new URL(TEST_DATABASE_URL).pathname)) throw new Error('e2e очищает БД: нужна база с суффиксом _test')
 await resetDatabase(TEST_DATABASE_URL)
 await migrateDatabase(TEST_DATABASE_URL)

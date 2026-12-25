@@ -15,24 +15,34 @@ async function recordFirstPaintTheme(page: Page) {
 }
 const firstTheme = (page: Page) => page.evaluate(() => (window as unknown as { __firstTheme?: string | null }).__firstTheme)
 
+// Публичная часть всегда тёмная; переключатель темы остался только в кабинете.
 test.describe('тема', () => {
   for (const scheme of ['light', 'dark'] as const) {
-    test(`режим system следует prefers-color-scheme: ${scheme}`, async ({ page }) => {
+    test(`сайт тёмный при prefers-color-scheme: ${scheme} и сохранённом выборе светлой`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme })
+      await page.addInitScript(() => localStorage.setItem('theme', 'light'))
       await recordFirstPaintTheme(page)
       await page.goto('/ru')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      expect(await firstTheme(page)).toBe('dark')
+      await expect(page.locator('[data-theme-switch]')).toHaveCount(0)
+    })
+
+    test(`кабинет в режиме system следует prefers-color-scheme: ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await recordFirstPaintTheme(page)
+      await page.goto('/dashboard/login')
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme)
       await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'system')
       expect(await firstTheme(page)).toBe(scheme)
     })
   }
 
-  test('выбор сохраняется после перезагрузки', async ({ page }) => {
+  test('кабинет: выбор сохраняется после перезагрузки', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
-    await page.goto('/ru')
-    // Переключатель темы живёт в раскрытом меню (макет 01-home), на самой главной его нет.
-    await page.locator('nav[data-menu-capsule] button[aria-controls]').click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Светлая' }).click()
+    await page.goto('/dashboard/login')
+    const light = page.locator('[data-theme-switch]').getByRole('button', { name: 'Светлая' })
+    await light.click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light')
 
@@ -40,15 +50,7 @@ test.describe('тема', () => {
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     expect(await firstTheme(page)).toBe('light')
-    await page.locator('nav[data-menu-capsule] button[aria-controls]').click()
-    await expect(page.getByRole('dialog').getByRole('button', { name: 'Светлая' })).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  test('в светлой теме у кнопки заказа фон #486400', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' })
-    await page.goto('/ru')
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-    await expect(page.locator('[data-order]').first()).toHaveCSS('background-color', 'rgb(72, 100, 0)')
+    await expect(light).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
@@ -64,7 +66,7 @@ test.describe('локали', () => {
     expect(new URL(res.headers()['location'], 'http://x').pathname).toBe('/ru')
   })
 
-  for (const [browserLocale, expected] of [['ru-RU', 'ru'], ['en-US', 'en']] as const) {
+  for (const [browserLocale, expected] of [['ru-RU', 'ru'], ['en-US', 'ru']] as const) {
     test.describe(`браузер ${browserLocale}`, () => {
       test.use({ locale: browserLocale })
       test(`/ открывает /${expected}`, async ({ page }) => {
@@ -74,11 +76,14 @@ test.describe('локали', () => {
     })
   }
 
-  for (const locale of ['ru', 'en']) {
-    test(`/${locale}: lang и тексты локали`, async ({ page }) => {
-      await page.goto(`/${locale}`)
-      await expect(page.locator('html')).toHaveAttribute('lang', locale)
-      await expect(page.locator('nav[data-menu-capsule] a[data-order]')).toHaveText(locale === 'ru' ? '[Заказать]' : '[Order]')
-    })
-  }
+  test('английского нет: старые адреса ведут на те же русские страницы', async ({ page, request }) => {
+    for (const [from, to] of [['/en', '/ru'], ['/en/portfolio/w1', '/ru/portfolio/w1'], ['/en/privacy', '/ru/privacy']]) {
+      const res = await request.get(from, { maxRedirects: 0 })
+      expect(res.status(), from).toBe(307)
+      expect(new URL(res.headers()['location'], 'http://x').pathname).toBe(to)
+    }
+    await page.goto('/en/resume')
+    await expect(page).toHaveURL(/\/ru\/resume$/)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
+  })
 })

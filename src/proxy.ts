@@ -6,7 +6,7 @@ import { isForeignLocale } from './i18n/foreign-locale'
 import { dashboardCsp, storageOrigin } from './config/security-headers'
 
 // Next 16: файл перехвата называется proxy.ts (раньше middleware.ts).
-// Корень / уводит на локаль браузера, по умолчанию на ru. /de и другие чужие коды языка идут дальше без редиректа и дают 404.
+// Корень / уводит на /ru. /de и другие чужие коды языка идут дальше без редиректа и дают 404.
 const intl = createMiddleware(routing)
 
 const DASHBOARD = /^\/dashboard(\/|$)/
@@ -32,7 +32,9 @@ function dashboard(request: NextRequest) {
 
 export default function proxy(request: NextRequest) {
   if (DASHBOARD.test(request.nextUrl.pathname)) return dashboard(request)
-  if (isForeignLocale(request.nextUrl.pathname)) return NextResponse.next()
+  // Чужая локаль — сразу общая 404: глубокий путь вроде /fr/portfolio/w1 иначе дошёл бы до страницы работы.
+  const { pathname } = request.nextUrl
+  if (isForeignLocale(pathname)) return NextResponse.rewrite(new URL(`/${pathname.split('/')[1]}`, request.url))
   return intl(request)
 }
 

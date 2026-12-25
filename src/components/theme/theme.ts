@@ -7,7 +7,7 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>
 
 export const THEME_KEY = 'theme'
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'dark', 'light']
-export const THEME_BG: Record<ResolvedTheme, string> = { dark: '#0B0C0A', light: '#F4F1E8' }
+export const THEME_BG: Record<ResolvedTheme, string> = { dark: '#050509', light: '#F0F0F2' }
 
 const isMode = (v: unknown): v is ThemeMode => THEME_MODES.includes(v as ThemeMode)
 

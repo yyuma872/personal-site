@@ -25,12 +25,29 @@ const open = async (page: Page) => {
   await page.goto('/dashboard/settings')
   await page.waitForLoadState('networkidle')
 }
-const cta = (page: Page) => page.locator('[data-section=cta] a[data-order]')
+const SITE = '/ru'
+
+// Ссылка заказа видна сайту через форму: после отправки она открывается в новой вкладке.
+async function opened(site: Page) {
+  await site.goto(SITE)
+  await expect(site.locator('.lp')).toHaveAttribute('data-live', 'on', { timeout: 15_000 })
+  await site.locator('#nm').fill('Айдана')
+  const popup = site.context().waitForEvent('page')
+  await site.locator('#form button[type=submit]').click()
+  const tab = await popup
+  const url = tab.url()
+  await tab.close()
+  return url
+}
 
 test('ссылка заказа: другая ссылка и Telegram доходят до кнопок сайта, сброс возвращает прежнее', async ({ page, context }) => {
+  // Наружу не ходим: и t.me, и своя форма отвечают заглушкой.
+  for (const host of ['https://t.me/**', 'https://forms.example.test/**']) {
+    await context.route(host, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }))
+  }
   const site = await context.newPage()
-  await site.goto('/ru')
-  const initial = (await cta(site).getAttribute('href'))!
+  const initial = new URL(await opened(site))
+  expect(initial.host).toBe('t.me')
 
   await open(page)
   const form = page.locator('[data-order-link]')
@@ -42,31 +59,23 @@ test('ссылка заказа: другая ссылка и Telegram дохо�
   await form.getByLabel('Адрес формы').fill('https://forms.example.test/order')
   await form.getByRole('button', { name: 'Сохранить' }).click()
   await expect(form.getByRole('status')).toContainText('Сохранено')
-  for (const path of ['/ru', '/en/portfolio', '/ru/resume', '/ru/privacy']) {
-    await site.goto(path)
-    const links = site.locator('a[data-order]')
-    for (const href of await links.evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href, path).toBe('https://forms.example.test/order')
-    expect(await links.count(), path).toBeGreaterThan(0)
-  }
-  // Подпись кнопки не обещает Telegram, клик по-прежнему считается.
-  await site.goto('/ru')
-  await expect(cta(site)).not.toContainText('Telegram')
-  await context.route('https://forms.example.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }))
+  // Своя ссылка открывается как есть, строка под кнопкой не обещает Telegram, клик по-прежнему считается.
   const beacon = site.waitForResponse((r) => r.url().endsWith('/api/track/order'))
-  await cta(site).click()
+  expect(await opened(site)).toBe('https://forms.example.test/order')
   expect((await beacon).status()).toBe(204)
+  await expect(site.locator('[data-lead-done]')).not.toContainText('Telegram')
+  await site.goto(SITE)
+  await expect(site.locator('#form .offnote')).toContainText('Откроется страница заказа по ссылке')
 
   await form.getByRole('button', { name: 'Telegram', exact: true }).click()
   await form.getByLabel('Username в Telegram').fill('https://t.me/e2e_orders')
   await form.getByRole('button', { name: 'Сохранить' }).click()
   await expect(form).toContainText('t.me/e2e_orders')
-  await site.goto('/ru')
-  await expect(cta(site)).toHaveAttribute('href', /^https:\/\/t\.me\/e2e_orders\?text=/)
+  expect(await opened(site)).toMatch(/^https:\/\/t\.me\/e2e_orders\?text=/)
 
   await form.getByRole('button', { name: 'Вернуть стандартную' }).click()
   await expect(form.getByRole('status')).toContainText('стандартная')
-  await site.goto('/ru')
-  await expect(cta(site)).toHaveAttribute('href', initial)
+  expect(new URL(await opened(site)).pathname).toBe(initial.pathname)
 })
 
 test('favicon: лендинг получает новую иконку по версионному адресу, кабинет нет', async ({ page, context, request }) => {
@@ -80,7 +89,7 @@ test('favicon: лендинг получает новую иконку по ве
   await expect(form.locator('img')).toHaveAttribute('src', /^\/media\/site\/[0-9a-f-]{36}-180\.png$/)
 
   const site = await context.newPage()
-  for (const path of ['/ru', '/en/resume']) {
+  for (const path of ['/ru', '/ru/resume']) {
     await site.goto(path)
     const icon = site.locator('link[rel="icon"]')
     await expect(icon, path).toHaveCount(1)

@@ -8,6 +8,7 @@ import '@/styles/tokens.css'
 import '@/styles/globals.css'
 import '@/styles/shell.css'
 import '@/styles/dashboard.css'
+import '@/styles/cabinet.css'
 
 // Второй корневой layout: кабинет вне [locale], только на русском и без next-intl.
 // Сайт ([locale]) и кабинет не делят <html>, переход между ними — полная загрузка страницы.

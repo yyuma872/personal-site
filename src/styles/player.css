@@ -56,7 +56,7 @@
 /* ----- Большой плеер: всегда тёмный, фон из размытой обложки. .ph — раскладка карточкой (телефон и Mini App) ----- */
 .pl-full {
   --ink: #fff; --ink-2: rgba(255, 255, 255, .72); --line: rgba(255, 255, 255, .14); --line-strong: rgba(255, 255, 255, .26);
-  --fill: rgba(255, 255, 255, .1); --pl-glass: rgba(16, 16, 20, .78); --bg: #0c0c10; --surface-hi: #24271F; --accent-text: #C8FF2E;
+  --fill: rgba(255, 255, 255, .1); --pl-glass: rgba(16, 16, 20, .78); --bg: #0c0c10; --surface-hi: #1C1E2A; --accent-text: #5F78FF;
   color: #fff; color-scheme: dark; position: fixed; inset: 0; z-index: 80; background: #0c0c10; font-size: .9375rem;
   visibility: hidden; translate: 0 100%; transition: translate .55s var(--ease-drawer), visibility 0s .55s; overflow: hidden;
   padding: calc(env(safe-area-inset-top, 0px) + 18px) clamp(20px, 5vw, 72px) calc(env(safe-area-inset-bottom, 0px) + 24px);
@@ -81,7 +81,7 @@
   margin: 0; font: 600 clamp(30px, 6vw, 84px)/1 var(--font-display); letter-spacing: -0.045em; overflow-wrap: anywhere; text-wrap: balance;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em;
 }
-.pl-name p { margin: 12px 0 0; font: italic 600 clamp(22px, 2.6vw, 34px)/1.1 var(--font-accent); color: var(--ink-2); }
+.pl-name p { margin: 12px 0 0; font: 500 clamp(20px, 2.4vw, 30px)/1.15 var(--font-text); color: var(--ink-2); }
 .pl-seek { grid-column: 1 / -1; }
 .pl-wave {
   -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent), linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);

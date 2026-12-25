@@ -106,13 +106,13 @@ export function createGraph(canvas: HTMLCanvasElement, on: { open: (n: GraphNode
     const { k, x, y } = view
     const focus = hover ?? hl.selected
     const lit = focus ? new Set([focus, ...(near.get(focus) ?? []), ...(hl.matches ?? [])]) : hl.matches
-    const lime = focus ?? hl.center
+    const focal = focus ?? hl.center
     const px = (n: Node) => n.x * k + x
     const py = (n: Node) => n.y * k + y
 
     // Рёбра пачками по стилю: один путь на стиль.
     const passes: [string, number, number[], (l: Link) => boolean][] = []
-    const active = (l: Link) => l.source.id === lime || l.target.id === lime
+    const active = (l: Link) => l.source.id === focal || l.target.id === focal
     for (const kind of ['link', 'tree', 'tag'] as const) {
       const color = kind === 'link' ? palette.ink3 : palette.line
       const dash = kind === 'tree' ? [3, 4] : []
@@ -138,8 +138,8 @@ export function createGraph(canvas: HTMLCanvasElement, on: { open: (n: GraphNode
     for (const n of nodes) {
       const X = px(n), Y = py(n), r = n.r * zoom
       if (X < -r || Y < -r || X > width + r || Y > height + r) continue
-      ctx.globalAlpha = lit && !lit.has(n.id) && n.id !== lime ? 0.2 : 1
-      const main = n.id === lime
+      ctx.globalAlpha = lit && !lit.has(n.id) && n.id !== focal ? 0.2 : 1
+      const main = n.id === focal
       ctx.beginPath()
       if (n.kind === 'folder') ctx.roundRect(X - r, Y - r, r * 2, r * 2, r * 0.45)
       else ctx.arc(X, Y, r, 0, Math.PI * 2)
@@ -177,9 +177,9 @@ export function createGraph(canvas: HTMLCanvasElement, on: { open: (n: GraphNode
     ctx.textBaseline = 'top'
     ctx.lineJoin = 'round'
     const taken: [number, number, number, number][] = []
-    const strong = order.filter((n) => n.id === lime || lit?.has(n.id))
+    const strong = order.filter((n) => n.id === focal || lit?.has(n.id))
     for (const n of [...strong, ...(base > 0 ? order.filter((n) => !strong.includes(n)) : [])]) {
-      const isStrong = n.id === lime || !!lit?.has(n.id)
+      const isStrong = n.id === focal || !!lit?.has(n.id)
       const alpha = isStrong ? 1 : lit ? base * 0.2 : base
       if (!alpha) continue
       const X = px(n), Y = py(n) + n.r * zoom + 7
@@ -188,7 +188,7 @@ export function createGraph(canvas: HTMLCanvasElement, on: { open: (n: GraphNode
       let w = labelWidth.get(text)
       if (w === undefined) labelWidth.set(text, (w = ctx.measureText(text).width))
       const box: [number, number, number, number] = [X - w / 2 - 3, Y - 2, X + w / 2 + 3, Y + 14]
-      if (n.id !== lime && taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue
+      if (n.id !== focal && taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue
       taken.push(box)
       ctx.globalAlpha = alpha
       ctx.lineWidth = 3

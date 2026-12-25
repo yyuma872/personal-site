@@ -1,6 +1,5 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
 import { THEME_MODES, type ThemeMode } from './theme'
 import { useTheme } from './useTheme'
 
@@ -25,17 +24,7 @@ const LABEL_KEY = { system: 'themeSystem', dark: 'themeDark', light: 'themeLight
 
 type Labels = { theme: string } & Record<(typeof LABEL_KEY)[ThemeMode], string>
 
-// Переключатель темы на три положения (DESIGN.md › Капсула меню, .sheet-prefs).
-export function ThemeSwitch() {
-  const t = useTranslations('common')
-  return (
-    <ThemeSwitchView
-      labels={{ theme: t('theme'), themeSystem: t('themeSystem'), themeDark: t('themeDark'), themeLight: t('themeLight') }}
-    />
-  )
-}
-
-// Без next-intl: кабинет живёт вне [locale] и передаёт подписи сам.
+// Переключатель темы на три положения. Только кабинет: он живёт вне [locale] и передаёт подписи сам.
 export function ThemeSwitchView({ labels }: { labels: Labels }) {
   const { mode, setMode } = useTheme()
   return (

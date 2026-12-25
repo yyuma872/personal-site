@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Сводная проверка качества: каждый публичный маршрут × ru/en × тёмная/светлая тема.
+// Сводная проверка качества: каждый публичный маршрут × тёмная/светлая тема системы.
+// Сайт при любой теме системы тёмный.
 // Два вьюпорта (1440 и 390) дают проекты из playwright.config.ts.
 
-const ROUTES = ['', '/portfolio', '/resume', '/privacy', '/nope-404'] as const
-const LOCALES = ['ru', 'en'] as const
+const ROUTES = ['', '/portfolio', '/portfolio/w2', '/resume', '/privacy', '/terms', '/nope-404'] as const
+const LOCALES = ['ru'] as const
 const THEMES = ['dark', 'light'] as const
 
 // Разрешённые сообщения консоли. Каждое с объяснением; всё остальное (error и warning) роняет тест.
@@ -107,7 +108,7 @@ function lowContrast(page: Page) {
   })
 }
 
-// В светлой теме яркий лайм #C8FF2E (rgb 200, 255, 46) не встречается ни в одном вычисленном цвете видимых элементов.
+// На публичной части нет лайма ни в одном вычисленном цвете видимых элементов: палитра чёрный, белый и синий.
 function brightLime(page: Page) {
   return page.evaluate(() => {
     const LIME = /rgba?\(200,\s*255,\s*46\b/
@@ -139,7 +140,7 @@ for (const locale of LOCALES) {
         const problems = watchConsole(page, is404)
         const res = await page.goto(url)
         expect(res?.status()).toBe(is404 ? 404 : 200)
-        await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
         await expect(page.locator('html')).toHaveAttribute('lang', locale)
         await expect(page.locator('h1:visible').first()).toBeVisible()
         await settle(page)
@@ -150,7 +151,7 @@ for (const locale of LOCALES) {
         const contrast = await lowContrast(page)
         expect(contrast.checked, 'проверено элементов с текстом').toBeGreaterThan(2)
         expect(contrast.bad, 'контраст основного текста ниже 4.5:1').toEqual([])
-        if (theme === 'light') expect(await brightLime(page), '#C8FF2E в светлой теме').toEqual([])
+        expect(await brightLime(page), '#C8FF2E на публичной части').toEqual([])
 
         // Chrome пишет «preloaded … but not used» через ~3 с после load: ждём, чтобы предупреждение успело появиться.
         await page.waitForTimeout(3500)

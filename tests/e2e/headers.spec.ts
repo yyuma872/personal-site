@@ -38,7 +38,7 @@ const COMMON = {
 const directive = (csp: string, name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `))
 
 test.describe('публичные страницы', () => {
-  for (const path of ['/ru', '/en', '/ru/portfolio', '/ru/privacy', '/ru/resume']) {
+  for (const path of ['/ru', '/ru/portfolio', '/ru/portfolio/w1', '/ru/privacy', '/ru/terms', '/ru/resume']) {
     test(`${path}: заголовки и строгий CSP без nonce`, async ({ request }) => {
       const res = await request.get(path)
       expect(res.status()).toBe(200)
@@ -57,11 +57,11 @@ test.describe('публичные страницы', () => {
     })
   }
 
-  test('главная: частицы (WebGL), шрифты и тема работают, нарушений CSP и ошибок консоли нет', async ({ page }) => {
+  test('главная: холсты и шрифты работают, нарушений CSP и ошибок консоли нет', async ({ page }) => {
     const seen = await watch(page)
     await page.goto('/ru')
-    await expect(page.locator('[data-scene-particles]')).toHaveAttribute('data-gl', 'ok', { timeout: 15_000 })
-    await expect(page.locator('html')).toHaveAttribute('data-theme', /dark|light/)
+    await expect(page.locator('.lp')).toHaveAttribute('data-live', 'on', { timeout: 15_000 })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     // Шрифты next/font отдаются с того же origin: загрузились, а не упали на запасные.
     const loaded = await page.evaluate(async () => {
       await document.fonts.ready
@@ -75,7 +75,7 @@ test.describe('публичные страницы', () => {
 
   test('портфолио и резюме: нет нарушений CSP', async ({ page }) => {
     const seen = await watch(page)
-    for (const path of ['/ru/portfolio', '/en/privacy', '/ru/resume', '/de']) {
+    for (const path of ['/ru/portfolio', '/ru/portfolio/w1', '/ru/privacy', '/ru/terms', '/ru/resume', '/de']) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
     }

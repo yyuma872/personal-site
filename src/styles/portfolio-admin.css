@@ -18,23 +18,10 @@
 .work-edit svg { display: none; }
 .pf-side { position: sticky; top: 40px; display: grid; gap: 14px; }
 .pf-side .label { display: flex; justify-content: space-between; }
-/* Обложки-заглушки: композиции из токенов, без чужих работ */
-.cov { position: relative; width: 100%; height: 100%; background: var(--surface); overflow: hidden; }
-.cov::before, .cov::after { content: ""; position: absolute; }
-.cov-1 { background: var(--tint-2); }
-.cov-1::before { width: 62%; aspect-ratio: 1; right: -12%; bottom: -30%; border-radius: 50%; background: var(--accent); }
-.cov-1::after { left: 10%; top: 16%; width: 46%; height: 9%; border-radius: 99px; background: var(--ink); box-shadow: 0 2.2em 0 -0.1em var(--ink-2); font-size: 6px; }
-.cov-2 { background: repeating-linear-gradient(135deg, var(--surface) 0 10%, var(--surface-hi) 10% 20%); }
-.cov-2::before { inset: 22% 18%; border-radius: 8px; background: var(--bg); box-shadow: var(--shadow-1); }
-.cov-2::after { left: 26%; top: 34%; width: 22%; height: 22%; border-radius: 50%; background: var(--accent); }
-.cov-3 { background: radial-gradient(circle, var(--line-strong) 1.2px, transparent 1.6px) 0 0 / 12px 12px, var(--bg-raised); }
-.cov-3::before { left: 36%; top: 12%; width: 28%; height: 76%; border-radius: 12px; background: var(--ink); }
-.cov-3::after { left: 40%; top: 20%; width: 20%; height: 30%; border-radius: 6px; background: var(--accent); }
-.cov-4 { background: var(--surface-hi); }
-.cov-4::before { inset: 0; background: repeating-radial-gradient(circle at 20% 110%, transparent 0 14px, var(--line-strong) 14px 15px); }
-.cov-4::after { right: 12%; top: 18%; width: 18%; aspect-ratio: 1; background: var(--accent); border-radius: 4px; transform: rotate(12deg); }
-.cov-5 { background: linear-gradient(var(--bg) 0 0) 12% 50% / 30% 64% no-repeat, linear-gradient(var(--bg) 0 0) 88% 50% / 46% 64% no-repeat, var(--surface); }
-.cov-5::before { left: 12%; top: 18%; width: 30%; height: 12%; background: var(--accent); border-radius: 3px; }
+/* Обложка-рисунок: рельеф и пиксельная фигура, как на сайте */
+.cov { position: relative; display: block; width: 100%; height: 100%; background: #1B34FF; overflow: hidden; }
+.cov canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cov canvas:first-child { image-rendering: pixelated; }
 /* Карточка как на сайте */
 .site-card { display: grid; gap: 14px; padding: 14px; border-radius: var(--r-m); background: var(--bg); border: 1px solid var(--line); color: var(--ink); }
 .site-card .sc-cover { aspect-ratio: 4 / 3; border-radius: var(--r-s); overflow: hidden; }
@@ -102,15 +89,8 @@
   .pf-wf-foot .btn { flex: 1; }
   .pf-wf-foot .grow { display: none; }
   .pf-wf-foot .pf-danger { flex-basis: 100%; }
-}/* Дополнения к макету: язык текстов в форме, панель порядка, подсказка, ошибка формы, тост */
-.pf-seg { display: inline-flex; justify-self: start; padding: 4px; border-radius: 999px; background: var(--fill); }
-.pf-seg button {
-  min-width: 52px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2);
-  font: 600 .875rem/1 var(--font-text); letter-spacing: .06em; cursor: pointer;
-  transition: background-color var(--d-pop) var(--ease-out), color var(--d-pop) var(--ease-out);
 }
-.pf-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.pf-seg button[data-has-error="true"]::after { content: " •"; color: var(--danger); }
+/* Дополнения к макету: панель порядка, подсказка, ошибка формы, тост */
 .pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .pf-form-error { padding: 10px 14px; border-radius: var(--r-s); border: 1px solid var(--danger); color: var(--danger); font-size: .9375rem; font-weight: 500; }
 .pf-order { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 44px; }
@@ -123,7 +103,6 @@
 .pf-toast[data-kind="error"] { background: var(--danger); color: #fff; }
 .pf-empty { padding: 32px 0; color: var(--ink-2); }
 .pf-page .page-sub { min-height: 0; }
-.sc-cover .cov { position: relative; }
 @media (max-width: 760px) {
   .pf-two { grid-template-columns: 1fr; }
   .pf-toast { bottom: calc(96px + env(safe-area-inset-bottom)); }

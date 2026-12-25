@@ -5,6 +5,7 @@ import { clicksText } from '@/lib/bot'
 import { notifyOwner } from '@/server/bot/notify'
 import { secretEquals } from '@/server/bot/secret'
 import { getDb } from '@/server/db/client'
+import { purgeLeadHits } from '@/server/leads-intake'
 import { cleanupUploads } from '@/server/music-store'
 import { syncAllProjects } from '@/server/projects-sync'
 import { orderClicks, processedUpdates, vaultHistory } from '@/server/db/schema'
@@ -33,6 +34,8 @@ export async function GET(request: Request): Promise<Response> {
   await db.delete(vaultHistory).where(lt(vaultHistory.replacedAt, sql`now() - make_interval(days => ${KEEP_VAULT_DAYS})`))
   const uploads = await cleanupUploads()
   await notifyOwner('daily', clicksText(row?.count ?? 0))
+  // Второстепенная очистка не должна сорвать отчёт и синхронизацию.
+  await purgeLeadHits().catch((e: { name?: string }) => console.error('cron: lead_hits', e.name))
   // Проекты после отчёта бота: долгий или упавший GitHub его не задерживает.
   const sync = await syncAllProjects(SYNC_BUDGET_MS)
   return Response.json({ ok: true, purged: purged.length, uploads, ...sync })

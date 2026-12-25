@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react'
 import type { Track } from '@/lib/music/types'
-import { artNumber, colorOf, LIME, neon, onLight } from './art'
+import { artNumber, colorOf, NEON, neon, onLight } from './art'
 import type { Engine, PlayerSource } from './engine'
 import { bars, draftPeaks, flat, levels, line } from './wave-draw'
 
@@ -29,9 +29,9 @@ export function useNeon(track: Track | undefined, source: PlayerSource) {
     if (src) colorOf(src).then((color) => live && setFound({ src, color }), () => {})
     return () => void (live = false)
   }, [src])
-  if (!track) return LIME
+  if (!track) return NEON
   if (!src) return neon(artNumber(track.id))
-  return found?.src === src ? found.color : LIME
+  return found?.src === src ? found.color : NEON
 }
 
 // Время мимо состояния React: fn пишет прямо в DOM.

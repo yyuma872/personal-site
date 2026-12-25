@@ -1,0 +1,22 @@
+/* Раздел «Заявки». Список, окна и метки берут классы projects.css. */
+.ld-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 170px; gap: 8px 28px; align-items: center; width: 100%; min-height: 64px;
+  padding: 16px 10px; border: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer;
+  transition: background-color var(--d-hover) var(--ease-out);
+}
+.ld-row > span { display: grid; gap: 4px; min-width: 0; }
+.ld-who b { font: 600 1.125rem/1.25 var(--font-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.ld-row[data-status="closed"] .ld-who b { color: var(--ink-2); }
+.ld-meta { justify-items: start; }
+.ld-dialog[open] { display: grid; gap: 18px; }
+.ld-task { white-space: pre-line; }
+.ld-nowrap { white-space: nowrap; }
+.ld-seg { width: 100%; }
+.ld-seg button { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; }
+.ld-delete { margin-right: auto; color: var(--danger); }
+@media (hover: hover) and (pointer: fine) { .ld-row:hover { background: var(--fill); } }
+@media (max-width: 560px) {
+  .ld-row { grid-template-columns: minmax(0, 1fr); padding-inline: 2px; }
+  .ld-meta { display: flex !important; flex-wrap: wrap; justify-content: space-between; }
+  .ld-dialog .pj-facts div { grid-template-columns: minmax(0, 1fr); }
+}

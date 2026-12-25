@@ -1,6 +1,6 @@
 // Рисованные обложки и цвет неона из прототипа design/mockups/15-player.html. Без React: строки из констант.
-const PAL = [['#C8FF2E', '#0F2A1D', '#F0F2EA'], ['#FF4B2B', '#1B0F2E', '#FFD21F'], ['#2457FF', '#F0F2EA', '#0B0C0A'], ['#FFB800', '#7A0F1E', '#0B0C0A'], ['#00C2A8', '#0A1D3A', '#FF5C39'], ['#E8E4D4', '#C3161C', '#0B0C0A'], ['#7A2BFF', '#0B0C0A', '#C8FF2E'], ['#0B0C0A', '#FF7A00', '#F0F2EA']]
-export const LIME = '#C8FF2E'
+const PAL = [['#1B34FF', '#050509', '#FFFFFF'], ['#FF4B2B', '#1B0F2E', '#FFD21F'], ['#2457FF', '#F0F2EA', '#0B0C0A'], ['#FFB800', '#7A0F1E', '#0B0C0A'], ['#00C2A8', '#0A1D3A', '#FF5C39'], ['#E8E4D4', '#C3161C', '#0B0C0A'], ['#7A2BFF', '#0B0C0A', '#FFFFFF'], ['#0B0C0A', '#FF7A00', '#F0F2EA']]
+export const NEON = '#3A55FF'
 
 // Номер обложки по id трека: один и тот же трек всегда выглядит одинаково.
 export const artNumber = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) % 48
@@ -23,13 +23,13 @@ const spread = (c: ArrayLike<number>) => Math.max(c[0], c[1], c[2]) - Math.min(c
 const light = (c: ArrayLike<number>) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
 
 // Самый светлый из насыщенных цветов рисованной обложки.
-export const neon = (n: number) => PAL[n % 8].filter((h) => spread(rgb(h)) > 90).sort((a, b) => light(rgb(b)) - light(rgb(a)))[0] ?? LIME
+export const neon = (n: number) => PAL[n % 8].filter((h) => spread(rgb(h)) > 90).sort((a, b) => light(rgb(b)) - light(rgb(a)))[0] ?? NEON
 
-// Мини-плеер на светлой теме: лайм и жёлтый на бумаге не видно, берём тот же цвет вдвое темнее.
+// Мини-плеер на светлой теме: жёлтый на бумаге не видно, берём тот же цвет вдвое темнее.
 export const onLight = (hex: string) =>
   light(rgb(hex)) > 130 ? `#${rgb(hex).map((v) => Math.round(v / 2).toString(16).padStart(2, '0')).join('')}` : hex
 
-// Насыщенный цвет загруженной обложки (пиксели RGBA), поднятый до полной яркости; серая картинка даёт лайм.
+// Насыщенный цвет загруженной обложки (пиксели RGBA), поднятый до полной яркости; серая картинка даёт синий.
 export function vivid(data: Uint8ClampedArray): string {
   let best = [0, 0, 0]
   let score = 0
@@ -38,7 +38,7 @@ export function vivid(data: Uint8ClampedArray): string {
     const s = spread(c) * (spread(c) / (Math.max(c[0], c[1], c[2]) || 1))
     if (s > score) [best, score] = [[c[0], c[1], c[2]], s]
   }
-  if (spread(best) < 60) return LIME
+  if (spread(best) < 60) return NEON
   const k = 255 / Math.max(...best)
   return `#${best.map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('')}`
 }

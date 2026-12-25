@@ -10,14 +10,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const A = 'Е2Е первая работа'
 const B = 'Е2Е вторая работа'
 
-async function addWork(page: Page, ru: string, en: string, opts: { show?: boolean; type?: string } = {}) {
+async function addWork(page: Page, ru: string, opts: { show?: boolean; type?: string } = {}) {
   await page.locator('[data-work-add]').click()
   const form = page.locator('[data-work-form]')
   await form.locator('input[name="title"]').fill(ru)
   await form.locator('textarea[name="summary"]').fill(`Описание: ${ru}`)
-  await form.locator('[data-lang="en"]').click()
-  await form.locator('input[name="title"]').fill(en)
-  await form.locator('textarea[name="summary"]').fill(`Summary: ${en}`)
   if (opts.type) await form.getByText(opts.type, { exact: true }).click()
   await form.locator('input[name="stack"]').fill('Next.js, Postgres')
   if (opts.show === false) await form.locator('[data-form-visible]').click()
@@ -26,8 +23,8 @@ async function addWork(page: Page, ru: string, en: string, opts: { show?: boolea
 }
 
 const row = (page: Page, title: string) => page.locator('[data-work-item]', { hasText: title })
-const publicTitles = async (page: Page, locale = 'ru') => {
-  await page.goto(`/${locale}/portfolio`)
+const publicTitles = async (page: Page) => {
+  await page.goto('/ru/portfolio')
   return page.locator('[data-project]').allInnerTexts()
 }
 
@@ -48,15 +45,14 @@ test.describe('портфолио в кабинете', () => {
     await expect(page.locator('[data-save-order]')).toBeDisabled()
   })
 
-  test('новая работа с «На сайте» появляется на /ru/portfolio и /en/portfolio, снятая отметка её скрывает', async ({ page }) => {
+  test('новая работа с «На сайте» появляется на /ru/portfolio, снятая отметка её скрывает', async ({ page }) => {
     await page.goto('/dashboard/portfolio')
-    await addWork(page, A, 'E2E first work', { type: 'Telegram-бот' })
+    await addWork(page, A, { type: 'Telegram-бот' })
     await expect(page.locator('[data-toast]')).toContainText('Работа добавлена')
     await expect(row(page, A)).toBeVisible()
     await expect(page.locator('[data-visible-count]')).toHaveText('11 из 11')
 
     expect((await publicTitles(page)).some((t) => t.includes(A))).toBe(true)
-    expect((await publicTitles(page, 'en')).some((t) => t.includes('E2E first work'))).toBe(true)
 
     await page.goto('/dashboard/portfolio')
     const sw = row(page, A).locator('[data-work-visible]')
@@ -64,7 +60,6 @@ test.describe('портфолио в кабинете', () => {
     await expect(sw).toHaveAttribute('aria-checked', 'false')
     await expect(page.locator('[data-visible-count]')).toHaveText('10 из 11')
     expect((await publicTitles(page)).some((t) => t.includes(A))).toBe(false)
-    expect((await publicTitles(page, 'en')).some((t) => t.includes('E2E first work'))).toBe(false)
 
     await page.goto('/dashboard/portfolio')
     await row(page, A).locator('[data-work-visible]').click()
@@ -78,8 +73,6 @@ test.describe('портфолио в кабинете', () => {
     await form.locator('input[name="link"]').fill('javascript:alert(1)')
     await form.locator('[data-save]').click()
     await expect(form.locator('[data-field="title"] [data-field-error]')).toBeVisible()
-    await form.locator('[data-lang="en"]').click()
-    await expect(form.locator('[data-field="title"] [data-field-error]')).toBeVisible()
     await expect(form.locator('[data-field="link"] [data-field-error]')).toContainText('https://')
     await page.keyboard.press('Escape')
     await expect(form).toHaveCount(0)
@@ -88,7 +81,7 @@ test.describe('портфолио в кабинете', () => {
 
   test('порядок перетаскиванием сохраняется и виден на сайте', async ({ page }) => {
     await page.goto('/dashboard/portfolio')
-    await addWork(page, B, 'E2E second work')
+    await addWork(page, B)
     const titles = () => page.locator('[data-work-title]').allInnerTexts()
     const before = await titles()
     expect(before.slice(-2)).toEqual([A, B])
@@ -148,12 +141,17 @@ test.describe('портфолио в кабинете', () => {
     await anon.dispose()
 
     await page.goto('/ru/portfolio')
-    await expect(page.locator('[data-project]', { hasText: A }).locator(`img.cover-img[src="${src}"]`)).toBeVisible()
+    const card = page.locator('[data-project]', { hasText: A })
+    await expect(card.locator(`.cov img[src="${src}"]`)).toHaveCount(1)
+    // Страница работы, добавленной после сборки, открывается, картинка стоит в шапке вместо рисунка.
+    await page.goto((await card.getAttribute('href'))!)
+    await expect(page.locator('h1')).toHaveText(A)
+    await expect(page.locator(`.ph img.shot[src="${src}"]`)).toBeVisible()
   })
 
   test('публичные страницы остаются статическими с кэшем по тегу', async () => {
     const anon = await pwRequest.newContext({ baseURL: E2E_BASE_URL, storageState: { cookies: [], origins: [] } })
-    for (const p of ['/ru', '/en', '/ru/portfolio', '/en/portfolio']) {
+    for (const p of ['/ru', '/ru/portfolio', '/ru/portfolio/w1']) {
       const res = await anon.get(p)
       expect(res.status()).toBe(200)
       expect(res.headers()['cache-control'], p).toMatch(/s-maxage=\d+/)

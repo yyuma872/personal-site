@@ -22,8 +22,8 @@ describe('sniffImage', () => {
 })
 
 const valid = {
-  title: { ru: 'Сайт', en: 'Site' },
-  summary: { ru: 'Описание', en: 'Summary' },
+  title: { ru: 'Сайт' },
+  summary: { ru: 'Описание' },
   type: 'web',
   year: 2026,
   stack: ['Next.js', ' React '],
@@ -45,8 +45,8 @@ describe('workInput', () => {
     expect(workInput.safeParse({ ...valid, link }).success).toBe(false)
   })
   it('отклоняет пустое название, длинный текст, чужой тип и странный год', () => {
-    expect(workInput.safeParse({ ...valid, title: { ru: ' ', en: 'x' } }).success).toBe(false)
-    expect(workInput.safeParse({ ...valid, summary: { ru: 'x'.repeat(281), en: 'x' } }).success).toBe(false)
+    expect(workInput.safeParse({ ...valid, title: { ru: ' ' } }).success).toBe(false)
+    expect(workInput.safeParse({ ...valid, summary: { ru: 'x'.repeat(281) } }).success).toBe(false)
     expect(workInput.safeParse({ ...valid, type: 'game' }).success).toBe(false)
     expect(workInput.safeParse({ ...valid, year: 1850 }).success).toBe(false)
     expect(workInput.safeParse({ ...valid, stack: Array(13).fill('a') }).success).toBe(false)
@@ -94,10 +94,10 @@ describe('safeWorks', () => {
 })
 
 describe('заглушки для seed', () => {
-  it('10 работ w1…w10, id уникальны, тексты на ru и en, есть panel', () => {
+  it('10 работ w1…w10, id уникальны, тексты заполнены, есть panel', () => {
     expect(SEED_WORKS.map((w) => w.id)).toEqual(Array.from({ length: 10 }, (_, i) => `w${i + 1}`))
     for (const w of SEED_WORKS) {
-      expect(w.title.ru && w.title.en && w.summary.ru && w.summary.en).toBeTruthy()
+      expect(w.title.ru && w.summary.ru).toBeTruthy()
     }
     expect(SEED_WORKS.some((w) => w.type === 'panel')).toBe(true)
     expect(SEED_WORKS.slice(0, 3).map((w) => w.type)).toEqual(['web', 'bot', 'app'])
