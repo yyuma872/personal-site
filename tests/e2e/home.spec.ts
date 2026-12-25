@@ -149,6 +149,7 @@ test.describe('форма без хранения (LEADS_STORE=off)', () => {
     await live(page)
     await expect(page.locator('#ct, #ag')).toHaveCount(0)
     await expect(page.locator('#form')).toHaveAttribute('method', 'dialog')
+    await expect(page.locator('#form .acts a')).toHaveCount(0)
     await expect(page.locator('#form .offnote')).toContainText('Откроется Telegram с готовым сообщением. Сайт ничего не сохраняет')
     await expect(page.locator('#form .offnote a')).toHaveText(['Политика', 'Соглашение'])
     expect(await page.locator('#form .offnote a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(['/ru/privacy', '/ru/terms'])
@@ -244,15 +245,30 @@ test.describe('форма с хранением (LEADS_STORE=on)', () => {
     expect(body).toEqual({ kind: 'bot', name: 'Айдана', contact: '@aidana', task: 'Нужен бот для записи', consent: true, locale: 'ru', website: '' })
   })
 
+  test('рядом с отправкой кнопка «Написать в Telegram»: открывает чат и форму не трогает', async ({ page, context }) => {
+    await context.route('https://t.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }))
+    await page.goto('/ru')
+    await fillForm(page)
+    const button = page.locator('#form').getByRole('link', { name: 'Написать в Telegram' }).first()
+    await expect(button).toBeVisible()
+    const popup = context.waitForEvent('page')
+    await button.click()
+    expect(new URL((await popup).url()).host).toBe('t.me')
+    await expect(page.locator('#nm')).toHaveValue('Айдана')
+    const [send_, telegram] = await Promise.all([send(page).boundingBox(), button.boundingBox()])
+    if (page.viewportSize()!.width > 1180) expect(telegram!.y).toBe(send_!.y)
+    else expect(telegram!.y).toBeGreaterThan(send_!.y)
+  })
+
   for (const [status, text] of [[500, 'Не получилось отправить'], [429, 'Слишком много заявок']] as const) {
-    test(`ответ ${status}: текст ошибки, ссылка на Telegram, введённое на месте`, async ({ page }) => {
+    test(`ответ ${status}: текст ошибки, кнопка Telegram рядом, введённое на месте`, async ({ page }) => {
       await page.route('**/api/leads', (route) => route.fulfill({ status, contentType: 'application/json', body: '{"error":"server"}' }))
       await page.goto('/ru')
       await fillForm(page)
       await send(page).click()
       const fail = page.locator('[data-lead-fail]')
       await expect(fail).toContainText(text)
-      await expect(fail.locator('a[data-order]')).toHaveAttribute('href', /^https:\/\/t\.me\/\w+\?text=%D0/)
+      await expect(page.locator('#form .acts a[data-order]')).toHaveAttribute('href', /^https:\/\/t\.me\/\w+\?text=%D0/)
       await expect(page.locator('#nm')).toHaveValue('Айдана')
       await expect(page.locator('#tx')).toHaveValue('Нужен бот для записи')
       await expect(page.locator('#ag')).toBeChecked()
@@ -274,7 +290,8 @@ test.describe('форма с хранением (LEADS_STORE=on)', () => {
 
   test('политика описывает хранение заявок', async ({ page }) => {
     await page.goto('/ru/privacy')
-    await expect(page.locator('article')).toContainText('Заявка хранится в базе сайта')
+    await expect(page.locator('article')).toContainText('Заявка хранится в базе данных Neon')
+    await expect(page.locator('article')).toContainText(/пишите в Telegram: @\w+/)
   })
 })
 

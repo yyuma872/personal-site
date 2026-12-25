@@ -34,9 +34,9 @@ const common = z.object({
     .string()
     .default('')
     .refine((v) => parseTrustedProxy(v) !== null, 'нужно пусто, nginx, vercel, cloudflare или список IP/CIDR через запятую'),
-  // Хранить заявки с формы. Включать, только когда база и бэкапы в Казахстане (docs/project/legal/site-notes.md).
-  // Без неё форма открывает Telegram с готовым текстом, а /api/leads ничего не принимает.
-  LEADS_STORE: z.enum(['on', 'off'], { error: 'нужно on или off' }).default('off'),
+  // Хранить заявки с формы: решение владельца 2026-12-25. Базу и бэкапы нужно перенести в Казахстан (docs/project/legal/site-notes.md).
+  // off: форма открывает Telegram с готовым текстом, а /api/leads ничего не принимает.
+  LEADS_STORE: z.enum(['on', 'off'], { error: 'нужно on или off' }).default('on'),
   // Бот и Mini App (этап 2d). Без них сайт и кабинет работают, а /api/bot и /api/cron/daily отвечают 503.
   TELEGRAM_BOT_TOKEN: optional(z.string().regex(/^\d+:[\w-]{8,}$/, 'нужен токен от @BotFather вида 123456:ABC...')),
   TELEGRAM_WEBHOOK_SECRET: optional(z.string().regex(/^[\w-]{1,256}$/, 'только A-Z a-z 0-9 _ -, до 256 символов')),

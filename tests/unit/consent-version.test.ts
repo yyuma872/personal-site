@@ -7,6 +7,6 @@ import { CONSENT_VERSION } from '@/server/leads-intake'
 describe('версия согласия', () => {
   it('соответствует тексту у чекбокса', () => {
     const hash = createHash('sha256').update(ru.home.ask.consent).digest('hex').slice(0, 12)
-    expect([CONSENT_VERSION, hash]).toEqual(['2026-12-23', 'd4fc0ed2ca00'])
+    expect([CONSENT_VERSION, hash]).toEqual(['2026-12-25', '6137241fb8b9'])
   })
 })

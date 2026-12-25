@@ -1,6 +1,6 @@
 import 'server-only'
 import { createHmac } from 'node:crypto'
-import { lte, sql } from 'drizzle-orm'
+import { lt, lte, sql } from 'drizzle-orm'
 import type { MessageEntity } from 'grammy/types'
 import { getEnv } from '@/env'
 import { LEAD_KIND_LABELS } from '@/lib/dashboard/leads'
@@ -11,7 +11,7 @@ import { leadHits, leads } from './db/schema'
 // Публичная сторона заявок: проверки прав здесь нет, поэтому модуль не 'use server'.
 
 // Версия текста согласия (messages: home.ask.consent). Меняется вместе с текстом, это держит тест consent-version.
-export const CONSENT_VERSION = '2026-12-23'
+export const CONSENT_VERSION = '2026-12-25'
 
 // Обычному человеку хватает одной-двух отправок. Сеть /48 — один абонент или хостер: без неё он перебирает свои /64.
 export const LEADS_PER_IP = 5
@@ -24,6 +24,10 @@ const WINDOW_SECONDS = 3600
 const TASK_IN_MESSAGE = 1000
 
 export const purgeLeadHits = () => getDb().delete(leadHits).where(lte(leadHits.resetAt, sql`now()`))
+
+// Срок хранения обещан в политике (messages: docs.policyStore). Чистит /api/cron/daily.
+export const KEEP_LEADS_MONTHS = 12
+export const purgeOldLeads = () => getDb().delete(leads).where(lt(leads.createdAt, sql`now() - make_interval(months => ${KEEP_LEADS_MONTHS})`))
 
 // Один атомарный upsert: параллельные запросы и разные инстансы на Vercel считают общий счётчик.
 async function hit(key: string): Promise<number> {

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useOrderLink } from '@/components/shell/OrderLinkContext'
 import { tgUsername } from '@/config/site'
 import { LEAD_KINDS, LEAD_LIMITS, leadInput } from '@/lib/leads'
-import { ORDER_TASK_MAX, orderMessage, trackOrderClick } from '@/lib/order-link'
+import { buildOrderLink, ORDER_TASK_MAX, orderMessage, trackOrderClick } from '@/lib/order-link'
 import { orderHref } from '@/lib/site-settings'
 import { useLaunchPlane } from './LandingRoot'
 
@@ -104,6 +104,7 @@ export function LeadForm({ store }: { store: boolean }) {
   // Ссылка из настроек ведёт не в Telegram: текст в неё не подставить, открываем как есть.
   const url = link?.kind === 'url'
   const hint = !store && !url
+  const telegram = link?.kind === 'telegram' ? link.username : tgUsername
 
   // method="dialog" без хранения: даже если скрипт не сработает, браузер не отправит поля на сервер.
   return (
@@ -179,14 +180,18 @@ export function LeadForm({ store }: { store: boolean }) {
           {state.step === 'fail' && (
             <div className="fail" role="alert" data-lead-fail="">
               <p className="err">{t(`fail.${state.reason}`)}</p>
-              <a className="lnk" data-order="" href={orderHref(link, common('orderText'), tgUsername)} target="_blank" rel="noopener" onClick={trackOrderClick}>
-                {link?.kind === 'url' ? common('order') : t('telegram')}
-              </a>
             </div>
           )}
-          <button className="lbtn send" type="submit" disabled={!ready || sending} aria-busy={sending}>
-            {sending ? t('sending') : t('send')}
-          </button>
+          <div className="acts">
+            <button className="lbtn send" type="submit" disabled={!ready || sending} aria-busy={sending}>
+              {sending ? t('sending') : t('send')}
+            </button>
+            {store && (
+              <a className="lbtn line" data-order="" href={buildOrderLink(telegram, common('orderText'))} target="_blank" rel="noopener" onClick={trackOrderClick}>
+                {t('telegram')}
+              </a>
+            )}
+          </div>
           {!store && (
             <p className="offnote">
               {t(url ? 'offNoteUrl' : 'offNote')}

@@ -32,6 +32,13 @@ export async function setLeadStatus(id: string, status: LeadStatus): Promise<Res
   return rows.length ? { ok: true } : NOT_FOUND
 }
 
+// Чистка пачкой: спам и законченные обсуждения. Сколько удалено, видно по списку.
+export async function deleteClosedLeads(): Promise<Result> {
+  await requireOwner()
+  await getDb().delete(leads).where(eq(leads.status, 'closed'))
+  return { ok: true }
+}
+
 export async function deleteLead(id: string): Promise<Result> {
   await requireOwner()
   if (!z.uuid().safeParse(id).success) return NOT_FOUND
