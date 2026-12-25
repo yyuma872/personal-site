@@ -28,7 +28,7 @@ vi.mock('@/server/bot/bot', async (orig) => ({
 const { createBot } = await import('@/server/bot/bot')
 const { POST } = await import('@/app/api/leads/route')
 const actions = await import('@/server/leads')
-const { allowSender, CONSENT_VERSION } = await import('@/server/leads-intake')
+const { allowSender, CONSENT_VERSION, purgeOldLeads } = await import('@/server/leads-intake')
 const cronRoute = await import('@/app/api/cron/daily/route')
 
 type Sent = { chat_id: number; text: string; parse_mode?: string; entities?: { type: string; offset: number; length: number }[]; link_preview_options?: { is_disabled?: boolean } }
@@ -340,6 +340,7 @@ describe('кабинет: доступ и действия', () => {
     () => actions.countNewLeads(),
     () => actions.setLeadStatus(id, 'closed'),
     () => actions.deleteLead(id),
+    () => actions.deleteClosedLeads(),
   ]
 
   it.each([
@@ -351,6 +352,24 @@ describe('кабинет: доступ и действия', () => {
     h.cookie = signedIn ? stranger : ''
     for (const call of calls(lead.id)) await expect(call()).rejects.toMatchObject(new OwnerError(status))
     expect(await rows()).toMatchObject([{ id: lead.id, status: 'new' }])
+  })
+
+  it('удаление закрытых не трогает новые и те, что в работе', async () => {
+    for (const name of ['Новая', 'В работе', 'Закрытая']) await send({ ...good, name })
+    h.cookie = owner
+    const id = async (name: string) => (await rows()).find((r) => r.name === name)!.id
+    await actions.setLeadStatus(await id('В работе'), 'in_progress')
+    await actions.setLeadStatus(await id('Закрытая'), 'closed')
+    expect(await actions.deleteClosedLeads()).toEqual({ ok: true })
+    expect((await rows()).map((r) => r.name).sort()).toEqual(['В работе', 'Новая'])
+  })
+
+  it('срок хранения: удаляются только заявки старше 12 месяцев', async () => {
+    for (const name of ['Старая', 'Почти год']) await send({ ...good, name })
+    await db.update(leads).set({ createdAt: sql`now() - interval '12 months 1 day'` }).where(eq(leads.name, 'Старая'))
+    await db.update(leads).set({ createdAt: sql`now() - interval '11 months'` }).where(eq(leads.name, 'Почти год'))
+    await purgeOldLeads()
+    expect((await rows()).map((r) => r.name)).toEqual(['Почти год'])
   })
 
   it('владелец: список новыми сверху, счётчик, смена статуса, удаление', async () => {

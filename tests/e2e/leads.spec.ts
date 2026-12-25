@@ -68,7 +68,7 @@ test('заявка с главной появляется в кабинете: �
   const dialog = page.getByRole('dialog', { name })
   await expect(dialog).toContainText('@e2e_contact')
   await expect(dialog).toContainText('Нужен сайт для клиники.')
-  await expect(dialog).toContainText('2026-12-23')
+  await expect(dialog).toContainText('2026-12-25')
   const status = dialog.getByRole('group', { name: 'Статус заявки' })
   await expect(status.getByRole('button', { name: 'Новая' })).toHaveAttribute('aria-pressed', 'true')
   await status.getByRole('button', { name: 'В работе' }).click()

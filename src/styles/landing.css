@@ -163,7 +163,9 @@
 }
 
 /* отправка, ошибка сервера и ловушка для ботов: в макете этих состояний не было */
-.lp .lbtn.send { min-height: 58px; font-size: 18px; }
+.lp .acts { display: grid; gap: 10px; }
+.lp .acts .lbtn { min-height: 58px; font-size: 18px; white-space: nowrap; }
+@media (min-width: 1180px) { .lp .acts:has(.line) { grid-template-columns: 1fr 1fr; } .lp .acts:has(.line) .lbtn { padding-inline: 14px; font-size: 17px; } }
 .lp .lbtn:disabled[aria-busy="true"] { opacity: .65; cursor: progress; }
 .lp .fail { display: grid; gap: 4px; justify-items: start; }
 .lp .trap { position: absolute; width: 1px; height: 1px; opacity: 0; clip-path: inset(50%); pointer-events: none; }

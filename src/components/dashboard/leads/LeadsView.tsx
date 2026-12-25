@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { LEAD_KIND_LABELS, LEAD_STATUS_LABELS, LEAD_STATUSES, type LeadItem, type LeadStatus } from '@/lib/dashboard/leads'
 import { ruStamp } from '@/lib/projects/view'
-import { deleteLead, setLeadStatus } from '@/server/leads'
+import { deleteClosedLeads, deleteLead, setLeadStatus } from '@/server/leads'
 import { plural } from '../knowledge/plural'
 import { Confirm, Dialog } from '../projects/parts'
 
@@ -23,10 +23,12 @@ export function LeadsView({ leads }: { leads: LeadItem[] }) {
   const router = useRouter()
   const [openId, setOpenId] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
+  const [clearing, setClearing] = useState(false)
   const [error, setError] = useState('')
   const [busy, start] = useTransition()
   const lead = leads.find((l) => l.id === openId)
   const fresh = leads.filter((l) => l.status === 'new').length
+  const closed = leads.filter((l) => l.status === 'closed').length
 
   // Счётчик в меню рисует layout, а он при переходе внутри кабинета не перерисовывается.
   useEffect(() => router.refresh(), [router])
@@ -58,10 +60,15 @@ export function LeadsView({ leads }: { leads: LeadItem[] }) {
           </h1>
           {leads.length > 0 && (
             <p className="page-sub">
-              {leads.length} {plural(leads.length, 'заявка', 'заявки', 'заявок')}, новых {fresh}.
+              {leads.length} {plural(leads.length, 'заявка', 'заявки', 'заявок')}, новых {fresh}. Каждая удалится сама через 12 месяцев.
             </p>
           )}
         </div>
+        {closed > 0 && (
+          <div className="tools">
+            <button type="button" className="btn btn-secondary btn-sm" data-clear-closed="" onClick={() => setClearing(true)}>Удалить закрытые</button>
+          </div>
+        )}
       </header>
       {leads.length === 0 ? (
         <div className="pj-empty">
@@ -114,10 +121,23 @@ export function LeadsView({ leads }: { leads: LeadItem[] }) {
           </div>
         </Dialog>
       )}
+      {clearing && (
+        <Confirm
+          title="Удалить закрытые заявки?"
+          text={`Все закрытые заявки (${closed}) будут удалены вместе с контактами. Копии в Telegram останутся, их удалите в чате с ботом.`}
+          busy={busy}
+          error={error}
+          onClose={() => {
+            setClearing(false)
+            setError('')
+          }}
+          onConfirm={() => run(deleteClosedLeads, () => setClearing(false))}
+        />
+      )}
       {lead && asking && (
         <Confirm
           title="Удалить заявку?"
-          text={`Заявка от «${lead.name}» будет удалена вместе с контактом.`}
+          text={`Заявка от «${lead.name}» будет удалена вместе с контактом. Копия в Telegram останется, её удалите в чате с ботом.`}
           busy={busy}
           error={error}
           onClose={() => setAsking(false)}

@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server'
 import { SiteFooter } from '@/components/shell/SiteFooter'
 import { Link } from '@/i18n/navigation'
+import { tgUsername } from '@/config/site'
+import { getOrderLink } from '@/server/site-settings'
 import { Stage } from './Stage'
 
 type Props = { doc: 'policy' | 'policyStore' | 'terms' }
@@ -10,6 +12,9 @@ export async function DocPage({ doc }: Props) {
   const t = await getTranslations('docs')
   const sections = t.raw(`${doc}.sections`) as [string, string[]][]
   const terms = doc === 'terms'
+  // Контакт для вопросов о данных тот же, что у кнопки «Написать в Telegram».
+  const link = await getOrderLink()
+  const contact = link?.kind === 'telegram' ? link.username : tgUsername
   return (
     <Stage kind="doc">
       <header className="dh">
@@ -50,7 +55,7 @@ export async function DocPage({ doc }: Props) {
             <section key={title} id={`d${i}`}>
               <h2>{title}</h2>
               {paragraphs.map((p) => (
-                <p key={p}>{p}</p>
+                <p key={p}>{p.replace('{telegram}', contact)}</p>
               ))}
             </section>
           ))}
