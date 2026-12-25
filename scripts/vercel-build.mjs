@@ -5,6 +5,8 @@ import { execSync } from 'node:child_process'
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' })
 
 if (process.env.VERCEL_ENV === 'production') {
+  // С неверной переменной сервер не стартует и сайт отвечает 500. Лучше упасть здесь: прежняя выкладка продолжит работать.
+  run('npm run env:check')
   run('npm run db:migrate')
   run('npm run seed:works')
 } else {

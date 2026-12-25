@@ -1,0 +1,128 @@
+# Сайт на своём сервере: база, сайт, https и ежедневные задачи. Инструкция: docs/project/self-host.md.
+# Вход снаружи выбирает COMPOSE_PROFILES в deploy/.env (меняет deploy/connect.sh):
+#   tunnel  Cloudflare Tunnel: сервер сам подключается к Cloudflare, открытых портов нет;
+#   direct  caddy на портах 80 и 443, нужен «белый» IP.
+# База и сайт в обоих случаях видны лишь внутри сети Docker.
+name: personal-site
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 10m, max-file: '3' }
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: personal_site
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?нет в deploy/.env}
+      POSTGRES_DB: personal_site
+    volumes: [db:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U personal_site -d personal_site]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    shm_size: 128m
+    stop_grace_period: 1m
+    logging: *logs
+
+  app:
+    image: ${APP_IMAGE:-ghcr.io/yyuma872/personal-site:latest}
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_SITE_URL: ${BETTER_AUTH_URL:-}
+        NEXT_PUBLIC_TG_USERNAME: ${NEXT_PUBLIC_TG_USERNAME:-}
+        GIT_SHA: ${GIT_SHA:-}
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment: &app-env
+      DATABASE_URL: postgres://personal_site:${POSTGRES_PASSWORD}@db:5432/personal_site
+      STORAGE_DRIVER: fs
+      STORAGE_FS_DIR: /data/files
+      # Откуда брать адрес посетителя. direct: nginx, это X-Real-IP, его ставит caddy (Caddyfile).
+      # tunnel: cloudflare, это CF-Connecting-IP. Ему можно верить: мимо туннеля к сайту не попасть.
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-nginx}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?нет в deploy/.env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?нет в deploy/.env}
+      DOCS_KEK: ${DOCS_KEK:?нет в deploy/.env}
+      OWNER_EMAIL: ${OWNER_EMAIL:?нет в deploy/.env}
+      CRON_SECRET: ${CRON_SECRET:?нет в deploy/.env}
+      LEADS_STORE: ${LEADS_STORE:-on}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      OWNER_TG_ID: ${OWNER_TG_ID:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    volumes: [files:/data/files]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/ru').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 40s
+      start_interval: 2s
+    # after(): дослать уведомление в Telegram перед остановкой.
+    stop_grace_period: 30s
+    logging: *logs
+
+  caddy:
+    profiles: [direct]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: { app: { condition: service_healthy } }
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?нет в deploy/.env}
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    logging: *logs
+
+  # Адрес сайта внутри сети (http://app:3000) задаётся в кабинете Cloudflare, в маршруте туннеля.
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on: { app: { condition: service_healthy } }
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+      TUNNEL_METRICS: 127.0.0.1:20241
+    healthcheck:
+      # Здоров, только когда есть связь с Cloudflare.
+      test: [CMD, cloudflared, tunnel, ready]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+      start_interval: 2s
+    logging: *logs
+
+  # Каждый день: отчёт бота и чистка (02:00 UTC), резервная копия (03:00 UTC).
+  jobs:
+    build: ./jobs
+    image: personal-site-jobs
+    restart: unless-stopped
+    depends_on: { app: { condition: service_healthy } }
+    environment:
+      PGHOST: db
+      PGUSER: personal_site
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: personal_site
+      CRON_SECRET: ${CRON_SECRET}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_DIR: /backups/db
+    volumes:
+      - files:/data/files:ro
+      - ${BACKUP_PATH:-./backups}:/backups
+      - ../scripts/backup.sh:/opt/backup.sh:ro
+    logging: *logs
+
+volumes:
+  db:
+  files:
+  caddy:

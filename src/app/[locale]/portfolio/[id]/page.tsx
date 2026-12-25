@@ -9,12 +9,9 @@ import { localeOf, metadataFor } from '@/lib/page-metadata'
 
 type Props = { params: Promise<{ locale: string; id: string }> }
 
-// Работы из кабинета появляются после сборки: такие страницы строятся по первому запросу.
-export const dynamicParams = true
-
-export async function generateStaticParams() {
-  return (await getWorks('ru')).map((w) => ({ id: w.id }))
-}
+// Без кэша страниц: иначе каждый выдуманный адрес /portfolio/… ложится файлом на диск, и его можно забить запросами
+// (стресс-тест 2026-12-25: 225 МБ за 30 секунд). Список работ берётся из кэша данных, поэтому рендер дешёвый.
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale: raw, id } = await params

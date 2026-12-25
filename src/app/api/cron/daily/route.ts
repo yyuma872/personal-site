@@ -1,9 +1,8 @@
 import { eq, lt, sql } from 'drizzle-orm'
-import { getEnv } from '@/env'
 import { almatyDay, lastDays } from '@/lib/dashboard/clicks'
 import { clicksText } from '@/lib/bot'
 import { notifyOwner } from '@/server/bot/notify'
-import { secretEquals } from '@/server/bot/secret'
+import { denyCron } from '@/server/cron-auth'
 import { getDb } from '@/server/db/client'
 import { purgeLeadHits, purgeOldLeads } from '@/server/leads-intake'
 import { cleanupUploads } from '@/server/music-store'
@@ -19,10 +18,8 @@ const KEEP_UPDATES_DAYS = 7
 const KEEP_VAULT_DAYS = 30
 
 export async function GET(request: Request): Promise<Response> {
-  const secret = getEnv().CRON_SECRET
-  if (!secret) return new Response(null, { status: 503 })
-  const auth = request.headers.get('authorization') ?? ''
-  if (!auth.startsWith('Bearer ') || !secretEquals(auth.slice(7), secret)) return new Response(null, { status: 401 })
+  const denied = denyCron(request)
+  if (denied) return denied
 
   const db = getDb()
   const yesterday = lastDays(almatyDay(new Date()), 2)[0]

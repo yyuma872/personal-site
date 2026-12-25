@@ -1,0 +1,8 @@
+# SITE_ADDRESS: домен (сертификат caddy получит и продлит сам) или :80 для пробы в домашней сети без https.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		# Заново, а не дописать: по этому адресу сайт считает лимиты входа и заявок.
+		header_up X-Real-IP {remote_host}
+	}
+}

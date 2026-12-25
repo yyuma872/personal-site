@@ -1,0 +1,2 @@
+0 2 * * * /opt/daily.sh > /proc/1/fd/1 2>&1
+0 3 * * * bash /opt/backup.sh > /proc/1/fd/1 2>&1; bash /opt/files.sh > /proc/1/fd/1 2>&1
