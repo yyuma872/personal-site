@@ -7,7 +7,7 @@
 - Next.js 16 (App Router), React 19, TypeScript; Postgres через Drizzle; Better Auth; Motion, three.js; grammY. Тестовый стенд на Vercel, прод — свой сервер.
 - Проверки: `npm run lint`, `npm run typecheck`, `npm test` (unit и integration, нужен локальный Postgres: `npm run db:local`), `npm run build`, `npm run e2e`.
 - Интеграционные тесты и e2e не запускать одновременно: у них общая тестовая БД.
-- Переменные окружения: `docs/project/env.md`; выкладка: `docs/project/deploy-test.md`.
+- Переменные окружения: `docs/project/env.md`; выкладка: `docs/project/deploy-test.md`; свой сервер: `docs/project/self-host.md`.
 
 
 ## Порядок скиллов (кто главный)

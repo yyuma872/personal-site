@@ -1,0 +1,26 @@
+# Образ сайта для своего сервера: ghcr.io/<владелец>/personal-site. Секретов в нём нет.
+# Сам собирается после каждого слияния, когда в Settings → Secrets and variables → Actions → Variables задан SITE_URL.
+name: image
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    if: github.event_name == 'workflow_dispatch' || vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      TG_USERNAME: ${{ vars.TG_USERNAME }}
+      REGISTRY_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - run: |
+          docker build -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --build-arg NEXT_PUBLIC_SITE_URL="$SITE_URL" --build-arg NEXT_PUBLIC_TG_USERNAME="$TG_USERNAME" --build-arg GIT_SHA="$GITHUB_SHA" .
+      - run: docker push --all-tags "$IMAGE"

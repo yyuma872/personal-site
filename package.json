@@ -19,6 +19,7 @@
     "db:local": "bash scripts/db-local.sh",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:prod": "node scripts/migrate.ts",
     "auth:generate": "auth generate --config src/server/auth.cli.ts --output src/server/db/auth-schema.ts --yes",
     "owner:create": "node scripts/owner-create.ts",
     "bot:set-webhook": "node scripts/bot-set-webhook.ts",

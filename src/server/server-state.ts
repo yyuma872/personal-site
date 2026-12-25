@@ -50,7 +50,7 @@ async function mail(): Promise<Result> {
 }
 
 async function build(): Promise<Result> {
-  const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
+  const commit = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GIT_SHA)?.slice(0, 7)
   const up = Math.floor(process.uptime())
   const detail = [
     commit ? `commit ${commit}` : 'commit неизвестен',
