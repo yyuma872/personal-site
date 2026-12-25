@@ -151,7 +151,8 @@ test.describe('портфолио в кабинете', () => {
 
   test('публичные страницы остаются статическими с кэшем по тегу', async () => {
     const anon = await pwRequest.newContext({ baseURL: E2E_BASE_URL, storageState: { cookies: [], origins: [] } })
-    for (const p of ['/ru', '/ru/portfolio', '/ru/portfolio/w1']) {
+    // Страница работы намеренно без кэша, это проверяет meta.spec.ts.
+    for (const p of ['/ru', '/ru/portfolio']) {
       const res = await anon.get(p)
       expect(res.status()).toBe(200)
       expect(res.headers()['cache-control'], p).toMatch(/s-maxage=\d+/)
