@@ -66,6 +66,15 @@ test.describe('404', () => {
   }
 })
 
+test('выдуманные адреса работ не попадают в кэш страниц: диск ими не забить', async ({ request }) => {
+  for (const id of ['nope', 'w999', crypto.randomUUID()]) {
+    const res = await request.get(`/ru/portfolio/${id}`)
+    expect(res.status()).toBe(404)
+    expect(res.headers()['cache-control']).toContain('no-store')
+    expect(res.headers()['x-nextjs-cache']).toBeUndefined()
+  }
+})
+
 test.describe('работы типа panel', () => {
   test('сегмент фильтра, карточка и страница с подписью типа', async ({ page }) => {
     await page.goto('/ru/portfolio')
