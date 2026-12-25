@@ -14,8 +14,6 @@ apt-get update -q
 apt-get install -yq ca-certificates curl ufw unattended-upgrades
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
 ufw allow 22/tcp >/dev/null
-ufw allow 80/tcp >/dev/null
-ufw allow 443 >/dev/null
 ufw --force enable >/dev/null
 
 # Файл подкачки, если памяти меньше 6 ГБ: редкий всплеск не должен останавливать базу.
@@ -54,8 +52,6 @@ fi
 
 if [ ! -f .env ]; then
   step "Настройки сайта"
-  read -rp "Домен сайта (Enter, если пока пробуем в домашней сети): " domain
-  if [ -n "$domain" ]; then address=$domain url=https://$domain; else address=:80 url=http://$(hostname -I | awk '{print $1}'); fi
   read -rp "Почта для входа в кабинет: " email
   [[ "$email" == *@*.* ]] || { echo "Это не похоже на почту. Запустите скрипт ещё раз." >&2; exit 1; }
   read -rp "Ваш username в Telegram, без @: " tg
@@ -65,8 +61,6 @@ if [ ! -f .env ]; then
   tmp=$(mktemp ./.env.XXXXXX)
   while IFS= read -r line; do
     case "$line" in
-      SITE_ADDRESS=) line+=$address ;;
-      BETTER_AUTH_URL=) line+=$url ;;
       OWNER_EMAIL=) line+=$email ;;
       NEXT_PUBLIC_TG_USERNAME=) line+=${tg#@} ;;
       POSTGRES_PASSWORD= | CRON_SECRET= | TELEGRAM_WEBHOOK_SECRET=) line+=$(openssl rand -hex 24) ;;
@@ -81,6 +75,8 @@ if [ ! -f .env ]; then
   printf 'Ключ копий: %s\n\n' "$(grep '^AGE-SECRET-KEY' <<< "$key")"
   read -rp "Когда сохраните, нажмите Enter. "
 fi
+
+grep -q '^COMPOSE_PROFILES=.' .env || bash connect.sh --only-ask
 
 step "Запуск сайта"
 bash update.sh "$@"

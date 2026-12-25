@@ -21,9 +21,9 @@ export SOURCE_DATABASE_URL S3_ENDPOINT S3_BUCKET="${S3_BUCKET:-}" S3_ACCESS_KEY_
 
 dc up -d --wait db
 # Не вышло — снова включить сайт с прежними данными.
-failed() { [ "$?" = 0 ] || { echo "Перенос не удался, база на этом сервере прежняя. Включаю сайт обратно." >&2; dc start app caddy; }; }
+failed() { [ "$?" = 0 ] || { echo "Перенос не удался, база на этом сервере прежняя. Включаю сайт обратно." >&2; dc start app; }; }
 trap failed EXIT
-dc stop app caddy
+dc stop app
 if [ -n "$S3_ENDPOINT" ]; then
   echo "Копирую файлы…"
   dc run --rm --no-deps -T -v personal-site_files:/files \

@@ -17,7 +17,13 @@ dc up -d --wait db
 # Копия перед миграцией, если ключ для копий задан. Не получилась — не продолжаем.
 if grep -q '^BACKUP_AGE_RECIPIENT=age1' .env; then dc run --rm --no-deps -T jobs bash /opt/backup.sh; fi
 dc run --rm --no-deps -T app sh -c 'node scripts/migrate.ts && node scripts/seed-works.ts'
-dc up -d --wait --remove-orphans
+# Вход, который больше не выбран, выключаем: иначе после перехода на туннель порты остались бы открыты.
+if grep -q '^COMPOSE_PROFILES=tunnel' .env; then dc --profile direct rm -sf caddy; else dc --profile tunnel rm -sf cloudflared; fi
+dc up -d --wait --remove-orphans || {
+  echo "Сайт не запустился целиком. Посмотрите, у какого контейнера беда: cd $PWD && sudo docker compose ps" >&2
+  if grep -q '^COMPOSE_PROFILES=tunnel' .env; then echo "Если это cloudflared, проверьте токен туннеля: sudo bash connect.sh" >&2; fi
+  exit 1
+}
 dc exec -T app node -e "fetch('http://127.0.0.1:3000/api/cron/refresh',{method:'POST',headers:{authorization:'Bearer '+process.env.CRON_SECRET}}).then(r=>{if(!r.ok)throw r.status})"
 docker image prune -f >/dev/null
 echo "Готово: $(grep '^BETTER_AUTH_URL=' .env | cut -d= -f2-)"

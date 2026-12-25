@@ -1,5 +1,8 @@
 # Сайт на своём сервере: база, сайт, https и ежедневные задачи. Инструкция: docs/project/self-host.md.
-# Наружу открыты только 80 и 443 (caddy). База и сайт видны лишь внутри сети Docker.
+# Вход снаружи выбирает COMPOSE_PROFILES в deploy/.env (меняет deploy/connect.sh):
+#   tunnel  Cloudflare Tunnel: сервер сам подключается к Cloudflare, открытых портов нет;
+#   direct  caddy на портах 80 и 443, нужен «белый» IP.
+# База и сайт в обоих случаях видны лишь внутри сети Docker.
 name: personal-site
 
 x-logs: &logs
@@ -38,8 +41,9 @@ services:
       DATABASE_URL: postgres://personal_site:${POSTGRES_PASSWORD}@db:5432/personal_site
       STORAGE_DRIVER: fs
       STORAGE_FS_DIR: /data/files
-      # caddy перезаписывает X-Real-IP адресом соединения (Caddyfile).
-      TRUSTED_PROXY: nginx
+      # Откуда брать адрес посетителя. direct: nginx, это X-Real-IP, его ставит caddy (Caddyfile).
+      # tunnel: cloudflare, это CF-Connecting-IP. Ему можно верить: мимо туннеля к сайту не попасть.
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-nginx}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:?нет в deploy/.env}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?нет в deploy/.env}
       DOCS_KEK: ${DOCS_KEK:?нет в deploy/.env}
@@ -65,6 +69,7 @@ services:
     logging: *logs
 
   caddy:
+    profiles: [direct]
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on: { app: { condition: service_healthy } }
@@ -74,6 +79,26 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
+    logging: *logs
+
+  # Адрес сайта внутри сети (http://app:3000) задаётся в кабинете Cloudflare, в маршруте туннеля.
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on: { app: { condition: service_healthy } }
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+      TUNNEL_METRICS: 127.0.0.1:20241
+    healthcheck:
+      # Здоров, только когда есть связь с Cloudflare.
+      test: [CMD, cloudflared, tunnel, ready]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+      start_interval: 2s
     logging: *logs
 
   # Каждый день: отчёт бота и чистка (02:00 UTC), резервная копия (03:00 UTC).
