@@ -1,10 +1,11 @@
 import 'server-only'
 import { z } from 'zod'
-import { decodeKek } from '@/server/crypto/kek'
-import { parseTrustedProxy } from '@/server/client-ip'
+// Пути с расширением .ts: модуль запускает и scripts/check-env.ts (node без сборки).
+import { decodeKek } from './server/crypto/kek.ts'
+import { parseTrustedProxy } from './server/client-ip.ts'
 
-// Пустая строка в .env = переменная не задана.
-const optional = <T extends z.ZodType>(t: T) => z.preprocess((v) => (v === '' ? undefined : v), t.optional())
+// Пустая строка в .env = переменная не задана. Пробелы и перенос строки по краям остаются от вставки, их убираем.
+const optional = <T extends z.ZodType>(t: T) => z.preprocess((v) => (typeof v === 'string' ? v.trim() || undefined : v), t.optional())
 
 // Только серверные переменные. Полный список и назначение: docs/project/env.md.
 const common = z.object({
@@ -40,7 +41,7 @@ const common = z.object({
   // Бот и Mini App (этап 2d). Без них сайт и кабинет работают, а /api/bot и /api/cron/daily отвечают 503.
   TELEGRAM_BOT_TOKEN: optional(z.string().regex(/^\d+:[\w-]{8,}$/, 'нужен токен от @BotFather вида 123456:ABC...')),
   TELEGRAM_WEBHOOK_SECRET: optional(z.string().regex(/^[\w-]{1,256}$/, 'только A-Z a-z 0-9 _ -, до 256 символов')),
-  OWNER_TG_ID: optional(z.coerce.number().int().positive('нужно положительное целое: числовой id владельца в Telegram')),
+  OWNER_TG_ID: optional(z.coerce.number({ error: 'нужен числовой id владельца в Telegram (узнать у @userinfobot), не @имя' }).int().positive('нужно положительное целое: числовой id владельца в Telegram')),
   CRON_SECRET: optional(z.string().min(16, 'нужно не меньше 16 символов (openssl rand -base64 32)')),
   // Письма с кодом смены почты. Без SMTP_URL и MAIL_FROM смена почты выключена. MAIL_CAPTURE_FILE: только для тестов (mail-mode.ts).
   SMTP_URL: optional(z.url({ protocol: /^smtps?$/, error: 'нужен URL вида smtps://user:password@host:465' })),

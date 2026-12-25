@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { parseEnv } from '@/env'
@@ -159,6 +160,27 @@ describe('почта (необязательна)', () => {
     expect(parseEnv({ ...base, SMTP_URL: 'smtps://u:p@host:465', MAIL_FROM: 'Сайт <a@b.co>' }).MAIL_FROM).toBe('Сайт <a@b.co>')
     expect(() => parseEnv({ ...base, SMTP_URL: 'https://u:topsecret@host' })).toThrow(/SMTP_URL/)
     expect(() => parseEnv({ ...base, SMTP_URL: 'https://u:topsecret@host' })).not.toThrow(/topsecret/)
+  })
+})
+
+describe('npm run env:check', () => {
+  const run = (extra: Record<string, string>) => {
+    const env = { PATH: process.env.PATH, NODE_ENV: 'production', ...base, ...extra } as unknown as NodeJS.ProcessEnv
+    return spawnSync(process.execPath, ['--conditions=react-server', 'scripts/check-env.ts'], { env, encoding: 'utf8' })
+  }
+  it('верное окружение: код 0; неверная переменная: код 1, имя и требование без значения', () => {
+    expect(run({}).status).toBe(0)
+    const bad = run({ OWNER_TG_ID: '@secret_name' })
+    expect(bad.status).toBe(1)
+    expect(bad.stderr).toMatch(/OWNER_TG_ID: нужен числовой id/)
+    expect(bad.stderr + bad.stdout).not.toContain('secret_name')
+  })
+})
+
+describe('пробелы от вставки', () => {
+  it('у необязательных переменных убираются', () => {
+    const env = parseEnv({ ...base, OWNER_TG_ID: ' 42\n', CRON_SECRET: 'x'.repeat(20) + '\n', TELEGRAM_BOT_TOKEN: ' 123456:ABCdef_ghi ' })
+    expect(env).toMatchObject({ OWNER_TG_ID: 42, CRON_SECRET: 'x'.repeat(20), TELEGRAM_BOT_TOKEN: '123456:ABCdef_ghi' })
   })
 })
 
