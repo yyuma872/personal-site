@@ -414,6 +414,11 @@
 .set-file[aria-disabled="true"] { opacity: .6; cursor: default; }
 .set-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .set-account p { display: grid; gap: 4px; min-width: 0; }
+.ses { width: 100%; margin: 0; padding: 0; list-style: none; }
+.ses-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding-block: 14px; }
+.ses-row + .ses-row { border-top: 1px solid var(--line); }
+.ses-row > div { display: grid; gap: 4px; flex: 1 1 260px; min-width: 0; }
+.ses-me { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--accent-soft); font-size: .75rem; }
 .set .seg-theme { width: 100%; max-width: 420px; }
 .set .seg-theme button { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; }
 .state-list { width: 100%; margin: 0; padding: 0; list-style: none; }

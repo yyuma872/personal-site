@@ -4,6 +4,7 @@ import { SignOutButton } from '@/components/dashboard/SignOutButton'
 import { EmailChangeForm } from '@/components/dashboard/settings/EmailChangeForm'
 import { FaviconForm } from '@/components/dashboard/settings/FaviconForm'
 import { OrderLinkForm } from '@/components/dashboard/settings/OrderLinkForm'
+import { SessionList } from '@/components/dashboard/settings/SessionList'
 import { ServerState } from '@/components/dashboard/settings/ServerState'
 import { ThemeSwitchView } from '@/components/theme/ThemeSwitch'
 import { tgUsername } from '@/config/site'
@@ -11,6 +12,7 @@ import { FAVICON_KEY, ORDER_LINK_KEY, readFavicon, readOrderLink } from '@/lib/s
 import { getPendingEmail } from '@/server/email-change'
 import { requireOwnerPage } from '@/server/guard'
 import { currentMailMode } from '@/server/mail'
+import { listSessions } from '@/server/sessions'
 import { readSetting } from '@/server/site-settings'
 
 export const metadata: Metadata = { title: 'Настройки' }
@@ -32,7 +34,7 @@ function Section({ id, title, lead, children }: { id: string; title: string; lea
 export default async function SettingsPage() {
   const session = await requireOwnerPage()
   // Мимо кэша: в кабинете всегда то, что сейчас в базе.
-  const [orderLink, favicon] = await Promise.all([readSetting(ORDER_LINK_KEY), readSetting(FAVICON_KEY)])
+  const [orderLink, favicon, sessions] = await Promise.all([readSetting(ORDER_LINK_KEY), readSetting(FAVICON_KEY), listSessions()])
   const mail = currentMailMode() !== 'off'
   return (
     <>
@@ -64,6 +66,7 @@ export default async function SettingsPage() {
             </p>
             <SignOutButton />
           </div>
+          <SessionList initial={sessions} />
           {mail ? (
             <EmailChangeForm pending={await getPendingEmail(session.user.id)} />
           ) : (

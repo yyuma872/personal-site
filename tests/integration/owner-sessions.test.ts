@@ -12,6 +12,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers({ cookie: req.
 
 const documentsRoute = await import('@/app/api/documents/route')
 const { listDocuments } = await import('@/server/documents')
+const { listSessions, closeSession, closeAllSessions } = await import('@/server/sessions')
 
 const OWNER = process.env.OWNER_EMAIL!
 const PASSWORD = 'owner sessions password'
@@ -69,6 +70,45 @@ describe('включение TOTP закрывает старые сессии �
       expect(await asCookie(fresh)).toEqual({ api: 403, action: 403 })
     } finally {
       await pool.query(`update auth_guard set two_factor_enabled_at = two_factor_enabled_at - interval '1 minute'`)
+    }
+  })
+})
+
+// Список входов: чужое устройство закрывается сразу, чужого пользователя кнопки не касаются.
+describe('входы на устройствах', () => {
+  const copy = async (id: string, userId = '(select id from "user" where email = $2)', ua = 'deploy-dashboard/0.1.0 (linux)') =>
+    pool.query(`insert into session (id, token, user_id, user_agent, expires_at, created_at, updated_at) values ($1, 'token-' || $1, ${userId}, $3, now() + interval '1 day', now(), now())`, [id, OWNER, ua])
+  const ids = async () => (await pool.query('select id from session')).rows.map((r) => r.id as string)
+
+  it('показывает устройства без токенов и закрывает выбранное', async () => {
+    req.cookie = fresh
+    await copy('laptop')
+    const list = await listSessions()
+    expect(list[0]).toMatchObject({ current: true })
+    expect(list.find((s) => s.id === 'laptop')).toMatchObject({ device: 'Приложение DEPLOY, Linux', current: false })
+    expect(JSON.stringify(list)).not.toContain('token')
+    expect((await closeSession('laptop')).map((s) => s.id)).not.toContain('laptop')
+    expect(await ids()).not.toContain('laptop')
+    expect(await asCookie(fresh)).toEqual({ api: 200, action: 200 })
+  })
+
+  it('чужую сессию не видно и не закрыть, «выйти везде» закрывает все свои', async () => {
+    req.cookie = fresh
+    await pool.query(`insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('u2', 'x', 'other@example.com', true, now(), now())`)
+    try {
+      await pool.query(`insert into session (id, token, user_id, expires_at, created_at, updated_at) values ('foreign', 'f', 'u2', now() + interval '1 day', now(), now())`)
+      await copy('laptop')
+      expect((await listSessions()).map((s) => s.id)).not.toContain('foreign')
+      await closeSession('foreign')
+      expect(await ids()).toContain('foreign')
+      await closeAllSessions()
+      expect((await pool.query('select 1 from session s join "user" u on u.id = s.user_id where u.email = $1', [OWNER])).rowCount).toBe(0)
+      expect(await ids()).toContain('foreign')
+      expect(await asCookie(fresh)).toEqual({ api: 401, action: 401 })
+      await expect(listSessions()).rejects.toBeInstanceOf(OwnerError)
+      await expect(closeAllSessions()).rejects.toBeInstanceOf(OwnerError)
+    } finally {
+      await pool.query(`delete from "user" where id = 'u2'`)
     }
   })
 })

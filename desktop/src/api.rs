@@ -39,8 +39,8 @@ impl std::fmt::Display for Error {
             Self::Network => write!(f, "Нет связи с сайтом"),
             Self::Unauthorized => write!(f, "Нужно войти заново"),
             Self::Forbidden => write!(f, "Сайт отказал в доступе. Проверьте, что адрес совпадает с основным"),
-            Self::TooMany(s) if *s > 120 => write!(f, "Слишком много попыток. Повторите через {} мин.", s.div_ceil(60)),
-            Self::TooMany(s) => write!(f, "Слишком много попыток. Повторите через {s} с."),
+            Self::TooMany(s) if *s > 120 => write!(f, "Слишком часто. Повторите через {} мин.", s.div_ceil(60)),
+            Self::TooMany(s) => write!(f, "Слишком часто. Повторите через {s} с."),
             Self::Status(404) => write!(f, "На сайте этого нет. Возможно, запись удалили или сайт ещё не обновлён"),
             Self::Status(413) => write!(f, "Файл слишком большой"),
             Self::Status(415) => write!(f, "Подходят только PDF, PNG и JPG"),
@@ -130,7 +130,8 @@ impl Client {
             .http_status_as_error(false)
             .timeout_connect(Some(Duration::from_secs(10)))
             .timeout_global(Some(JSON_TIMEOUT))
-            .user_agent(concat!("deploy-dashboard/", env!("CARGO_PKG_VERSION")))
+            // По этой строке сайт узнаёт приложение в списке входов.
+            .user_agent(format!("deploy-dashboard/{} ({})", env!("CARGO_PKG_VERSION"), std::env::consts::OS))
             .build()
             .into();
         if let Ok(file) = fs::File::open(dir.join("session.json")) {
