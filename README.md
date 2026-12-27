@@ -5,6 +5,7 @@
 - Главный агент `orchestrator` задан по умолчанию в `.claude/settings.json`, поэтому сессия Claude Code в этой папке сразу стартует им. Локально можно и явно: `claude --agent orchestrator`.
 - Вводные, архитектура, смета и отчёты будут в `docs/project/`.
 - Правила проекта: `CLAUDE.md`. Работа с несколькими проектами: `docs/multi-project.md`.
+- Приложение для компьютера на Rust: `desktop/README.md`.
 
 ## Запуск
 

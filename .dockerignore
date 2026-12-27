@@ -11,6 +11,7 @@
 **/.env.*
 backups
 deploy
+desktop
 design
 docs
 licenses
