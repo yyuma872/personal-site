@@ -154,31 +154,3 @@ test('смена почты: пароль и TOTP, код из письма, н�
   await page.goto('/dashboard')
   await expect(page.locator('[data-dashboard]')).toBeVisible()
 })
-
-// Последним: закрывает общую сессию владельца, после этого проекта тестов с ней нет.
-test('входы: закрыть одно устройство, потом выйти на всех', async ({ page, context }) => {
-  await restore()
-  const owner = `(select id from "user" where email = '${E2E_USERS.owner}')`
-  await pool.query(`delete from session where user_id = ${owner} and id like 'e2e-%'`)
-  for (const [id, ua] of [['e2e-app', 'deploy-dashboard/0.1.0 (linux)'], ['e2e-phone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Version/26.0 Mobile/15E148 Safari/604.1']]) {
-    await pool.query(`insert into session (id, token, user_id, user_agent, ip_address, expires_at, created_at, updated_at) values ($1, $1, ${owner}, $2, '203.0.113.7', now() + interval '1 day', now(), now())`, [id, ua])
-  }
-  await open(page)
-  const list = page.locator('[data-sessions]')
-  await expect(list.locator('[data-session="e2e-phone"]')).toContainText('Safari, iPhone')
-  const app = list.locator('[data-session="e2e-app"]')
-  await expect(app).toContainText('Приложение DEPLOY, Linux')
-  await app.getByRole('button', { name: 'Закрыть' }).click()
-  await expect(app).toHaveCount(0)
-  await expect(list.locator('[data-session="e2e-phone"]')).toBeVisible()
-  await page.setViewportSize({ width: 390, height: 844 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
-
-  await list.getByRole('button', { name: 'Выйти на всех устройствах' }).click()
-  await list.getByRole('button', { name: 'Отмена' }).click()
-  await list.getByRole('button', { name: 'Выйти на всех устройствах' }).click()
-  await list.getByRole('button', { name: 'Да, выйти везде и здесь' }).click()
-  await expect(page).toHaveURL(/\/dashboard\/login/)
-  expect((await pool.query(`select 1 from session where user_id = ${owner}`)).rowCount).toBe(0)
-  expect((await context.request.get('/api/app/home')).status()).toBe(401)
-})

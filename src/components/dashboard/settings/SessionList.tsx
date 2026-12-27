@@ -1,28 +1,49 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePlayer } from '@/components/player/PlayerProvider'
 import { announceLock } from '@/lib/vault/browser'
-import { closeAllSessions, closeSession, type SessionItem } from '@/server/sessions'
+import { closeSessions, type SessionItem } from '@/server/sessions'
 
-const FAILED = 'Не получилось закрыть вход. Попробуйте ещё раз.'
+const FAILED = 'Не получилось закрыть вход. Обновите страницу и попробуйте ещё раз.'
 const time = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Almaty', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 const at = (iso: string) => time.format(new Date(iso))
+
+const ALL = 'all'
 
 export function SessionList({ initial }: { initial: SessionItem[] }) {
   const router = useRouter()
   const { engine } = usePlayer()
   const [items, setItems] = useState(initial)
-  const [asking, setAsking] = useState(false)
+  // Что закрываем: id входа или все. Подтверждается новым кодом из телефона.
+  const [target, setTarget] = useState<string | null>(null)
+  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function run(action: () => Promise<void>) {
+  const choose = (next: string | null) => {
+    setTarget(next)
+    setCode('')
+    setError('')
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      await action()
+      const res = await closeSessions(target === ALL ? { code } : { code, id: target })
+      setCode('')
+      if (!res.ok) return setError(res.error)
+      if (target === ALL) {
+        announceLock()
+        engine.destroy()
+        router.replace('/dashboard/login')
+        return
+      }
+      setItems(res.items)
+      setTarget(null)
     } catch {
       setError(FAILED)
     } finally {
@@ -30,13 +51,30 @@ export function SessionList({ initial }: { initial: SessionItem[] }) {
     }
   }
 
-  const closeAll = () =>
-    run(async () => {
-      await closeAllSessions()
-      announceLock()
-      engine.destroy()
-      router.replace('/dashboard/login')
-    })
+  const form = (
+    <form className="set-form ses-form" onSubmit={submit}>
+      <div className="field">
+        <label htmlFor="ses-code">Новый код из приложения на телефоне</label>
+        <input
+          id="ses-code"
+          className="input"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          placeholder="6 цифр"
+          autoFocus
+          value={code}
+          aria-invalid={!!error}
+          aria-describedby={error ? 'ses-error' : undefined}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+        />
+        {error && <p className="field-error" id="ses-error" role="alert">{error}</p>}
+      </div>
+      <div className="set-actions">
+        <button type="submit" className="btn btn-primary btn-sm" disabled={busy || code.length !== 6}>{target === ALL ? 'Выйти везде и здесь' : 'Закрыть вход'}</button>
+        <button type="button" className="text-btn" disabled={busy} onClick={() => choose(null)}>Отмена</button>
+      </div>
+    </form>
+  )
 
   return (
     <div className="set-block" data-sessions="">
@@ -51,29 +89,16 @@ export function SessionList({ initial }: { initial: SessionItem[] }) {
                 Вход {at(s.createdAt)}{s.ip && `, IP ${s.ip}`}. Закроется сам {at(s.expiresAt)}, если не заходить
               </p>
             </div>
-            {!s.current && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={busy}
-                aria-label={`Закрыть вход: ${s.device}, ${at(s.createdAt)}`}
-                onClick={() => run(async () => setItems(await closeSession(s.id)))}
-              >
+            {!s.current && target !== s.id && (
+              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} aria-label={`Закрыть вход: ${s.device}, ${at(s.createdAt)}`} onClick={() => choose(s.id)}>
                 Закрыть
               </button>
             )}
+            {target === s.id && form}
           </li>
         ))}
       </ul>
-      {asking ? (
-        <div className="set-actions" role="group" aria-label="Выйти на всех устройствах?">
-          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={closeAll}>Да, выйти везде и здесь</button>
-          <button type="button" className="text-btn" disabled={busy} onClick={() => setAsking(false)}>Отмена</button>
-        </div>
-      ) : (
-        <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setAsking(true)}>Выйти на всех устройствах</button>
-      )}
-      {error && <p className="field-error" role="alert">{error}</p>}
+      {target === ALL ? form : <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => choose(ALL)}>Выйти на всех устройствах</button>}
     </div>
   )
 }

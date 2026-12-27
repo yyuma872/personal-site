@@ -164,7 +164,7 @@ test.describe('перебор и регистрация', () => {
   test('регистрация /api/auth/sign-up/email отвечает ошибкой, войти новым пользователем нельзя', async ({ request }) => {
     const email = `intruder-${ip}@e2e.test`
     const res = await api(request, '/sign-up/email', { email, password: 'intruder-password-123', name: 'x' })
-    expect(res.status()).toBe(400)
+    expect(res.status()).toBe(404)
     expect((await api(request, '/sign-in/email', { email, password: 'intruder-password-123' })).status()).toBe(401)
   })
 })

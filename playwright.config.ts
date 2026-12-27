@@ -33,6 +33,7 @@ const seenCookie = {
 
 const worksAdmin = /portfolio-admin\.spec\.ts/
 const settingsAdmin = /settings\.spec\.ts/
+const sessions = /\/sessions\.spec\.ts$/
 const kbFolders = /knowledge-folders\.spec\.ts/
 const vault = /(^|\/)vault\.spec\.ts/
 const dashboard = /\/dashboard\.spec\.ts$/
@@ -57,12 +58,12 @@ export default defineConfig({
   projects: [
     // Первый вход владельца через экран (настройка TOTP); остальные проекты берут его секрет.
     { name: 'setup', testMatch: /auth\.setup\.ts/, use: desktop },
-    { name: 'desktop-1440', use: desktop, dependencies: ['setup'], testIgnore: [worksAdmin, settingsAdmin, kbFolders, vault, dashboard, music, tmaMusic] },
+    { name: 'desktop-1440', use: desktop, dependencies: ['setup'], testIgnore: [worksAdmin, settingsAdmin, sessions, kbFolders, vault, dashboard, music, tmaMusic] },
     {
       name: 'mobile-390',
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
       dependencies: ['setup'],
-      testIgnore: [worksAdmin, settingsAdmin, kbFolders, vault, dashboard, music, tmaMusic],
+      testIgnore: [worksAdmin, settingsAdmin, sessions, kbFolders, vault, dashboard, music, tmaMusic],
     },
     // Сейф в базе один на всех: одна спека, одним проектом (телефон проверяется внутри неё).
     { name: 'vault', testMatch: vault, use: desktop, dependencies: ['setup'] },
@@ -76,8 +77,10 @@ export default defineConfig({
     { name: 'kb-folders', testMatch: kbFolders, use: desktop, dependencies: ['desktop-1440', 'mobile-390'] },
     // Меняет общую таблицу works, которую читают тесты портфолио и главной: идёт после них, а не рядом.
     { name: 'works-admin', testMatch: worksAdmin, use: desktop, dependencies: ['desktop-1440', 'mobile-390'] },
-    // Меняет ссылку заказа и favicon на всех публичных страницах и почту владельца: самым последним.
+    // Меняет ссылку заказа и favicon на всех публичных страницах и почту владельца: одним из последних.
     { name: 'settings-admin', testMatch: settingsAdmin, use: desktop, dependencies: ['works-admin'] },
+    // Выходит на всех устройствах, а сессия у тестов одна: когда не идёт уже ни один другой проект.
+    { name: 'sessions', testMatch: sessions, use: desktop, dependencies: ['settings-admin', 'tma-music', 'kb-folders'] },
   ],
   // Серверы поднимаются по очереди: сначала основной (он же готовит базу), потом копия с хранением заявок.
   // LEADS_STORE попадает в статические страницы при сборке, поэтому у копии своя сборка в .next-on.
