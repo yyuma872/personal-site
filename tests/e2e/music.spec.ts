@@ -256,7 +256,7 @@ test('перезагрузка помнит трек и позицию без а
   await page.getByRole('link', { name: 'Настройки' }).click()
   await playing(page)
   const handle = await page.evaluateHandle(() => (window as unknown as { __audios: HTMLAudioElement[] }).__audios.filter((a) => a.src.includes('/api/music/')).at(-1)!)
-  await page.getByRole('button', { name: 'Выйти' }).click()
+  await page.getByRole('button', { name: 'Выйти', exact: true }).click()
   await expect.poll(() => handle.evaluate((a) => a.paused && !a.getAttribute('src'))).toBe(true)
 })
 
