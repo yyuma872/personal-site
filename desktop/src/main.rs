@@ -624,6 +624,10 @@ impl App {
                 self.audio.set_volume(v);
             }
             Message::Tick => {
+                if self.audio.take_failure() {
+                    self.now.error = Some("Звук прервался. Нажмите на трек ещё раз".into());
+                    return Task::none();
+                }
                 self.now.phase = (self.now.phase + 0.11) % std::f32::consts::TAU;
                 if self.audio.ended() && !self.now.loading {
                     return self.skip(1);

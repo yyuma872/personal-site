@@ -2,19 +2,45 @@
 
 use std::io::Cursor;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 use rodio::source::SeekError;
-use rodio::{ChannelCount, Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, SampleRate, Source};
+use rodio::{ChannelCount, Decoder, DeviceSinkBuilder, DeviceSinkError, MixerDeviceSink, Player, SampleRate, Source, cpal};
 
 #[derive(Default)]
 pub struct Audio {
     output: Option<(MixerDeviceSink, Player)>,
     level: Arc<AtomicU32>,
+    /// Устройство пропало: выдернули наушники, перезапустился звуковой сервер.
+    broken: Arc<AtomicBool>,
 }
 
 impl Audio {
+    /// Открывает устройство по умолчанию. С этими тремя ошибками поток играет дальше, остальные требуют открыть его заново.
+    fn open(&self) -> Result<(MixerDeviceSink, Player), DeviceSinkError> {
+        self.broken.store(false, Ordering::Relaxed);
+        let broken = self.broken.clone();
+        let on_error = move |e: cpal::Error| {
+            if !matches!(e.kind(), cpal::ErrorKind::Xrun | cpal::ErrorKind::DeviceChanged | cpal::ErrorKind::RealtimeDenied) {
+                broken.store(true, Ordering::Relaxed);
+            }
+        };
+        let mut sink = DeviceSinkBuilder::from_default_device()?.with_error_callback(on_error).open_stream()?;
+        sink.log_on_drop(false);
+        let player = Player::connect_new(sink.mixer());
+        Ok((sink, player))
+    }
+
+    /// Правда один раз, если устройство пропало. Следующий `play` откроет его заново.
+    pub fn take_failure(&mut self) -> bool {
+        let failed = self.broken.swap(false, Ordering::Relaxed);
+        if failed {
+            self.output = None;
+        }
+        failed
+    }
+
     pub fn play(&mut self, bytes: Vec<u8>, volume: f32) -> Result<(), String> {
         let len = bytes.len() as u64;
         let source = Decoder::builder()
@@ -23,11 +49,9 @@ impl Audio {
             .with_seekable(true)
             .build()
             .map_err(|_| "Этот формат приложение не играет (подходят MP3, M4A, FLAC, WAV, OGG Vorbis)".to_owned())?;
-        if self.output.is_none() {
-            let mut sink = DeviceSinkBuilder::open_default_sink().map_err(|_| "Не нашлось звуковое устройство".to_owned())?;
-            sink.log_on_drop(false);
-            let player = Player::connect_new(sink.mixer());
-            self.output = Some((sink, player));
+        if self.output.is_none() || self.broken.load(Ordering::Relaxed) {
+            self.output = None;
+            self.output = Some(self.open().map_err(|_| "Не нашлось звуковое устройство".to_owned())?);
         }
         if let Some((_, player)) = &self.output {
             player.stop();

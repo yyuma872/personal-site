@@ -46,7 +46,7 @@ fn item<'a>(app: &'a App, n: usize, t: &'a Track, queue: &[String]) -> El<'a> {
     ]
     .spacing(14)
     .align_y(Alignment::Center);
-    let message = if current && !app.now.loading { Message::PlayPause } else { Message::Play(t.id.clone(), queue.to_vec()) };
+    let message = if current && !app.now.loading && app.now.error.is_none() { Message::PlayPause } else { Message::Play(t.id.clone(), queue.to_vec()) };
     button(line).width(Fill).padding([10, 14]).style(ui::styled(if current { Kind::Current } else { Kind::Row })).on_press(message).into()
 }
 
