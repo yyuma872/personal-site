@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DEPLOY
+Comment=Кабинет сайта
+Exec=deploy-dashboard
+Icon=deploy-dashboard
+Terminal=false
+Categories=Office;
+StartupWMClass=deploy-dashboard
