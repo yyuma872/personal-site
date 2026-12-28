@@ -109,6 +109,10 @@ export function createAuthHooks(db: Db) {
       if (left > 0) throw tooMany(left)
       return
     }
+    // «Доверенное устройство» 30 дней входило бы без кода даже после «Выйти на всех устройствах». У нас такого режима нет.
+    if (ctx.path.startsWith('/two-factor/verify-') && (ctx.body as { trustDevice?: unknown } | undefined)?.trustDevice) {
+      throw new APIError('BAD_REQUEST', { message: 'Доверенные устройства выключены.', code: 'TRUST_DEVICE_DISABLED' })
+    }
     if (ctx.path === '/two-factor/verify-totp') {
       const code = (ctx.body as { code?: unknown } | undefined)?.code
       if (typeof code !== 'string') return

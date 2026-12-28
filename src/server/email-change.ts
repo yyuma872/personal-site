@@ -1,15 +1,15 @@
 import 'server-only'
-import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
-import { symmetricDecrypt } from 'better-auth/crypto'
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
 import { and, eq, gt, lt, ne, sql } from 'drizzle-orm'
 import { getEnv } from '@/env'
 import { getAuth } from './auth'
-import { createAccountGuard, totpStepOf } from './auth-guard'
+import { createAccountGuard } from './auth-guard'
 import { notifyOwner } from './bot/notify'
 import { getDb } from './db/client'
 import { emailChange, session, siteSettings, user } from './db/schema'
 import { currentMailMode, sendMail } from './mail'
 import { OWNER_EMAIL_KEY } from './owner-email'
+import { claimTotpCode, overLimit } from './step-up'
 
 // Смена почты владельца: пароль и код TOTP → код на новую почту → подтверждение. Права проверяет вызывающий (settings.ts).
 
@@ -28,28 +28,13 @@ const TAKEN = 'Эта почта уже занята.'
 const hmac = (userId: string, email: string, code: string) =>
   createHmac('sha256', getEnv().BETTER_AUTH_SECRET).update(`${userId}:${email}:${code}`).digest('hex')
 
-// 5 запросов в минуту на аккаунт, в БД (общий для всех экземпляров). Таблица та же, что у лимита входа.
-async function limited(userId: string): Promise<boolean> {
-  const now = Date.now()
-  const r = await getDb().execute(sql`
-    insert into rate_limit (id, key, count, last_request) values (${randomUUID()}, ${`email-change|${userId}`}, 1, ${now})
-    on conflict (key) do update set
-      count = case when rate_limit.last_request <= ${now - 60_000} then 1 else rate_limit.count + 1 end,
-      last_request = case when rate_limit.last_request <= ${now - 60_000} then ${now} else rate_limit.last_request end
-    returning count`)
-  return Number(r.rows[0].count) > PER_MINUTE
-}
-
 // Пароль — хеш Better Auth, код TOTP — тот же расчёт шага и защита от повтора, что при входе.
 async function checkCredentials(owner: { id: string; email: string }, password: string, code: string): Promise<boolean> {
   const ctx = await getAuth().$context
   const found = await ctx.internalAdapter.findUserByEmail(owner.email, { includeAccounts: true })
   const hash = found?.accounts.find((a) => a.providerId === 'credential')?.password
   if (!hash || !(await ctx.password.verify({ hash, password }))) return false
-  const row = await ctx.adapter.findOne<{ secret: string }>({ model: 'twoFactor', where: [{ field: 'userId', value: owner.id }] })
-  if (!row) return false
-  const step = totpStepOf(await symmetricDecrypt({ key: ctx.secretConfig, data: row.secret }), code)
-  return step !== null && createAccountGuard(getDb()).claimTotpStep(owner.id, step)
+  return claimTotpCode(owner.id, code)
 }
 
 export async function getPendingEmail(userId: string): Promise<string | null> {
@@ -69,7 +54,7 @@ export async function startEmailChange(
   const current = owner.email.toLowerCase()
   if (currentMailMode() === 'off') return fail('Почта на сервере не настроена, сменить адрес нельзя.')
   if (email === current) return fail('Это уже ваша почта.')
-  if (await limited(owner.id)) return fail('Слишком много попыток. Подождите минуту.')
+  if (await overLimit(`email-change|${owner.id}`, PER_MINUTE)) return fail('Слишком много попыток. Подождите минуту.')
   if ((await guard.lockedFor(current)) > 0) return fail('Слишком много неудачных попыток. Подождите 15 минут.')
   // До проверки пароля: отказ по паузе не должен тратить код TOTP.
   const cooled = sql`${emailChange.sentAt} <= now() - interval '60 seconds'`

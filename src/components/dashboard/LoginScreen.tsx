@@ -150,7 +150,7 @@ function useVerify(onRestart: () => void) {
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
-  const verify = async (kind: 'totp' | 'backup', code: string, after?: () => Promise<unknown>) => {
+  const verify = async (kind: 'totp' | 'backup', code: string) => {
     setBusy(true)
     setError('')
     const { failure } = await call((onError) =>
@@ -160,7 +160,6 @@ function useVerify(onRestart: () => void) {
     )
     if (!failure) {
       setOk(true)
-      await after?.()
       router.replace(DASHBOARD)
       return
     }
@@ -297,8 +296,8 @@ function SetupStep({ password, onBack }: { password: string; onBack: () => void 
       <div className="field">
         <span className="f-label" id="setup-hint">Код из приложения</span>
         <CodeInput describedBy="setup-hint" invalid={!!error} disabled={!saved || busy || ok} key={attempt} shake={attempt > 0} autoFocus={false}
-          // После включения TOTP старые сессии (вошедшие одним паролем) больше не нужны: оставляем только эту.
-          onComplete={(code) => verify('totp', code, () => authClient.revokeOtherSessions())} />
+          // Старые сессии, вошедшие одним паролем, закрывает сервер (markTotpEnabled в auth-guard.ts).
+          onComplete={(code) => verify('totp', code)} />
         <CodeStatus error={error} ok={ok} />
       </div>
     </motion.div>

@@ -39,6 +39,8 @@ test.describe('документы', () => {
 
   test('загрузка: этапы, зашифрованный файл в хранилище, название в списке', async ({ page }) => {
     await page.goto('/dashboard/documents')
+    // Поле файла слушает страница после гидрации: раньше выбор файла теряется.
+    await page.waitForLoadState('networkidle')
     await expect(page.locator('[data-doc-none]')).toContainText('Документов пока нет')
     await page.locator('[data-upload-category]').selectOption('contract')
     await page.locator('[data-upload-input]').setInputFiles({ name: 'Договор аренды офиса.pdf', mimeType: 'application/pdf', buffer: pdf() })
@@ -55,6 +57,8 @@ test.describe('документы', () => {
 
   test('подмена расширения и файл больше 4 МБ отклоняются', async ({ page }) => {
     await page.goto('/dashboard/documents')
+    // Поле файла слушает страница после гидрации: раньше выбор файла теряется.
+    await page.waitForLoadState('networkidle')
     await page.locator('[data-upload-input]').setInputFiles({ name: 'fake.pdf', mimeType: 'application/pdf', buffer: PNG })
     await expect(page.locator('[data-upload-error]')).toContainText('Нужен PDF, PNG или JPG')
 

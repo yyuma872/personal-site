@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDb, getPool } from '@/server/db/client'
 import { leads, pages, projects, projectStages } from '@/server/db/schema'
 import { OwnerError } from '@/server/guard-core'
+import { appLimiter } from '@/server/app-route'
 
 // Охрана подменена, как в documents.test.ts: сама requireOwner проверена отдельно.
 const guard = vi.hoisted(() => ({ fail: null as null | 401 | 403 }))
@@ -40,6 +41,7 @@ const req = (method = 'GET', body?: unknown, own = true, qs = '') =>
 afterAll(() => getPool().end())
 beforeEach(async () => {
   guard.fail = null
+  appLimiter.reset()
   await db.delete(leads)
   await db.delete(projects)
   await db.delete(pages)
@@ -85,6 +87,17 @@ describe('доступ', () => {
     ]) expect(res.status).toBe(403)
     expect(await db.select().from(leads)).toHaveLength(1)
     expect(await db.select().from(pages)).toHaveLength(0)
+  })
+})
+
+describe('частота запросов', () => {
+  it('после 120 запросов за минуту отвечает 429 ещё до проверки входа', async () => {
+    guard.fail = 401
+    const codes: number[] = []
+    for (let i = 0; i < 121; i++) codes.push((await R.leads.GET(req())).status)
+    expect(codes.slice(0, 120).every((c) => c === 401)).toBe(true)
+    const res = await R.state.GET(req())
+    expect([codes[120], res.status, res.headers.get('retry-after')]).toEqual([429, 429, '60'])
   })
 })
 
